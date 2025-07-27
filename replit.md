@@ -1,0 +1,127 @@
+# DanceExam Pro - Replit.md
+
+## Overview
+
+DanceExam Pro is a professional dance qualification booking and timetable management system. The application is built as a full-stack web application using React for the frontend, Express.js for the backend, and PostgreSQL with Drizzle ORM for data management. The system allows dance schools to manage students, qualifications, venues, and create comprehensive examination timetables with drag-and-drop functionality.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React 18 with TypeScript
+- **Build Tool**: Vite for fast development and building
+- **UI Framework**: shadcn/ui components built on Radix UI primitives
+- **Styling**: Tailwind CSS with custom design tokens
+- **Routing**: Wouter for lightweight client-side routing
+- **State Management**: TanStack Query (React Query) for server state management
+- **Form Handling**: React Hook Form with Zod validation
+
+### Backend Architecture
+- **Runtime**: Node.js with TypeScript
+- **Framework**: Express.js for REST API
+- **Authentication**: Replit Auth with OpenID Connect integration
+- **Session Management**: Express sessions with PostgreSQL storage
+- **Build Tool**: ESBuild for production bundling
+
+### Database Architecture
+- **Database**: PostgreSQL (configured via Neon serverless)
+- **ORM**: Drizzle ORM with Drizzle Kit for migrations
+- **Schema**: Centralized schema definition in `shared/schema.ts`
+
+## Key Components
+
+### Authentication System
+- **Provider**: Replit Auth integration with OIDC
+- **Session Storage**: PostgreSQL-backed sessions using connect-pg-simple
+- **User Management**: User profiles with role-based access (school_admin, dance_board)
+- **Authorization**: Route-level protection with isAuthenticated middleware
+
+### Core Entities
+- **Schools**: Dance school management with owner relationships
+- **Students**: Student profiles with qualification tracking
+- **Qualifications**: Dance exam levels and genres (Ballet, Tap, Modern, etc.)
+- **Venues**: Examination locations with capacity management
+- **Timetables**: Examination schedules with time slot management
+- **Time Slots**: Individual exam periods with student assignments
+
+### User Interface Components
+- **Navigation**: Responsive navigation with mobile support
+- **Dashboard**: Overview of timetables, students, and venues
+- **Timetable Builder**: Drag-and-drop interface for scheduling
+- **CRUD Operations**: Forms for managing all entities
+- **Responsive Design**: Mobile-first approach with Tailwind CSS
+
+## Data Flow
+
+### Request Flow
+1. Client makes authenticated requests to `/api/*` endpoints
+2. Express middleware validates authentication and sessions
+3. Route handlers process requests using Drizzle ORM
+4. Responses are returned as JSON with appropriate error handling
+
+### State Management
+1. TanStack Query manages server state and caching
+2. React Hook Form handles client-side form state
+3. Optimistic updates provide immediate user feedback
+4. Query invalidation ensures data consistency
+
+### Drag and Drop
+1. Custom drag-and-drop implementation without external libraries
+2. Students can be dragged from the unassigned list to exam slots
+3. Visual feedback during drag operations
+4. Automatic slot capacity validation
+
+## External Dependencies
+
+### Core Dependencies
+- **@neondatabase/serverless**: PostgreSQL database connection
+- **drizzle-orm**: Type-safe ORM with PostgreSQL support
+- **@tanstack/react-query**: Server state management
+- **@radix-ui/***: Headless UI components
+- **react-hook-form**: Form state management
+- **zod**: Runtime type validation
+- **tailwindcss**: Utility-first CSS framework
+
+### Authentication
+- **openid-client**: OIDC authentication implementation
+- **passport**: Authentication middleware
+- **express-session**: Session management
+- **connect-pg-simple**: PostgreSQL session store
+
+### Development Tools
+- **vite**: Frontend build tool and dev server
+- **typescript**: Type safety across the application
+- **drizzle-kit**: Database migrations and introspection
+
+## Deployment Strategy
+
+### Development
+- **Hot Reload**: Vite dev server with HMR for frontend
+- **API Development**: tsx for running TypeScript server directly
+- **Database**: Drizzle Kit for schema synchronization
+
+### Production Build
+- **Frontend**: Vite builds static assets to `dist/public`
+- **Backend**: ESBuild bundles server code to `dist/index.js`
+- **Database**: Migrations applied via `drizzle-kit push`
+- **Static Serving**: Express serves built frontend assets
+
+### Environment Configuration
+- **DATABASE_URL**: PostgreSQL connection string (required)
+- **SESSION_SECRET**: Session encryption key (required)
+- **REPL_ID**: Replit environment identifier
+- **ISSUER_URL**: OIDC provider URL (defaults to Replit)
+
+### File Structure
+```
+├── client/          # React frontend application
+├── server/          # Express backend application
+├── shared/          # Shared TypeScript definitions and schemas
+├── migrations/      # Database migration files
+└── dist/           # Production build output
+```
+
+The application follows a monorepo structure with clear separation between client and server code, while sharing common types and schemas through the `shared` directory. This architecture provides type safety across the full stack while maintaining clear boundaries between concerns.

@@ -1,0 +1,400 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+import { 
+  insertSchoolSchema,
+  insertVenueSchema,
+  insertQualificationSchema,
+  insertStudentSchema,
+  insertStudentQualificationSchema,
+  insertTimetableSchema,
+  insertTimeSlotSchema,
+  insertSlotAssignmentSchema,
+} from "@shared/schema";
+import { z } from "zod";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Get user's school if they're a school admin
+      let school = null;
+      if (user.role === "school_admin") {
+        school = await storage.getSchoolByOwnerId(userId);
+      }
+      
+      res.json({ ...user, school });
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // School routes
+  app.post('/api/schools', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const schoolData = insertSchoolSchema.parse({ ...req.body, ownerId: userId });
+      const school = await storage.createSchool(schoolData);
+      res.json(school);
+    } catch (error) {
+      console.error("Error creating school:", error);
+      res.status(400).json({ message: "Failed to create school" });
+    }
+  });
+
+  // Venue routes
+  app.get('/api/venues', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      
+      const school = await storage.getSchoolByOwnerId(userId);
+      if (!school) return res.status(404).json({ message: "School not found" });
+      
+      const venues = await storage.getVenuesBySchoolId(school.id);
+      res.json(venues);
+    } catch (error) {
+      console.error("Error fetching venues:", error);
+      res.status(500).json({ message: "Failed to fetch venues" });
+    }
+  });
+
+  app.post('/api/venues', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const school = await storage.getSchoolByOwnerId(userId);
+      if (!school) return res.status(404).json({ message: "School not found" });
+      
+      const venueData = insertVenueSchema.parse({ ...req.body, schoolId: school.id });
+      const venue = await storage.createVenue(venueData);
+      res.json(venue);
+    } catch (error) {
+      console.error("Error creating venue:", error);
+      res.status(400).json({ message: "Failed to create venue" });
+    }
+  });
+
+  app.put('/api/venues/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const venueData = insertVenueSchema.partial().parse(req.body);
+      const venue = await storage.updateVenue(req.params.id, venueData);
+      res.json(venue);
+    } catch (error) {
+      console.error("Error updating venue:", error);
+      res.status(400).json({ message: "Failed to update venue" });
+    }
+  });
+
+  app.delete('/api/venues/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      await storage.deleteVenue(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting venue:", error);
+      res.status(500).json({ message: "Failed to delete venue" });
+    }
+  });
+
+  // Qualification routes
+  app.get('/api/qualifications', isAuthenticated, async (req, res) => {
+    try {
+      const qualifications = await storage.getAllQualifications();
+      res.json(qualifications);
+    } catch (error) {
+      console.error("Error fetching qualifications:", error);
+      res.status(500).json({ message: "Failed to fetch qualifications" });
+    }
+  });
+
+  app.post('/api/qualifications', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== "dance_board") {
+        return res.status(403).json({ message: "Only dance board members can create qualifications" });
+      }
+      
+      const qualificationData = insertQualificationSchema.parse(req.body);
+      const qualification = await storage.createQualification(qualificationData);
+      res.json(qualification);
+    } catch (error) {
+      console.error("Error creating qualification:", error);
+      res.status(400).json({ message: "Failed to create qualification" });
+    }
+  });
+
+  // Student routes
+  app.get('/api/students', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const school = await storage.getSchoolByOwnerId(userId);
+      if (!school) return res.status(404).json({ message: "School not found" });
+      
+      const students = await storage.getStudentsBySchoolId(school.id);
+      res.json(students);
+    } catch (error) {
+      console.error("Error fetching students:", error);
+      res.status(500).json({ message: "Failed to fetch students" });
+    }
+  });
+
+  app.post('/api/students', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const school = await storage.getSchoolByOwnerId(userId);
+      if (!school) return res.status(404).json({ message: "School not found" });
+      
+      const studentData = insertStudentSchema.parse({ ...req.body, schoolId: school.id });
+      const student = await storage.createStudent(studentData);
+      res.json(student);
+    } catch (error) {
+      console.error("Error creating student:", error);
+      res.status(400).json({ message: "Failed to create student" });
+    }
+  });
+
+  app.put('/api/students/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const studentData = insertStudentSchema.partial().parse(req.body);
+      const student = await storage.updateStudent(req.params.id, studentData);
+      res.json(student);
+    } catch (error) {
+      console.error("Error updating student:", error);
+      res.status(400).json({ message: "Failed to update student" });
+    }
+  });
+
+  app.delete('/api/students/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      await storage.deleteStudent(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting student:", error);
+      res.status(500).json({ message: "Failed to delete student" });
+    }
+  });
+
+  // Student qualification routes
+  app.post('/api/students/:id/qualifications', isAuthenticated, async (req: any, res) => {
+    try {
+      const qualificationData = insertStudentQualificationSchema.parse({
+        ...req.body,
+        studentId: req.params.id,
+      });
+      const qualification = await storage.addStudentQualification(qualificationData);
+      res.json(qualification);
+    } catch (error) {
+      console.error("Error adding student qualification:", error);
+      res.status(400).json({ message: "Failed to add student qualification" });
+    }
+  });
+
+  app.delete('/api/students/:studentId/qualifications/:qualificationId', isAuthenticated, async (req: any, res) => {
+    try {
+      await storage.removeStudentQualification(req.params.studentId, req.params.qualificationId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error removing student qualification:", error);
+      res.status(500).json({ message: "Failed to remove student qualification" });
+    }
+  });
+
+  // Timetable routes
+  app.get('/api/timetables', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      let timetables;
+      if (user?.role === "dance_board") {
+        timetables = await storage.getTimetablesPendingApproval();
+      } else {
+        const school = await storage.getSchoolByOwnerId(userId);
+        if (!school) return res.status(404).json({ message: "School not found" });
+        timetables = await storage.getTimetablesBySchoolId(school.id);
+      }
+      
+      res.json(timetables);
+    } catch (error) {
+      console.error("Error fetching timetables:", error);
+      res.status(500).json({ message: "Failed to fetch timetables" });
+    }
+  });
+
+  app.get('/api/timetables/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const timetable = await storage.getTimetableById(req.params.id);
+      if (!timetable) return res.status(404).json({ message: "Timetable not found" });
+      
+      const timeSlots = await storage.getTimeSlotsByTimetableId(req.params.id);
+      res.json({ ...timetable, timeSlots });
+    } catch (error) {
+      console.error("Error fetching timetable:", error);
+      res.status(500).json({ message: "Failed to fetch timetable" });
+    }
+  });
+
+  app.post('/api/timetables', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const school = await storage.getSchoolByOwnerId(userId);
+      if (!school) return res.status(404).json({ message: "School not found" });
+      
+      const timetableData = insertTimetableSchema.parse({
+        ...req.body,
+        schoolId: school.id,
+        createdById: userId,
+      });
+      const timetable = await storage.createTimetable(timetableData);
+      res.json(timetable);
+    } catch (error) {
+      console.error("Error creating timetable:", error);
+      res.status(400).json({ message: "Failed to create timetable" });
+    }
+  });
+
+  app.put('/api/timetables/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const timetableData = insertTimetableSchema.partial().parse(req.body);
+      const timetable = await storage.updateTimetable(req.params.id, timetableData);
+      res.json(timetable);
+    } catch (error) {
+      console.error("Error updating timetable:", error);
+      res.status(400).json({ message: "Failed to update timetable" });
+    }
+  });
+
+  app.delete('/api/timetables/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      await storage.deleteTimetable(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting timetable:", error);
+      res.status(500).json({ message: "Failed to delete timetable" });
+    }
+  });
+
+  // Timetable approval routes
+  app.post('/api/timetables/:id/approve', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      if (user?.role !== "dance_board") {
+        return res.status(403).json({ message: "Only dance board members can approve timetables" });
+      }
+      
+      const timetable = await storage.approveTimetable(req.params.id, userId);
+      res.json(timetable);
+    } catch (error) {
+      console.error("Error approving timetable:", error);
+      res.status(500).json({ message: "Failed to approve timetable" });
+    }
+  });
+
+  app.post('/api/timetables/:id/reject', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      if (user?.role !== "dance_board") {
+        return res.status(403).json({ message: "Only dance board members can reject timetables" });
+      }
+      
+      const { rejectionReason } = z.object({ rejectionReason: z.string() }).parse(req.body);
+      const timetable = await storage.rejectTimetable(req.params.id, rejectionReason);
+      res.json(timetable);
+    } catch (error) {
+      console.error("Error rejecting timetable:", error);
+      res.status(500).json({ message: "Failed to reject timetable" });
+    }
+  });
+
+  // Time slot routes
+  app.post('/api/timetables/:timetableId/slots', isAuthenticated, async (req: any, res) => {
+    try {
+      const timeSlotData = insertTimeSlotSchema.parse({
+        ...req.body,
+        timetableId: req.params.timetableId,
+      });
+      const timeSlot = await storage.createTimeSlot(timeSlotData);
+      res.json(timeSlot);
+    } catch (error) {
+      console.error("Error creating time slot:", error);
+      res.status(400).json({ message: "Failed to create time slot" });
+    }
+  });
+
+  app.put('/api/slots/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const timeSlotData = insertTimeSlotSchema.partial().parse(req.body);
+      const timeSlot = await storage.updateTimeSlot(req.params.id, timeSlotData);
+      res.json(timeSlot);
+    } catch (error) {
+      console.error("Error updating time slot:", error);
+      res.status(400).json({ message: "Failed to update time slot" });
+    }
+  });
+
+  app.delete('/api/slots/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      await storage.deleteTimeSlot(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting time slot:", error);
+      res.status(500).json({ message: "Failed to delete time slot" });
+    }
+  });
+
+  // Slot assignment routes
+  app.post('/api/slots/:slotId/assignments', isAuthenticated, async (req: any, res) => {
+    try {
+      const assignmentData = insertSlotAssignmentSchema.parse({
+        ...req.body,
+        slotId: req.params.slotId,
+      });
+      const assignment = await storage.createSlotAssignment(assignmentData);
+      res.json(assignment);
+    } catch (error) {
+      console.error("Error creating slot assignment:", error);
+      res.status(400).json({ message: "Failed to create slot assignment" });
+    }
+  });
+
+  app.delete('/api/slots/:slotId/assignments/:studentId', isAuthenticated, async (req: any, res) => {
+    try {
+      await storage.removeSlotAssignment(req.params.slotId, req.params.studentId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error removing slot assignment:", error);
+      res.status(500).json({ message: "Failed to remove slot assignment" });
+    }
+  });
+
+  // Unassigned students route
+  app.get('/api/timetables/:id/unassigned-students', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const school = await storage.getSchoolByOwnerId(userId);
+      if (!school) return res.status(404).json({ message: "School not found" });
+      
+      const students = await storage.getUnassignedStudentsByTimetable(school.id, req.params.id);
+      res.json(students);
+    } catch (error) {
+      console.error("Error fetching unassigned students:", error);
+      res.status(500).json({ message: "Failed to fetch unassigned students" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

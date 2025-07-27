@@ -1,0 +1,210 @@
+import { useMutation } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Settings, X, Plus } from "lucide-react";
+import { DroppableExamSlot } from "@/components/ui/drag-and-drop";
+import { isUnauthorizedError } from "@/lib/authUtils";
+
+interface ExamSlotProps {
+  slot: any;
+  timetableId: string;
+  qualifications: any[];
+}
+
+export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlotProps) {
+  const { toast } = useToast();
+
+  const removeAssignmentMutation = useMutation({
+    mutationFn: async ({ slotId, studentId }: { slotId: string; studentId: string }) => {
+      await apiRequest("DELETE", `/api/slots/${slotId}/assignments/${studentId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId, "unassigned-students"] });
+      toast({
+        title: "Success",
+        description: "Student removed from slot",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to remove student",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const addAssignmentMutation = useMutation({
+    mutationFn: async ({ studentId, qualificationId }: { studentId: string; qualificationId: string }) => {
+      const res = await apiRequest("POST", `/api/slots/${slot.id}/assignments`, {
+        studentId,
+        qualificationId,
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId, "unassigned-students"] });
+      toast({
+        title: "Success",
+        description: "Student assigned to slot",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to assign student",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const assignments = slot.assignments || [];
+  const currentCount = assignments.length;
+  const maxStudents = slot.maxStudents || 4;
+  const isNearlyFull = currentCount >= maxStudents * 0.8;
+  const isFull = currentCount >= maxStudents;
+
+  const getSlotStatusClass = () => {
+    if (isFull) return "slot-overflow border-red-200 bg-red-50";
+    if (isNearlyFull) return "slot-full border-orange-200 bg-orange-50";
+    return "border-blue-200 bg-blue-50";
+  };
+
+  const getCapacityClass = () => {
+    if (isFull) return "text-red-700";
+    if (isNearlyFull) return "text-orange-700";
+    return "text-green-600";
+  };
+
+  const getLevelBadgeClass = (level: string) => {
+    const lowerLevel = level.toLowerCase();
+    if (lowerLevel.includes("1")) return "level-grade-1";
+    if (lowerLevel.includes("2")) return "level-grade-2";
+    if (lowerLevel.includes("3")) return "level-grade-3";
+    if (lowerLevel.includes("4")) return "level-grade-4";
+    if (lowerLevel.includes("5")) return "level-grade-5";
+    return "bg-gray-100 text-gray-800";
+  };
+
+  const qualification = qualifications.find(q => q.id === slot.qualificationId);
+
+  const handleStudentDrop = (studentData: any) => {
+    // Find a matching qualification for the student
+    const matchingQual = studentData.qualifications.find((qual: any) => 
+      qual.qualificationId === slot.qualificationId
+    );
+    
+    if (matchingQual) {
+      addAssignmentMutation.mutate({
+        studentId: studentData.id,
+        qualificationId: slot.qualificationId,
+      });
+    } else {
+      toast({
+        title: "Error",
+        description: "Student doesn't have the required qualification for this slot",
+        variant: "destructive",
+      });
+    }
+  };
+
+  return (
+    <DroppableExamSlot onDrop={handleStudentDrop} disabled={isFull}>
+      <div className={`exam-slot border-2 border-dashed rounded-lg p-4 min-h-32 transition-all ${getSlotStatusClass()}`} data-testid={`exam-slot-${slot.id}`}>
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <h4 className="font-medium text-gray-900">
+              {qualification ? `${qualification.level} ${qualification.genre} Examination` : "Exam Slot"}
+            </h4>
+            <div className="text-sm text-gray-600 mt-1">
+              <span className="mr-4">
+                Duration: <span className="font-medium">{slot.duration} min</span>
+              </span>
+              <span>
+                Capacity: <span className={`font-medium ${getCapacityClass()}`}>
+                  {currentCount}/{maxStudents}
+                </span>
+              </span>
+            </div>
+          </div>
+          <button 
+            className="text-gray-400 hover:text-gray-600 transition-colors"
+            data-testid={`button-slot-settings-${slot.id}`}
+          >
+            <Settings className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="space-y-2">
+          {assignments.map((assignment: any) => (
+            <div 
+              key={assignment.id} 
+              className="bg-white border border-gray-200 rounded p-2 flex items-center justify-between"
+              data-testid={`assignment-${assignment.id}`}
+            >
+              <div className="flex items-center space-x-2">
+                <div className="font-medium text-sm">
+                  {assignment.student.firstName} {assignment.student.lastName}
+                </div>
+                <Badge className={`text-xs ${getLevelBadgeClass(assignment.qualification.level)}`}>
+                  {assignment.qualification.level}
+                </Badge>
+              </div>
+              <button
+                className="text-gray-400 hover:text-red-600 text-xs transition-colors"
+                onClick={() => removeAssignmentMutation.mutate({
+                  slotId: slot.id,
+                  studentId: assignment.studentId,
+                })}
+                disabled={removeAssignmentMutation.isPending}
+                data-testid={`button-remove-${assignment.id}`}
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        {assignments.length === 0 ? (
+          <div className="text-center text-gray-500 text-sm py-8">
+            <Plus className="h-8 w-8 mb-2 text-gray-300 mx-auto" />
+            <div>Drag students here to assign to this exam slot</div>
+          </div>
+        ) : (
+          <div className="mt-3 text-xs text-gray-500 text-center">
+            Drop students here or{" "}
+            <button className="text-primary-700 hover:text-primary-800 font-medium">
+              add manually
+            </button>
+          </div>
+        )}
+      </div>
+    </DroppableExamSlot>
+  );
+}

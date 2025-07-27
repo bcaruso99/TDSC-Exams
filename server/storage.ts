@@ -1,0 +1,328 @@
+import {
+  users,
+  schools,
+  venues,
+  qualifications,
+  students,
+  studentQualifications,
+  timetables,
+  timeSlots,
+  slotAssignments,
+  type User,
+  type UpsertUser,
+  type School,
+  type InsertSchool,
+  type Venue,
+  type InsertVenue,
+  type Qualification,
+  type InsertQualification,
+  type Student,
+  type InsertStudent,
+  type InsertStudentQualification,
+  type StudentQualification,
+  type Timetable,
+  type InsertTimetable,
+  type TimeSlot,
+  type InsertTimeSlot,
+  type SlotAssignment,
+  type InsertSlotAssignment,
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, and, desc, asc } from "drizzle-orm";
+
+export interface IStorage {
+  // User operations (mandatory for Replit Auth)
+  getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
+  
+  // School operations
+  getSchoolByOwnerId(ownerId: string): Promise<School | undefined>;
+  createSchool(school: InsertSchool): Promise<School>;
+  
+  // Venue operations
+  getVenuesBySchoolId(schoolId: string): Promise<Venue[]>;
+  createVenue(venue: InsertVenue): Promise<Venue>;
+  updateVenue(id: string, venue: Partial<InsertVenue>): Promise<Venue>;
+  deleteVenue(id: string): Promise<void>;
+  
+  // Qualification operations
+  getAllQualifications(): Promise<Qualification[]>;
+  createQualification(qualification: InsertQualification): Promise<Qualification>;
+  
+  // Student operations
+  getStudentsBySchoolId(schoolId: string): Promise<(Student & { qualifications: StudentQualification[] })[]>;
+  createStudent(student: InsertStudent): Promise<Student>;
+  updateStudent(id: string, student: Partial<InsertStudent>): Promise<Student>;
+  deleteStudent(id: string): Promise<void>;
+  addStudentQualification(studentQualification: InsertStudentQualification): Promise<StudentQualification>;
+  removeStudentQualification(studentId: string, qualificationId: string): Promise<void>;
+  
+  // Timetable operations
+  getTimetablesBySchoolId(schoolId: string): Promise<Timetable[]>;
+  getTimetableById(id: string): Promise<Timetable | undefined>;
+  createTimetable(timetable: InsertTimetable): Promise<Timetable>;
+  updateTimetable(id: string, timetable: Partial<InsertTimetable>): Promise<Timetable>;
+  deleteTimetable(id: string): Promise<void>;
+  
+  // Time slot operations
+  getTimeSlotsByTimetableId(timetableId: string): Promise<(TimeSlot & { assignments: (SlotAssignment & { student: Student; qualification: Qualification })[] })[]>;
+  createTimeSlot(timeSlot: InsertTimeSlot): Promise<TimeSlot>;
+  updateTimeSlot(id: string, timeSlot: Partial<InsertTimeSlot>): Promise<TimeSlot>;
+  deleteTimeSlot(id: string): Promise<void>;
+  
+  // Slot assignment operations
+  createSlotAssignment(assignment: InsertSlotAssignment): Promise<SlotAssignment>;
+  removeSlotAssignment(slotId: string, studentId: string): Promise<void>;
+  getUnassignedStudentsByTimetable(schoolId: string, timetableId: string): Promise<(Student & { qualifications: StudentQualification[] })[]>;
+  
+  // Approval operations
+  getTimetablesPendingApproval(): Promise<Timetable[]>;
+  approveTimetable(id: string, approvedById: string): Promise<Timetable>;
+  rejectTimetable(id: string, rejectionReason: string): Promise<Timetable>;
+}
+
+export class DatabaseStorage implements IStorage {
+  // User operations
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
+  }
+
+  // School operations
+  async getSchoolByOwnerId(ownerId: string): Promise<School | undefined> {
+    const [school] = await db.select().from(schools).where(eq(schools.ownerId, ownerId));
+    return school;
+  }
+
+  async createSchool(school: InsertSchool): Promise<School> {
+    const [newSchool] = await db.insert(schools).values(school).returning();
+    return newSchool;
+  }
+
+  // Venue operations
+  async getVenuesBySchoolId(schoolId: string): Promise<Venue[]> {
+    return await db.select().from(venues).where(eq(venues.schoolId, schoolId)).orderBy(asc(venues.name));
+  }
+
+  async createVenue(venue: InsertVenue): Promise<Venue> {
+    const [newVenue] = await db.insert(venues).values(venue).returning();
+    return newVenue;
+  }
+
+  async updateVenue(id: string, venue: Partial<InsertVenue>): Promise<Venue> {
+    const [updatedVenue] = await db.update(venues).set(venue).where(eq(venues.id, id)).returning();
+    return updatedVenue;
+  }
+
+  async deleteVenue(id: string): Promise<void> {
+    await db.delete(venues).where(eq(venues.id, id));
+  }
+
+  // Qualification operations
+  async getAllQualifications(): Promise<Qualification[]> {
+    return await db.select().from(qualifications).orderBy(asc(qualifications.level), asc(qualifications.genre));
+  }
+
+  async createQualification(qualification: InsertQualification): Promise<Qualification> {
+    const [newQualification] = await db.insert(qualifications).values(qualification).returning();
+    return newQualification;
+  }
+
+  // Student operations
+  async getStudentsBySchoolId(schoolId: string): Promise<(Student & { qualifications: StudentQualification[] })[]> {
+    const studentsData = await db.select().from(students).where(eq(students.schoolId, schoolId)).orderBy(asc(students.firstName), asc(students.lastName));
+    
+    const studentsWithQualifications = await Promise.all(
+      studentsData.map(async (student) => {
+        const quals = await db.select().from(studentQualifications).where(eq(studentQualifications.studentId, student.id));
+        return {
+          ...student,
+          qualifications: quals,
+        };
+      })
+    );
+    
+    return studentsWithQualifications;
+  }
+
+  async createStudent(student: InsertStudent): Promise<Student> {
+    const [newStudent] = await db.insert(students).values(student).returning();
+    return newStudent;
+  }
+
+  async updateStudent(id: string, student: Partial<InsertStudent>): Promise<Student> {
+    const [updatedStudent] = await db.update(students).set(student).where(eq(students.id, id)).returning();
+    return updatedStudent;
+  }
+
+  async deleteStudent(id: string): Promise<void> {
+    await db.delete(slotAssignments).where(eq(slotAssignments.studentId, id));
+    await db.delete(studentQualifications).where(eq(studentQualifications.studentId, id));
+    await db.delete(students).where(eq(students.id, id));
+  }
+
+  async addStudentQualification(studentQualification: InsertStudentQualification): Promise<StudentQualification> {
+    const [newQualification] = await db.insert(studentQualifications).values(studentQualification).returning();
+    return newQualification;
+  }
+
+  async removeStudentQualification(studentId: string, qualificationId: string): Promise<void> {
+    await db.delete(studentQualifications).where(
+      and(
+        eq(studentQualifications.studentId, studentId),
+        eq(studentQualifications.qualificationId, qualificationId)
+      )
+    );
+  }
+
+  // Timetable operations
+  async getTimetablesBySchoolId(schoolId: string): Promise<Timetable[]> {
+    return await db.select().from(timetables).where(eq(timetables.schoolId, schoolId)).orderBy(desc(timetables.createdAt));
+  }
+
+  async getTimetableById(id: string): Promise<Timetable | undefined> {
+    const [timetable] = await db.select().from(timetables).where(eq(timetables.id, id));
+    return timetable;
+  }
+
+  async createTimetable(timetable: InsertTimetable): Promise<Timetable> {
+    const [newTimetable] = await db.insert(timetables).values(timetable).returning();
+    return newTimetable;
+  }
+
+  async updateTimetable(id: string, timetable: Partial<InsertTimetable>): Promise<Timetable> {
+    const [updatedTimetable] = await db.update(timetables).set({
+      ...timetable,
+      updatedAt: new Date(),
+    }).where(eq(timetables.id, id)).returning();
+    return updatedTimetable;
+  }
+
+  async deleteTimetable(id: string): Promise<void> {
+    await db.delete(slotAssignments).where(
+      eq(slotAssignments.slotId, 
+        db.select({ id: timeSlots.id }).from(timeSlots).where(eq(timeSlots.timetableId, id))
+      )
+    );
+    await db.delete(timeSlots).where(eq(timeSlots.timetableId, id));
+    await db.delete(timetables).where(eq(timetables.id, id));
+  }
+
+  // Time slot operations
+  async getTimeSlotsByTimetableId(timetableId: string): Promise<(TimeSlot & { assignments: (SlotAssignment & { student: Student; qualification: Qualification })[] })[]> {
+    const slots = await db.select().from(timeSlots).where(eq(timeSlots.timetableId, timetableId)).orderBy(asc(timeSlots.sortOrder));
+    
+    const slotsWithAssignments = await Promise.all(
+      slots.map(async (slot) => {
+        const assignments = await db
+          .select({
+            id: slotAssignments.id,
+            slotId: slotAssignments.slotId,
+            studentId: slotAssignments.studentId,
+            qualificationId: slotAssignments.qualificationId,
+            assignedAt: slotAssignments.assignedAt,
+            student: students,
+            qualification: qualifications,
+          })
+          .from(slotAssignments)
+          .innerJoin(students, eq(slotAssignments.studentId, students.id))
+          .innerJoin(qualifications, eq(slotAssignments.qualificationId, qualifications.id))
+          .where(eq(slotAssignments.slotId, slot.id));
+        
+        return {
+          ...slot,
+          assignments,
+        };
+      })
+    );
+    
+    return slotsWithAssignments;
+  }
+
+  async createTimeSlot(timeSlot: InsertTimeSlot): Promise<TimeSlot> {
+    const [newSlot] = await db.insert(timeSlots).values(timeSlot).returning();
+    return newSlot;
+  }
+
+  async updateTimeSlot(id: string, timeSlot: Partial<InsertTimeSlot>): Promise<TimeSlot> {
+    const [updatedSlot] = await db.update(timeSlots).set(timeSlot).where(eq(timeSlots.id, id)).returning();
+    return updatedSlot;
+  }
+
+  async deleteTimeSlot(id: string): Promise<void> {
+    await db.delete(slotAssignments).where(eq(slotAssignments.slotId, id));
+    await db.delete(timeSlots).where(eq(timeSlots.id, id));
+  }
+
+  // Slot assignment operations
+  async createSlotAssignment(assignment: InsertSlotAssignment): Promise<SlotAssignment> {
+    const [newAssignment] = await db.insert(slotAssignments).values(assignment).returning();
+    return newAssignment;
+  }
+
+  async removeSlotAssignment(slotId: string, studentId: string): Promise<void> {
+    await db.delete(slotAssignments).where(
+      and(
+        eq(slotAssignments.slotId, slotId),
+        eq(slotAssignments.studentId, studentId)
+      )
+    );
+  }
+
+  async getUnassignedStudentsByTimetable(schoolId: string, timetableId: string): Promise<(Student & { qualifications: StudentQualification[] })[]> {
+    // Get all students for the school
+    const allStudents = await this.getStudentsBySchoolId(schoolId);
+    
+    // Get assigned student IDs for this timetable
+    const assignedStudentIds = await db
+      .select({ studentId: slotAssignments.studentId })
+      .from(slotAssignments)
+      .innerJoin(timeSlots, eq(slotAssignments.slotId, timeSlots.id))
+      .where(eq(timeSlots.timetableId, timetableId));
+    
+    const assignedIds = new Set(assignedStudentIds.map(a => a.studentId));
+    
+    // Return unassigned students
+    return allStudents.filter(student => !assignedIds.has(student.id));
+  }
+
+  // Approval operations
+  async getTimetablesPendingApproval(): Promise<Timetable[]> {
+    return await db.select().from(timetables).where(eq(timetables.status, "pending_approval")).orderBy(desc(timetables.createdAt));
+  }
+
+  async approveTimetable(id: string, approvedById: string): Promise<Timetable> {
+    const [updatedTimetable] = await db.update(timetables).set({
+      status: "approved",
+      approvedById,
+      updatedAt: new Date(),
+    }).where(eq(timetables.id, id)).returning();
+    return updatedTimetable;
+  }
+
+  async rejectTimetable(id: string, rejectionReason: string): Promise<Timetable> {
+    const [updatedTimetable] = await db.update(timetables).set({
+      status: "rejected",
+      rejectionReason,
+      updatedAt: new Date(),
+    }).where(eq(timetables.id, id)).returning();
+    return updatedTimetable;
+  }
+}
+
+export const storage = new DatabaseStorage();

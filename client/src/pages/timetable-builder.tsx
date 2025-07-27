@@ -1,0 +1,371 @@
+import { useState, useEffect } from "react";
+import { useRoute } from "wouter";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Calendar, Save, Send, Coffee, Utensils, Clock, Plus } from "lucide-react";
+import StudentList from "@/components/timetable/student-list";
+import TimetableGrid from "@/components/timetable/timetable-grid";
+import AddSlotModal from "@/components/timetable/add-slot-modal";
+import { isUnauthorizedError } from "@/lib/authUtils";
+import type { Timetable, Student, Qualification, TimeSlot, SlotAssignment } from "@shared/schema";
+
+type StudentWithQualifications = Student & { qualifications: { level: string; genre: string }[] };
+type TimeSlotWithAssignments = TimeSlot & {
+  assignments: (SlotAssignment & { student: Student; qualification: Qualification })[];
+};
+type TimetableWithSlots = Timetable & { timeSlots: TimeSlotWithAssignments[] };
+
+export default function TimetableBuilder() {
+  const [, params] = useRoute("/timetables/:id/builder");
+  const [isAddSlotModalOpen, setIsAddSlotModalOpen] = useState(false);
+  const [timetableName, setTimetableName] = useState("");
+  const { toast } = useToast();
+
+  const timetableId = params?.id;
+
+  const { data: timetableData, isLoading: timetableLoading } = useQuery<TimetableWithSlots>({
+    queryKey: ["/api/timetables", timetableId],
+    enabled: !!timetableId,
+    retry: false,
+  });
+
+  const { data: unassignedStudents = [], isLoading: studentsLoading } = useQuery<StudentWithQualifications[]>({
+    queryKey: ["/api/timetables", timetableId, "unassigned-students"],
+    enabled: !!timetableId,
+    retry: false,
+  });
+
+  const { data: qualifications = [] } = useQuery<Qualification[]>({
+    queryKey: ["/api/qualifications"],
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (timetableData?.name) {
+      setTimetableName(timetableData.name);
+    }
+  }, [timetableData]);
+
+  const updateTimetableMutation = useMutation({
+    mutationFn: async (data: { name?: string; status?: string }) => {
+      const res = await apiRequest("PUT", `/api/timetables/${timetableId}`, data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/timetables"] });
+      toast({
+        title: "Success",
+        description: "Timetable updated successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to update timetable",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const addBreakMutation = useMutation({
+    mutationFn: async () => {
+      const nextSortOrder = (timetableData?.timeSlots?.length || 0) + 1;
+      const res = await apiRequest("POST", `/api/timetables/${timetableId}/slots`, {
+        type: "break",
+        startTime: "10:00",
+        duration: 15,
+        title: "Break",
+        sortOrder: nextSortOrder,
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId] });
+      toast({
+        title: "Success",
+        description: "Break added successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to add break",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const addLunchMutation = useMutation({
+    mutationFn: async () => {
+      const nextSortOrder = (timetableData?.timeSlots?.length || 0) + 1;
+      const res = await apiRequest("POST", `/api/timetables/${timetableId}/slots`, {
+        type: "lunch",
+        startTime: "12:00",
+        duration: 60,
+        title: "Lunch Break",
+        sortOrder: nextSortOrder,
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId] });
+      toast({
+        title: "Success",
+        description: "Lunch break added successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to add lunch break",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSaveDraft = () => {
+    updateTimetableMutation.mutate({ 
+      name: timetableName,
+      status: "draft"
+    });
+  };
+
+  const handleSubmitForApproval = () => {
+    updateTimetableMutation.mutate({ 
+      name: timetableName,
+      status: "pending_approval"
+    });
+  };
+
+  const getStatusBadgeClass = (status: string) => {
+    switch (status) {
+      case "draft": return "bg-yellow-50 text-yellow-700 border-yellow-200";
+      case "pending_approval": return "bg-blue-50 text-blue-700 border-blue-200";
+      case "approved": return "bg-green-50 text-green-700 border-green-200";
+      case "rejected": return "bg-red-50 text-red-700 border-red-200";
+      default: return "bg-gray-50 text-gray-700 border-gray-200";
+    }
+  };
+
+  if (timetableLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (!timetableData) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <Card>
+          <CardContent className="text-center py-12">
+            <h3 className="text-xl font-semibold text-gray-900 mb-2">Timetable not found</h3>
+            <p className="text-gray-600">The requested timetable could not be found.</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto px-4 py-8 max-w-7xl">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="text-builder-title">
+          Timetable Builder
+        </h1>
+        <p className="text-gray-600">
+          Create and manage examination timetables for your dance qualifications
+        </p>
+      </div>
+
+      {/* Timetable Controls */}
+      <Card className="mb-6">
+        <CardContent className="p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+            <div className="flex items-center space-x-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Timetable Name
+                </label>
+                <Input
+                  value={timetableName}
+                  onChange={(e) => setTimetableName(e.target.value)}
+                  placeholder="Summer 2024 Examinations"
+                  className="w-64"
+                  data-testid="input-timetable-name"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Date
+                </label>
+                <div className="text-sm text-gray-900 py-2">
+                  {timetableData?.date ? new Date(timetableData.date).toLocaleDateString() : ""}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center space-x-3">
+              <Button
+                variant="outline"
+                onClick={handleSaveDraft}
+                disabled={updateTimetableMutation.isPending}
+                data-testid="button-save-draft"
+              >
+                <Save className="h-4 w-4 mr-2" />
+                Save Draft
+              </Button>
+              <Button
+                onClick={handleSubmitForApproval}
+                disabled={updateTimetableMutation.isPending || timetableData?.status === "approved"}
+                data-testid="button-submit-approval"
+              >
+                <Send className="h-4 w-4 mr-2" />
+                Submit for Approval
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex items-center space-x-4">
+            <Button
+              variant="outline"
+              onClick={() => addBreakMutation.mutate()}
+              disabled={addBreakMutation.isPending}
+              className="bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100"
+              data-testid="button-add-break"
+            >
+              <Coffee className="h-4 w-4 mr-2" />
+              Add Break
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => addLunchMutation.mutate()}
+              disabled={addLunchMutation.isPending}
+              className="bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100"
+              data-testid="button-add-lunch"
+            >
+              <Utensils className="h-4 w-4 mr-2" />
+              Add Lunch
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => setIsAddSlotModalOpen(true)}
+              className="bg-primary-50 text-primary-700 border-primary-200 hover:bg-primary-100"
+              data-testid="button-add-exam-slot"
+            >
+              <Clock className="h-4 w-4 mr-2" />
+              Add Exam Slot
+            </Button>
+            <div className="text-sm text-gray-600 ml-auto">
+              Total Duration:{" "}
+              <span className="font-medium" data-testid="text-total-duration">
+                {Math.floor((timetableData?.totalDuration || 0) / 60)}h {(timetableData?.totalDuration || 0) % 60}m
+              </span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        {/* Student List */}
+        <div className="lg:col-span-1">
+          <StudentList
+            students={unassignedStudents}
+            isLoading={studentsLoading}
+            timetableId={timetableId!}
+          />
+        </div>
+
+        {/* Timetable Grid */}
+        <div className="lg:col-span-3">
+          <TimetableGrid
+            timetableData={timetableData}
+            timetableId={timetableId!}
+            qualifications={qualifications}
+          />
+        </div>
+      </div>
+
+      {/* Status Card */}
+      <Card className="mt-6">
+        <CardContent className="p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Timetable Status</h3>
+              <div className="flex items-center space-x-4">
+                <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium border ${getStatusBadgeClass(timetableData?.status || "draft")}`} data-testid="status-badge">
+                  <Clock className="h-4 w-4 mr-2" />
+                  {(timetableData?.status || "draft").replace('_', ' ').toUpperCase()}
+                </span>
+                <span className="text-sm text-gray-600">
+                  Last modified:{" "}
+                  <span className="font-medium">
+                    {timetableData?.updatedAt ? new Date(timetableData.updatedAt).toLocaleString() : ""}
+                  </span>
+                </span>
+              </div>
+            </div>
+            <div className="flex space-x-3">
+              <Button variant="outline" data-testid="button-export-pdf">
+                <Calendar className="h-4 w-4 mr-2" />
+                Export PDF
+              </Button>
+              <Button variant="outline" data-testid="button-preview">
+                <Calendar className="h-4 w-4 mr-2" />
+                Preview
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Add Slot Modal */}
+      <AddSlotModal
+        isOpen={isAddSlotModalOpen}
+        onClose={() => setIsAddSlotModalOpen(false)}
+        timetableId={timetableId!}
+        qualifications={qualifications || []}
+        nextSortOrder={(timetableData?.timeSlots?.length || 0) + 1}
+      />
+    </div>
+  );
+}

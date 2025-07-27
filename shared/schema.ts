@@ -1,0 +1,226 @@
+import { sql, relations } from 'drizzle-orm';
+import {
+  index,
+  jsonb,
+  pgTable,
+  timestamp,
+  varchar,
+  text,
+  integer,
+  boolean,
+  time,
+  date,
+  pgEnum,
+} from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+// Session storage table for Replit Auth
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
+// User storage table for Replit Auth
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: varchar("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  role: varchar("role").default("school_admin").notNull(), // school_admin, dance_board
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Dance schools table
+export const schools = pgTable("schools", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name").notNull(),
+  address: text("address"),
+  phone: varchar("phone"),
+  email: varchar("email"),
+  ownerId: varchar("owner_id").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Venues table
+export const venues = pgTable("venues", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name").notNull(),
+  address: text("address"),
+  capacity: integer("capacity"),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Qualifications table
+export const qualifications = pgTable("qualifications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  level: varchar("level").notNull(), // Grade 1, Grade 2, etc.
+  genre: varchar("genre").notNull(), // Ballet, Tap, Modern, Jazz, etc.
+  baseDuration: integer("base_duration").notNull(), // minutes per student
+  maxStudents: integer("max_students").default(4),
+});
+
+// Students table
+export const students = pgTable("students", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  firstName: varchar("first_name").notNull(),
+  lastName: varchar("last_name").notNull(),
+  dateOfBirth: date("date_of_birth"),
+  email: varchar("email"),
+  phone: varchar("phone"),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Student qualifications (many-to-many)
+export const studentQualifications = pgTable("student_qualifications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  qualificationId: varchar("qualification_id").references(() => qualifications.id).notNull(),
+  level: varchar("level").notNull(),
+  genre: varchar("genre").notNull(),
+});
+
+// Timetable status enum
+export const timetableStatusEnum = pgEnum("timetable_status", [
+  "draft",
+  "pending_approval", 
+  "approved",
+  "rejected"
+]);
+
+// Timetables table
+export const timetables = pgTable("timetables", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name").notNull(),
+  date: date("date").notNull(),
+  venueId: varchar("venue_id").references(() => venues.id).notNull(),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  status: timetableStatusEnum("status").default("draft"),
+  createdById: varchar("created_by_id").references(() => users.id).notNull(),
+  approvedById: varchar("approved_by_id").references(() => users.id),
+  rejectionReason: text("rejection_reason"),
+  totalDuration: integer("total_duration").default(0), // in minutes
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Slot type enum
+export const slotTypeEnum = pgEnum("slot_type", ["exam", "break", "lunch"]);
+
+// Exam slots and breaks table
+export const timeSlots = pgTable("time_slots", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  timetableId: varchar("timetable_id").references(() => timetables.id).notNull(),
+  type: slotTypeEnum("type").notNull(),
+  startTime: time("start_time").notNull(),
+  duration: integer("duration").notNull(), // in minutes
+  maxStudents: integer("max_students"),
+  qualificationId: varchar("qualification_id").references(() => qualifications.id),
+  title: varchar("title"),
+  sortOrder: integer("sort_order").notNull(),
+});
+
+// Student assignments to exam slots
+export const slotAssignments = pgTable("slot_assignments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  slotId: varchar("slot_id").references(() => timeSlots.id).notNull(),
+  studentId: varchar("student_id").references(() => students.id).notNull(),
+  qualificationId: varchar("qualification_id").references(() => qualifications.id).notNull(),
+  assignedAt: timestamp("assigned_at").defaultNow(),
+});
+
+// Relations
+export const usersRelations = relations(users, ({ many }) => ({
+  ownedSchools: many(schools),
+  createdTimetables: many(timetables, { relationName: "createdTimetables" }),
+  approvedTimetables: many(timetables, { relationName: "approvedTimetables" }),
+}));
+
+export const schoolsRelations = relations(schools, ({ one, many }) => ({
+  owner: one(users, { fields: [schools.ownerId], references: [users.id] }),
+  venues: many(venues),
+  students: many(students),
+  timetables: many(timetables),
+}));
+
+export const venuesRelations = relations(venues, ({ one, many }) => ({
+  school: one(schools, { fields: [venues.schoolId], references: [schools.id] }),
+  timetables: many(timetables),
+}));
+
+export const qualificationsRelations = relations(qualifications, ({ many }) => ({
+  studentQualifications: many(studentQualifications),
+  timeSlots: many(timeSlots),
+  slotAssignments: many(slotAssignments),
+}));
+
+export const studentsRelations = relations(students, ({ one, many }) => ({
+  school: one(schools, { fields: [students.schoolId], references: [schools.id] }),
+  qualifications: many(studentQualifications),
+  slotAssignments: many(slotAssignments),
+}));
+
+export const studentQualificationsRelations = relations(studentQualifications, ({ one }) => ({
+  student: one(students, { fields: [studentQualifications.studentId], references: [students.id] }),
+  qualification: one(qualifications, { fields: [studentQualifications.qualificationId], references: [qualifications.id] }),
+}));
+
+export const timetablesRelations = relations(timetables, ({ one, many }) => ({
+  venue: one(venues, { fields: [timetables.venueId], references: [venues.id] }),
+  school: one(schools, { fields: [timetables.schoolId], references: [schools.id] }),
+  createdBy: one(users, { fields: [timetables.createdById], references: [users.id], relationName: "createdTimetables" }),
+  approvedBy: one(users, { fields: [timetables.approvedById], references: [users.id], relationName: "approvedTimetables" }),
+  timeSlots: many(timeSlots),
+}));
+
+export const timeSlotsRelations = relations(timeSlots, ({ one, many }) => ({
+  timetable: one(timetables, { fields: [timeSlots.timetableId], references: [timetables.id] }),
+  qualification: one(qualifications, { fields: [timeSlots.qualificationId], references: [qualifications.id] }),
+  assignments: many(slotAssignments),
+}));
+
+export const slotAssignmentsRelations = relations(slotAssignments, ({ one }) => ({
+  slot: one(timeSlots, { fields: [slotAssignments.slotId], references: [timeSlots.id] }),
+  student: one(students, { fields: [slotAssignments.studentId], references: [students.id] }),
+  qualification: one(qualifications, { fields: [slotAssignments.qualificationId], references: [qualifications.id] }),
+}));
+
+// Insert schemas
+export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertSchoolSchema = createInsertSchema(schools).omit({ id: true, createdAt: true });
+export const insertVenueSchema = createInsertSchema(venues).omit({ id: true, createdAt: true });
+export const insertQualificationSchema = createInsertSchema(qualifications).omit({ id: true });
+export const insertStudentSchema = createInsertSchema(students).omit({ id: true, createdAt: true });
+export const insertStudentQualificationSchema = createInsertSchema(studentQualifications).omit({ id: true });
+export const insertTimetableSchema = createInsertSchema(timetables).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertTimeSlotSchema = createInsertSchema(timeSlots).omit({ id: true });
+export const insertSlotAssignmentSchema = createInsertSchema(slotAssignments).omit({ id: true, assignedAt: true });
+
+// Types
+export type UpsertUser = typeof users.$inferInsert;
+export type User = typeof users.$inferSelect;
+export type InsertSchool = z.infer<typeof insertSchoolSchema>;
+export type School = typeof schools.$inferSelect;
+export type InsertVenue = z.infer<typeof insertVenueSchema>;
+export type Venue = typeof venues.$inferSelect;
+export type InsertQualification = z.infer<typeof insertQualificationSchema>;
+export type Qualification = typeof qualifications.$inferSelect;
+export type InsertStudent = z.infer<typeof insertStudentSchema>;
+export type Student = typeof students.$inferSelect;
+export type InsertStudentQualification = z.infer<typeof insertStudentQualificationSchema>;
+export type StudentQualification = typeof studentQualifications.$inferSelect;
+export type InsertTimetable = z.infer<typeof insertTimetableSchema>;
+export type Timetable = typeof timetables.$inferSelect;
+export type InsertTimeSlot = z.infer<typeof insertTimeSlotSchema>;
+export type TimeSlot = typeof timeSlots.$inferSelect;
+export type InsertSlotAssignment = z.infer<typeof insertSlotAssignmentSchema>;
+export type SlotAssignment = typeof slotAssignments.$inferSelect;
