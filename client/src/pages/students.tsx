@@ -30,6 +30,7 @@ type StudentWithQualifications = Student & { qualifications: StudentQualificatio
 
 export default function Students() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState<StudentWithQualifications | null>(null);
   const [isAddQualificationDialogOpen, setIsAddQualificationDialogOpen] = useState(false);
   const { toast } = useToast();
@@ -45,6 +46,17 @@ export default function Students() {
   });
 
   const form = useForm<CreateStudentForm>({
+    resolver: zodResolver(createStudentSchema),
+    defaultValues: {
+      firstName: "",
+      lastName: "",
+      dateOfBirth: "",
+      email: "",
+      phone: "",
+    },
+  });
+
+  const editForm = useForm<CreateStudentForm>({
     resolver: zodResolver(createStudentSchema),
     defaultValues: {
       firstName: "",
@@ -96,6 +108,39 @@ export default function Students() {
       toast({
         title: "Error",
         description: error.message || "Failed to create student",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateStudentMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: CreateStudentForm }) => {
+      const res = await apiRequest("PUT", `/api/students/${id}`, data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/students"] });
+      setIsEditDialogOpen(false);
+      toast({
+        title: "Success",
+        description: "Student updated successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update student",
         variant: "destructive",
       });
     },
@@ -522,6 +567,17 @@ export default function Students() {
                         <Button
                           variant="ghost"
                           size="sm"
+                          onClick={() => {
+                            setSelectedStudent(student);
+                            editForm.reset({
+                              firstName: student.firstName,
+                              lastName: student.lastName,
+                              dateOfBirth: student.dateOfBirth || "",
+                              email: student.email || "",
+                              phone: student.phone || "",
+                            });
+                            setIsEditDialogOpen(true);
+                          }}
                           data-testid={`button-edit-${student.id}`}
                         >
                           <Edit className="h-4 w-4" />
@@ -657,6 +713,137 @@ export default function Students() {
                   data-testid="button-submit-qualification"
                 >
                   {addQualificationMutation.isPending ? "Adding..." : "Add Qualification"}
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Student Dialog */}
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Student</DialogTitle>
+          </DialogHeader>
+          <Form {...editForm}>
+            <form 
+              onSubmit={editForm.handleSubmit((data) => {
+                if (selectedStudent) {
+                  updateStudentMutation.mutate({ id: selectedStudent.id, data });
+                }
+              })} 
+              className="space-y-4" 
+              data-testid="form-edit-student"
+            >
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={editForm.control}
+                  name="firstName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>First Name</FormLabel>
+                      <FormControl>
+                        <Input 
+                          placeholder="Emma" 
+                          {...field} 
+                          data-testid="input-edit-first-name"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={editForm.control}
+                  name="lastName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Last Name</FormLabel>
+                      <FormControl>
+                        <Input 
+                          placeholder="Thompson" 
+                          {...field} 
+                          data-testid="input-edit-last-name"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={editForm.control}
+                name="dateOfBirth"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Date of Birth</FormLabel>
+                    <FormControl>
+                      <Input 
+                        type="date" 
+                        {...field} 
+                        data-testid="input-edit-date-of-birth"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={editForm.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email (Optional)</FormLabel>
+                    <FormControl>
+                      <Input 
+                        type="email" 
+                        placeholder="emma.thompson@example.com" 
+                        {...field} 
+                        data-testid="input-edit-email"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={editForm.control}
+                name="phone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Phone (Optional)</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="07123 456789" 
+                        {...field} 
+                        data-testid="input-edit-phone"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="flex justify-end space-x-2 pt-4">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setIsEditDialogOpen(false)}
+                  data-testid="button-cancel-edit-student"
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  type="submit" 
+                  disabled={updateStudentMutation.isPending}
+                  data-testid="button-update-student"
+                >
+                  {updateStudentMutation.isPending ? "Updating..." : "Update Student"}
                 </Button>
               </div>
             </form>
