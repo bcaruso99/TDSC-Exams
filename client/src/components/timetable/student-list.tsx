@@ -99,7 +99,7 @@ export default function StudentList({ students, isLoading, timetableId }: Studen
                             className="ml-2 text-xs bg-blue-100 text-blue-800 border-blue-200"
                             data-testid={`assignment-count-${student.id}`}
                           >
-                            {student.assignmentCount} slot{student.assignmentCount !== 1 ? 's' : ''}
+                            {student.assignmentCount} entr{student.assignmentCount !== 1 ? 'ies' : 'y'}
                           </Badge>
                         )}
                       </div>
