@@ -12,11 +12,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { z } from "zod";
 import { isUnauthorizedError } from "@/lib/authUtils";
 
-const addSlotSchema = insertTimeSlotSchema.extend({
+const addSlotSchema = z.object({
   qualificationId: z.string().min(1, "Qualification is required"),
-  startTime: z.string().min(1, "Start time is required"),
-  maxStudents: z.coerce.number().int().min(1, "Max students must be at least 1").max(10, "Max students cannot exceed 10"),
-  baseDuration: z.coerce.number().int().min(5, "Base duration must be at least 5 minutes").max(60, "Base duration cannot exceed 60 minutes"),
 });
 
 type AddSlotForm = z.infer<typeof addSlotSchema>;
@@ -41,19 +38,31 @@ export default function AddSlotModal({
   const form = useForm<AddSlotForm>({
     resolver: zodResolver(addSlotSchema),
     defaultValues: {
-      type: "exam",
-      startTime: "09:00",
-      duration: 45,
-      baseDuration: 15,
-      maxStudents: 4,
-      sortOrder: nextSortOrder,
-      timetableId,
+      qualificationId: "",
     },
   });
 
   const addSlotMutation = useMutation({
     mutationFn: async (data: AddSlotForm) => {
-      const res = await apiRequest("POST", `/api/timetables/${timetableId}/slots`, data);
+      // Find the selected qualification to get its properties
+      const selectedQualification = qualifications.find(q => q.id === data.qualificationId);
+      if (!selectedQualification) {
+        throw new Error("Qualification not found");
+      }
+
+      // Create slot data with qualification-derived values
+      const slotData = {
+        type: "exam" as const,
+        qualificationId: data.qualificationId,
+        startTime: "09:00", // Will be auto-calculated by backend
+        duration: selectedQualification.baseDuration || 15, // Start with base duration
+        baseDuration: selectedQualification.baseDuration || 15,
+        maxStudents: selectedQualification.maxStudents || 4,
+        sortOrder: nextSortOrder,
+        timetableId,
+      };
+
+      const res = await apiRequest("POST", `/api/timetables/${timetableId}/slots`, slotData);
       return res.json();
     },
     onSuccess: () => {
@@ -86,24 +95,10 @@ export default function AddSlotModal({
   });
 
   const onSubmit = (data: AddSlotForm) => {
-    const selectedQualification = qualifications.find(q => q.id === data.qualificationId);
-    if (selectedQualification) {
-      // Calculate duration based on qualification base duration and max students
-      const calculatedDuration = selectedQualification.baseDuration * data.maxStudents;
-      addSlotMutation.mutate({
-        ...data,
-        duration: calculatedDuration,
-        title: `${selectedQualification.level} ${selectedQualification.genre} Examination`,
-      });
-    }
+    addSlotMutation.mutate(data);
   };
 
-  const selectedQualification = qualifications.find(q => q.id === form.watch("qualificationId"));
-  const maxStudents = form.watch("maxStudents");
-  const baseDuration = form.watch("baseDuration");
-  const estimatedDuration = baseDuration && maxStudents 
-    ? baseDuration * maxStudents 
-    : 0;
+
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -145,71 +140,34 @@ export default function AddSlotModal({
               )}
             />
             
-            <FormField
-              control={form.control}
-              name="startTime"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Start Time</FormLabel>
-                  <FormControl>
-                    <Input 
-                      type="time" 
-                      {...field} 
-                      data-testid="input-slot-start-time"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            <FormField
-              control={form.control}
-              name="baseDuration"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Base Duration per Student (minutes)</FormLabel>
-                  <FormControl>
-                    <Input 
-                      type="number" 
-                      min="5" 
-                      max="60" 
-                      {...field} 
-                      data-testid="input-slot-base-duration"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="maxStudents"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Max Students</FormLabel>
-                  <FormControl>
-                    <Input 
-                      type="number" 
-                      min="1" 
-                      max="10" 
-                      {...field} 
-                      data-testid="input-slot-max-students"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {estimatedDuration > 0 && (
-              <div className="text-sm text-gray-600 p-3 bg-gray-50 rounded-md">
-                <div className="font-medium">Estimated Duration:</div>
-                <div>{estimatedDuration} minutes ({Math.floor(estimatedDuration / 60)}h {estimatedDuration % 60}m)</div>
-                <div className="text-xs text-gray-500 mt-1">
-                  Based on {baseDuration} min per student × {maxStudents} students
-                </div>
+            {/* Show qualification details when selected */}
+            {form.watch("qualificationId") && (
+              <div className="bg-gray-50 rounded-lg p-4 space-y-2">
+                <h4 className="font-medium text-gray-900">Exam Slot Details</h4>
+                {(() => {
+                  const selectedQualification = qualifications.find(q => q.id === form.watch("qualificationId"));
+                  if (!selectedQualification) return null;
+                  
+                  return (
+                    <div className="grid grid-cols-2 gap-4 text-sm text-gray-600">
+                      <div>
+                        <span className="font-medium">Duration per student:</span> {selectedQualification.baseDuration} minutes
+                      </div>
+                      <div>
+                        <span className="font-medium">Max students:</span> {selectedQualification.maxStudents}
+                      </div>
+                      <div className="col-span-2">
+                        <span className="font-medium">Exam fee:</span> {new Intl.NumberFormat("en-GB", {
+                          style: "currency",
+                          currency: "GBP",
+                        }).format((selectedQualification.examFee || 0) / 100)} per student
+                      </div>
+                    </div>
+                  );
+                })()}
+                <p className="text-xs text-gray-500 mt-2">
+                  Start time will be automatically calculated based on the timetable sequence.
+                </p>
               </div>
             )}
             
