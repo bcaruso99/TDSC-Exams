@@ -21,8 +21,11 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
       await apiRequest("DELETE", `/api/slots/${slotId}/assignments/${studentId}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId, "unassigned-students"] });
+      // Use Promise.all to invalidate queries simultaneously
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId] }),
+        queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId, "unassigned-students"] })
+      ]);
       toast({
         title: "Success",
         description: "Student removed from slot",
@@ -91,8 +94,11 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId, "unassigned-students"] });
+      // Use Promise.all to invalidate queries simultaneously
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId] }),
+        queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId, "unassigned-students"] })
+      ]);
       toast({
         title: "Success",
         description: "Student assigned to slot",

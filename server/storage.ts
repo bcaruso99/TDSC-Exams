@@ -543,41 +543,42 @@ export class DatabaseStorage implements IStorage {
     const [timetable] = await db.select().from(timetables).where(eq(timetables.id, slot.timetableId));
     if (!timetable) return;
 
-    // Get all slots for this timetable and day ordered by sortOrder
-    const allSlots = await db.select().from(timeSlots)
+    // Get all slots for this timetable and day with their assignment counts in one query
+    const slotsWithCounts = await db
+      .select({
+        slot: timeSlots,
+        assignmentCount: sql<number>`COALESCE(COUNT(${slotAssignments.id}), 0)`.as('assignmentCount'),
+      })
+      .from(timeSlots)
+      .leftJoin(slotAssignments, eq(timeSlots.id, slotAssignments.slotId))
       .where(and(
         eq(timeSlots.timetableId, slot.timetableId),
         eq(timeSlots.dayNumber, slot.dayNumber)
       ))
+      .groupBy(timeSlots.id)
       .orderBy(asc(timeSlots.sortOrder));
 
-    if (allSlots.length === 0) return;
+    if (slotsWithCounts.length === 0) return;
 
     // Start with timetable's start time for the first slot of each day
     let currentTime = timetable.startTime || "09:00";
     let totalDuration = 0;
+    const updates: Array<{ id: string; startTime: string; duration: number }> = [];
 
-    // Recalculate each slot's duration and start time
-    for (const currentSlot of allSlots) {
+    // Calculate all slots' durations and start times
+    for (const { slot: currentSlot, assignmentCount } of slotsWithCounts) {
       let newDuration = currentSlot.duration;
       
       if (currentSlot.type === "exam") {
-        // Get student count for this slot
-        const assignmentCount = await db.select({ count: sql<number>`count(*)` })
-          .from(slotAssignments)
-          .where(eq(slotAssignments.slotId, currentSlot.id));
-        
-        const studentCount = Number(assignmentCount[0]?.count) || 0;
+        const studentCount = Number(assignmentCount) || 0;
         newDuration = currentSlot.baseDuration * studentCount; // 0 students = 0 duration
       }
 
-      // Update slot if duration or start time changed
-      await db.update(timeSlots)
-        .set({
-          startTime: currentTime,
-          duration: newDuration,
-        })
-        .where(eq(timeSlots.id, currentSlot.id));
+      updates.push({
+        id: currentSlot.id,
+        startTime: currentTime,
+        duration: newDuration,
+      });
 
       totalDuration += newDuration;
       
@@ -589,13 +590,24 @@ export class DatabaseStorage implements IStorage {
       currentTime = `${newHours.toString().padStart(2, '0')}:${newMinutes.toString().padStart(2, '0')}`;
     }
 
-    // Update timetable total duration
-    await db.update(timetables)
-      .set({ 
-        totalDuration,
-        updatedAt: new Date() 
-      })
-      .where(eq(timetables.id, slot.timetableId));
+    // Batch update all slots
+    await Promise.all([
+      ...updates.map(update =>
+        db.update(timeSlots)
+          .set({
+            startTime: update.startTime,
+            duration: update.duration,
+          })
+          .where(eq(timeSlots.id, update.id))
+      ),
+      // Update timetable total duration
+      db.update(timetables)
+        .set({ 
+          totalDuration,
+          updatedAt: new Date() 
+        })
+        .where(eq(timetables.id, slot.timetableId))
+    ]);
   }
 
   // Approval operations
