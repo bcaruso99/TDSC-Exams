@@ -152,6 +152,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put('/api/qualifications/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== "dance_board" && user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only dance board members and system admins can update qualifications" });
+      }
+      
+      const qualificationData = insertQualificationSchema.partial().parse(req.body);
+      const qualification = await storage.updateQualification(req.params.id, qualificationData);
+      res.json(qualification);
+    } catch (error) {
+      console.error("Error updating qualification:", error);
+      res.status(400).json({ message: "Failed to update qualification" });
+    }
+  });
+
   // Student routes
   app.get('/api/students', isAuthenticated, async (req: any, res) => {
     try {

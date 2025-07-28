@@ -204,11 +204,19 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
                   ({slot.baseDuration} × {currentCount})
                 </span>
               </span>
-              <span>
+              <span className="mr-4">
                 Capacity: <span className={`font-medium ${getCapacityClass()}`}>
                   {currentCount}/{maxStudents}
                 </span>
               </span>
+              {qualification && assignments.length > 0 && (
+                <span className="text-green-700 font-medium">
+                  Fees: {new Intl.NumberFormat("en-AU", {
+                    style: "currency",
+                    currency: "AUD",
+                  }).format((qualification.examFee * assignments.length) / 100)}
+                </span>
+              )}
             </div>
           </div>
           <button 

@@ -67,6 +67,8 @@ export const qualifications = pgTable("qualifications", {
   genre: varchar("genre").notNull(), // Ballet, Tap, Modern, Jazz, etc.
   baseDuration: integer("base_duration").notNull(), // minutes per student
   maxStudents: integer("max_students").default(4),
+  examFee: integer("exam_fee").notNull().default(0), // fee in cents to avoid floating point issues
+  isActive: boolean("is_active").notNull().default(true),
 });
 
 // Students table
@@ -110,6 +112,7 @@ export const timetables = pgTable("timetables", {
   approvedById: varchar("approved_by_id").references(() => users.id),
   rejectionReason: text("rejection_reason"),
   totalDuration: integer("total_duration").default(0), // in minutes
+  totalFees: integer("total_fees").default(0), // total fees in cents
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

@@ -8,6 +8,7 @@ import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Dashboard from "@/pages/dashboard";
 import AdminDashboard from "@/pages/admin-dashboard";
+import FeeManagement from "@/pages/fee-management";
 import Timetables from "@/pages/timetables";
 import TimetableBuilder from "@/pages/timetable-builder";
 import Students from "@/pages/students";
@@ -35,6 +36,7 @@ function Router() {
             <>
               <Route path="/" component={AdminDashboard} />
               <Route path="/admin" component={AdminDashboard} />
+              <Route path="/fees" component={FeeManagement} />
               <Route path="/timetables" component={Timetables} />
               <Route path="/timetables/:id/builder" component={TimetableBuilder} />
             </>

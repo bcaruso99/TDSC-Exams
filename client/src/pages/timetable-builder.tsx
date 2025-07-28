@@ -295,11 +295,24 @@ export default function TimetableBuilder() {
               <Clock className="h-4 w-4 mr-2" />
               Add Exam Slot
             </Button>
-            <div className="text-sm text-gray-600 ml-auto">
-              Total Duration:{" "}
-              <span className="font-medium" data-testid="text-total-duration">
-                {Math.floor((timetableData?.totalDuration || 0) / 60)}h {(timetableData?.totalDuration || 0) % 60}m
-              </span>
+            <div className="text-sm text-gray-600 ml-auto flex gap-6">
+              <div>
+                Total Duration:{" "}
+                <span className="font-medium" data-testid="text-total-duration">
+                  {Math.floor((timetableData?.totalDuration || 0) / 60)}h {(timetableData?.totalDuration || 0) % 60}m
+                </span>
+              </div>
+              {(timetableData?.totalFees || 0) > 0 && (
+                <div>
+                  Total Fees:{" "}
+                  <span className="font-medium text-green-700" data-testid="text-total-fees">
+                    {new Intl.NumberFormat("en-AU", {
+                      style: "currency",
+                      currency: "AUD",
+                    }).format((timetableData?.totalFees || 0) / 100)}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </CardContent>

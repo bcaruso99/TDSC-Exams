@@ -48,6 +48,7 @@ export interface IStorage {
   // Qualification operations
   getAllQualifications(): Promise<Qualification[]>;
   createQualification(qualification: InsertQualification): Promise<Qualification>;
+  updateQualification(id: string, qualification: Partial<InsertQualification>): Promise<Qualification>;
   
   // Student operations
   getStudentsBySchoolId(schoolId: string): Promise<(Student & { qualifications: StudentQualification[] })[]>;
@@ -141,6 +142,11 @@ export class DatabaseStorage implements IStorage {
   async createQualification(qualification: InsertQualification): Promise<Qualification> {
     const [newQualification] = await db.insert(qualifications).values(qualification).returning();
     return newQualification;
+  }
+
+  async updateQualification(id: string, qualification: Partial<InsertQualification>): Promise<Qualification> {
+    const [updatedQualification] = await db.update(qualifications).set(qualification).where(eq(qualifications.id, id)).returning();
+    return updatedQualification;
   }
 
   // Student operations
@@ -323,6 +329,9 @@ export class DatabaseStorage implements IStorage {
     // Recalculate timetable durations and start times after assignment
     await this.recalculateTimetableTimings(assignment.slotId);
     
+    // Recalculate timetable fees
+    await this.recalculateTimetableFees(assignment.slotId);
+    
     return newAssignment;
   }
 
@@ -336,6 +345,9 @@ export class DatabaseStorage implements IStorage {
     
     // Recalculate timetable durations and start times after removal
     await this.recalculateTimetableTimings(slotId);
+    
+    // Recalculate timetable fees
+    await this.recalculateTimetableFees(slotId);
   }
 
   async reorderStudentsInSlot(slotId: string, studentSequences: { studentId: string; sequenceOrder: number }[]): Promise<void> {
@@ -352,6 +364,45 @@ export class DatabaseStorage implements IStorage {
     // Get all students for the school - students can be assigned to multiple slots
     // so we return all students, allowing them to be assigned to multiple exams
     return await this.getStudentsBySchoolId(schoolId);
+  }
+
+  // Dynamic fee recalculation
+  async recalculateTimetableFees(slotId: string): Promise<void> {
+    // Get the slot and its timetable
+    const [slot] = await db.select().from(timeSlots).where(eq(timeSlots.id, slotId));
+    if (!slot) return;
+
+    // Get all exam slots for this timetable with their assignments and qualifications
+    const examSlots = await db
+      .select({
+        slot: timeSlots,
+        assignment: slotAssignments,
+        qualification: qualifications,
+      })
+      .from(timeSlots)
+      .leftJoin(slotAssignments, eq(timeSlots.id, slotAssignments.slotId))
+      .leftJoin(qualifications, eq(timeSlots.qualificationId, qualifications.id))
+      .where(and(
+        eq(timeSlots.timetableId, slot.timetableId),
+        eq(timeSlots.type, "exam")
+      ));
+
+    // Calculate total fees
+    let totalFees = 0;
+    const processedAssignments = new Set<string>();
+
+    for (const row of examSlots) {
+      if (row.assignment && row.qualification && !processedAssignments.has(row.assignment.id)) {
+        totalFees += row.qualification.examFee;
+        processedAssignments.add(row.assignment.id);
+      }
+    }
+
+    // Update timetable with total fees
+    await db
+      .update(timetables)
+      .set({ totalFees })
+      .where(eq(timetables.id, slot.timetableId));
   }
 
   // Dynamic timing recalculation
