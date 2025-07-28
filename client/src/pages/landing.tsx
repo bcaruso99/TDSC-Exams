@@ -7,12 +7,22 @@ export default function Landing() {
     <div className="min-h-screen bg-gradient-to-br from-primary-50 to-white">
       <div className="container mx-auto px-4 py-16">
         <div className="text-center mb-16">
-          <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6">
-            DanceExam Pro
+          <div className="flex justify-center mb-8">
+            <img 
+              src="https://static.wixstatic.com/media/5c0b29_466797e394f94b82a737a908892bd7b2~mv2.png/v1/fill/w_120,h_120,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/black%20white%20simple%20Talk%20Logo%20(7)%20(1)_edi.png"
+              alt="The Dance School Company Logo"
+              className="h-24 w-24"
+            />
+          </div>
+          <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-2">
+            The Dance School Company
           </h1>
+          <h2 className="text-2xl md:text-3xl font-semibold text-primary-700 mb-6">
+            Exam Management
+          </h2>
           <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
-            Professional dance qualification booking and marking system. 
-            Create timetables, manage students, and streamline your examination process.
+            Professional dance qualification booking and timetable management system for UK-based dance schools. 
+            Create multi-day examination schedules, manage students, and streamline your TDSC exam process.
           </p>
           <Button 
             size="lg" 

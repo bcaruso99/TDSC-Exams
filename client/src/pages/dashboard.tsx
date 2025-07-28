@@ -80,10 +80,10 @@ export default function Dashboard() {
     <div className="container mx-auto px-4 py-8">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="text-dashboard-title">
-          Dashboard
+          TDSC Exam Management
         </h1>
         <p className="text-gray-600">
-          Welcome back! Here's an overview of your dance examination system.
+          Welcome back! Here's an overview of your dance school's TDSC examination system.
         </p>
       </div>
 

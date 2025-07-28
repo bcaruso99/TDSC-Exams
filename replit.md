@@ -1,8 +1,8 @@
-# DanceExam Pro - Replit.md
+# The Dance School Company - Exam Management - Replit.md
 
 ## Overview
 
-DanceExam Pro is a professional dance qualification booking and timetable management system. The application is built as a full-stack web application using React for the frontend, Express.js for the backend, and PostgreSQL with Drizzle ORM for data management. The system allows dance schools to manage students, qualifications, venues, and create comprehensive examination timetables with drag-and-drop functionality.
+The Dance School Company - Exam Management is a professional dance qualification booking and timetable management system branded for The Dance School Company (TDSC). The application is built as a full-stack web application using React for the frontend, Express.js for the backend, and PostgreSQL with Drizzle ORM for data management. The system allows dance schools to manage students, qualifications, venues, and create comprehensive examination timetables with drag-and-drop functionality.
 
 ## User Preferences
 

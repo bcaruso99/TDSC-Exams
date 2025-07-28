@@ -145,8 +145,8 @@ export default function AdminDashboard() {
     <div className="p-6 space-y-6" data-testid="admin-dashboard">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">System Admin Dashboard</h1>
-          <p className="text-gray-600 mt-1">Manage all schools and timetable approvals</p>
+          <h1 className="text-3xl font-bold text-gray-900">TDSC System Admin Dashboard</h1>
+          <p className="text-gray-600 mt-1">Manage all dance schools and TDSC timetable approvals</p>
         </div>
       </div>
 

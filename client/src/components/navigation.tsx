@@ -38,9 +38,21 @@ export default function Navigation() {
           <div className="flex items-center">
             <div className="flex-shrink-0">
               <Link href="/">
-                <h1 className="text-xl font-bold text-primary-700" data-testid="link-logo">
-                  DanceExam Pro
-                </h1>
+                <div className="flex items-center space-x-3" data-testid="link-logo">
+                  <img 
+                    src="https://static.wixstatic.com/media/5c0b29_466797e394f94b82a737a908892bd7b2~mv2.png/v1/fill/w_40,h_40,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/black%20white%20simple%20Talk%20Logo%20(7)%20(1)_edi.png"
+                    alt="The Dance School Company Logo"
+                    className="h-8 w-8"
+                  />
+                  <div>
+                    <h1 className="text-lg font-bold text-primary-700">
+                      The Dance School Company
+                    </h1>
+                    <p className="text-xs text-gray-600 -mt-1">
+                      Exam Management
+                    </p>
+                  </div>
+                </div>
               </Link>
             </div>
             <div className="hidden md:block ml-10">
