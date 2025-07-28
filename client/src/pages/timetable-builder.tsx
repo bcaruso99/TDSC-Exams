@@ -24,6 +24,7 @@ export default function TimetableBuilder() {
   const [, params] = useRoute("/timetables/:id/builder");
   const [isAddSlotModalOpen, setIsAddSlotModalOpen] = useState(false);
   const [timetableName, setTimetableName] = useState("");
+  const [selectedDay, setSelectedDay] = useState(1);
   const [draggedSlotIndex, setDraggedSlotIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const { toast } = useToast();
@@ -302,6 +303,28 @@ export default function TimetableBuilder() {
             </div>
           </div>
 
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center space-x-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Day
+                </label>
+                <select
+                  value={selectedDay}
+                  onChange={(e) => setSelectedDay(parseInt(e.target.value))}
+                  className="px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  data-testid="select-day"
+                >
+                  {Array.from({ length: timetableData?.numberOfDays || 1 }, (_, i) => i + 1).map((day) => (
+                    <option key={day} value={day}>
+                      Day {day}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+          
           <div className="flex items-center space-x-4">
             <Button
               variant="outline"
@@ -371,6 +394,7 @@ export default function TimetableBuilder() {
             timetableData={timetableData}
             timetableId={timetableId!}
             qualifications={qualifications}
+            selectedDay={selectedDay}
             onReorderSlots={(slotOrders) => reorderSlotsMutation.mutate(slotOrders)}
           />
         </div>
@@ -416,6 +440,8 @@ export default function TimetableBuilder() {
         timetableId={timetableId!}
         qualifications={qualifications || []}
         nextSortOrder={(timetableData?.timeSlots?.length || 0) + 1}
+        selectedDay={selectedDay}
+        numberOfDays={timetableData?.numberOfDays || 1}
       />
     </div>
   );

@@ -22,7 +22,8 @@ const createTimetableSchema = insertTimetableSchema.omit({
   approvedById: true 
 }).extend({
   name: z.string().min(1, "Name is required"),
-  date: z.string().min(1, "Date is required"),
+  startDate: z.string().min(1, "Start date is required"),
+  numberOfDays: z.coerce.number().int().min(1, "Must be at least 1 day").max(7, "Cannot exceed 7 days"),
   venueId: z.string().min(1, "Venue is required"),
 });
 
@@ -46,7 +47,8 @@ export default function Timetables() {
     resolver: zodResolver(createTimetableSchema),
     defaultValues: {
       name: "",
-      date: "",
+      startDate: "",
+      numberOfDays: 1,
       venueId: "",
       status: "draft",
       totalDuration: 0,
@@ -185,23 +187,45 @@ export default function Timetables() {
                   )}
                 />
 
-                <FormField
-                  control={form.control}
-                  name="date"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Date</FormLabel>
-                      <FormControl>
-                        <Input 
-                          type="date" 
-                          {...field} 
-                          data-testid="input-timetable-date"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="startDate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Start Date</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="date" 
+                            {...field} 
+                            data-testid="input-timetable-start-date"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="numberOfDays"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Number of Days</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="number" 
+                            min="1" 
+                            max="7" 
+                            {...field} 
+                            data-testid="input-timetable-days"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
 
                 <FormField
                   control={form.control}

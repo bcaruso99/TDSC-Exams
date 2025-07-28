@@ -104,7 +104,8 @@ export const timetableStatusEnum = pgEnum("timetable_status", [
 export const timetables = pgTable("timetables", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: varchar("name").notNull(),
-  date: date("date").notNull(),
+  startDate: date("start_date").notNull(), // First day of examinations
+  numberOfDays: integer("number_of_days").notNull().default(1), // How many days the examination spans
   venueId: varchar("venue_id").references(() => venues.id).notNull(),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
   status: timetableStatusEnum("status").default("draft"),
@@ -125,6 +126,7 @@ export const timeSlots = pgTable("time_slots", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   timetableId: varchar("timetable_id").references(() => timetables.id).notNull(),
   type: slotTypeEnum("type").notNull(),
+  dayNumber: integer("day_number").notNull().default(1), // Which day (1, 2, 3, etc.)
   startTime: time("start_time").notNull(),
   duration: integer("duration").notNull(), // in minutes (calculated dynamically for exam slots)
   baseDuration: integer("base_duration").notNull().default(15), // base duration per student for exam slots (default 15 min)

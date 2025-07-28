@@ -14,6 +14,7 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 
 const addSlotSchema = z.object({
   qualificationId: z.string().min(1, "Qualification is required"),
+  dayNumber: z.coerce.number().int().min(1, "Day number is required"),
 });
 
 type AddSlotForm = z.infer<typeof addSlotSchema>;
@@ -24,6 +25,8 @@ interface AddSlotModalProps {
   timetableId: string;
   qualifications: any[];
   nextSortOrder: number;
+  selectedDay: number;
+  numberOfDays: number;
 }
 
 export default function AddSlotModal({ 
@@ -31,7 +34,9 @@ export default function AddSlotModal({
   onClose, 
   timetableId, 
   qualifications, 
-  nextSortOrder 
+  nextSortOrder,
+  selectedDay,
+  numberOfDays
 }: AddSlotModalProps) {
   const { toast } = useToast();
 
@@ -39,6 +44,7 @@ export default function AddSlotModal({
     resolver: zodResolver(addSlotSchema),
     defaultValues: {
       qualificationId: "",
+      dayNumber: selectedDay,
     },
   });
 
@@ -54,6 +60,7 @@ export default function AddSlotModal({
       const slotData = {
         type: "exam" as const,
         qualificationId: data.qualificationId,
+        dayNumber: data.dayNumber,
         startTime: "09:00", // Will be auto-calculated by backend
         duration: selectedQualification.baseDuration || 15, // Start with base duration
         baseDuration: selectedQualification.baseDuration || 15,
@@ -133,6 +140,31 @@ export default function AddSlotModal({
                           No qualifications available
                         </SelectItem>
                       )}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="dayNumber"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Day</FormLabel>
+                  <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value.toString()}>
+                    <FormControl>
+                      <SelectTrigger data-testid="select-day-number">
+                        <SelectValue placeholder="Select day" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {Array.from({ length: numberOfDays }, (_, i) => i + 1).map((day) => (
+                        <SelectItem key={day} value={day.toString()}>
+                          Day {day}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                   <FormMessage />

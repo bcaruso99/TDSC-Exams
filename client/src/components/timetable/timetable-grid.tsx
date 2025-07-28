@@ -8,15 +8,18 @@ interface TimetableGridProps {
   timetableData: any;
   timetableId: string;
   qualifications: any[];
+  selectedDay: number;
   onReorderSlots: (slotOrders: { slotId: string; sortOrder: number }[]) => void;
 }
 
-export default function TimetableGrid({ timetableData, timetableId, qualifications, onReorderSlots }: TimetableGridProps) {
+export default function TimetableGrid({ timetableData, timetableId, qualifications, selectedDay, onReorderSlots }: TimetableGridProps) {
   const [draggedSlotIndex, setDraggedSlotIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const timeSlots = timetableData?.timeSlots || [];
 
-  const sortedTimeSlots = [...timeSlots].sort((a, b) => a.sortOrder - b.sortOrder);
+  // Filter slots by selected day and sort them
+  const dayTimeSlots = timeSlots.filter(slot => (slot.dayNumber || 1) === selectedDay);
+  const sortedTimeSlots = [...dayTimeSlots].sort((a, b) => a.sortOrder - b.sortOrder);
 
   const handleSlotDragStart = (index: number) => {
     setDraggedSlotIndex(index);
