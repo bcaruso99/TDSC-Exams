@@ -254,12 +254,15 @@ export class DatabaseStorage implements IStorage {
         const studentsResult = await db
           .select({
             id: students.id,
+            studentId: students.studentId,
             firstName: students.firstName,
             lastName: students.lastName,
+            sequenceNumber: slotAssignments.sequenceOrder,
           })
           .from(slotAssignments)
           .leftJoin(students, eq(slotAssignments.studentId, students.id))
-          .where(eq(slotAssignments.slotId, slot.id));
+          .where(eq(slotAssignments.slotId, slot.id))
+          .orderBy(asc(slotAssignments.sequenceOrder));
 
         // Handle different slot types
         let qualification;
@@ -480,7 +483,33 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createStudent(student: InsertStudent): Promise<Student> {
-    const [newStudent] = await db.insert(students).values(student).returning();
+    // Generate next student ID
+    const lastStudent = await db
+      .select({ studentId: students.studentId })
+      .from(students)
+      .where(eq(students.schoolId, student.schoolId))
+      .orderBy(desc(students.studentId))
+      .limit(1);
+
+    let nextStudentId = 'A0001';
+    if (lastStudent.length > 0 && lastStudent[0].studentId) {
+      const lastId = lastStudent[0].studentId;
+      const letter = lastId.charAt(0);
+      const number = parseInt(lastId.slice(1));
+      
+      if (number < 9999) {
+        nextStudentId = letter + (number + 1).toString().padStart(4, '0');
+      } else {
+        // Move to next letter
+        const nextLetter = String.fromCharCode(letter.charCodeAt(0) + 1);
+        nextStudentId = nextLetter + '0001';
+      }
+    }
+
+    const [newStudent] = await db.insert(students).values({
+      ...student,
+      studentId: nextStudentId
+    }).returning();
     return newStudent;
   }
 

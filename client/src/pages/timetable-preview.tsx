@@ -46,8 +46,10 @@ interface TimetablePreview {
     };
     students: Array<{
       id: string;
+      studentId: string;
       firstName: string;
       lastName: string;
+      sequenceNumber: number;
     }>;
   }>;
 }
@@ -334,13 +336,18 @@ export default function TimetablePreview() {
                           {slot.students.length > 0 ? (
                             <div className="space-y-2">
                               <h5 className="text-sm font-medium text-gray-700">Students:</h5>
-                              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+                              <div className="space-y-1">
                                 {slot.students.map((student) => (
                                   <div
                                     key={student.id}
-                                    className="text-sm bg-gray-50 rounded px-2 py-1"
+                                    className="text-sm bg-gray-50 rounded px-2 py-1 flex items-center justify-between"
                                   >
-                                    {student.firstName} {student.lastName}
+                                    <span>
+                                      {student.sequenceNumber}. {student.firstName} {student.lastName}
+                                    </span>
+                                    <span className="text-xs text-gray-500 font-mono">
+                                      {student.studentId}
+                                    </span>
                                   </div>
                                 ))}
                               </div>

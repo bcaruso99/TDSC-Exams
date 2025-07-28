@@ -7,6 +7,7 @@ import { DraggableStudent } from "@/components/ui/drag-and-drop";
 
 interface Student {
   id: string;
+  studentId: string;
   firstName: string;
   lastName: string;
   assignmentCount: number;
@@ -27,7 +28,7 @@ export default function StudentList({ students, isLoading, timetableId }: Studen
   const [searchTerm, setSearchTerm] = useState("");
 
   const filteredStudents = students.filter(student =>
-    `${student.firstName} ${student.lastName}`.toLowerCase().includes(searchTerm.toLowerCase())
+    `${student.firstName} ${student.lastName} ${student.studentId}`.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
 
@@ -68,8 +69,13 @@ export default function StudentList({ students, isLoading, timetableId }: Studen
                   <div className="flex items-center justify-between">
                     <div className="flex-1">
                       <div className="flex items-center justify-between">
-                        <div className="font-medium text-sm text-gray-900">
-                          {student.firstName} {student.lastName}
+                        <div>
+                          <div className="font-medium text-sm text-gray-900">
+                            {student.firstName} {student.lastName}
+                          </div>
+                          <div className="text-xs text-gray-500 font-mono">
+                            {student.studentId}
+                          </div>
                         </div>
                         {student.assignmentCount > 0 && (
                           <Badge 
