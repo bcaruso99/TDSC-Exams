@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
-import { useRoute } from "wouter";
+import { useRoute, Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Calendar, Save, Send, Coffee, Utensils, Clock, Plus, ChevronDown, ChevronRight } from "lucide-react";
+import { Calendar, Save, Send, Coffee, Utensils, Clock, Plus, ChevronDown, ChevronRight, Download, Eye } from "lucide-react";
 import StudentList from "@/components/timetable/student-list";
 import TimetableGrid from "@/components/timetable/timetable-grid";
 import AddSlotModal from "@/components/timetable/add-slot-modal";
@@ -548,14 +548,27 @@ export default function TimetableBuilder() {
               </div>
             </div>
             <div className="flex space-x-3">
-              <Button variant="outline" data-testid="button-export-pdf">
-                <Calendar className="h-4 w-4 mr-2" />
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  const link = document.createElement('a');
+                  link.href = `/api/timetables/${timetableId}/pdf`;
+                  link.download = `${timetableData?.name || 'timetable'}_Timetable.pdf`;
+                  document.body.appendChild(link);
+                  link.click();
+                  document.body.removeChild(link);
+                }}
+                data-testid="button-export-pdf"
+              >
+                <Download className="h-4 w-4 mr-2" />
                 Export PDF
               </Button>
-              <Button variant="outline" data-testid="button-preview">
-                <Calendar className="h-4 w-4 mr-2" />
-                Preview
-              </Button>
+              <Link href={`/timetables/${timetableId}/preview`}>
+                <Button variant="outline" data-testid="button-preview">
+                  <Eye className="h-4 w-4 mr-2" />
+                  Preview
+                </Button>
+              </Link>
             </div>
           </div>
         </CardContent>

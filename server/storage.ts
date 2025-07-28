@@ -219,10 +219,8 @@ export class DatabaseStorage implements IStorage {
         day: timeSlots.dayNumber,
         startTime: timeSlots.startTime,
         duration: timeSlots.duration,
-        qualification: {
-          level: qualifications.level,
-          genre: qualifications.genre,
-        }
+        qualificationLevel: qualifications.level,
+        qualificationGenre: qualifications.genre,
       })
       .from(timeSlots)
       .leftJoin(qualifications, eq(timeSlots.qualificationId, qualifications.id))
@@ -244,6 +242,10 @@ export class DatabaseStorage implements IStorage {
 
         return {
           ...slot,
+          qualification: {
+            level: slot.qualificationLevel || 'Unknown',
+            genre: slot.qualificationGenre || 'Unknown',
+          },
           students: studentsResult,
         };
       })
@@ -256,13 +258,31 @@ export class DatabaseStorage implements IStorage {
   }
 
   async generateTimetablePDF(timetable: any): Promise<Buffer> {
-    // In a real implementation, you would use a PDF generation library like puppeteer or pdfkit
-    // For now, we'll return a simple text-based PDF placeholder
-    const pdfContent = this.generatePDFContent(timetable);
+    const puppeteer = require('puppeteer');
     
-    // This is a placeholder - in production you'd use a proper PDF library
-    // For now, return the content as a Buffer (this won't be a valid PDF)
-    return Buffer.from(pdfContent, 'utf-8');
+    const browser = await puppeteer.launch({
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox']
+    });
+    
+    const page = await browser.newPage();
+    const htmlContent = this.generatePDFContent(timetable);
+    
+    await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
+    
+    const pdfBuffer = await page.pdf({
+      format: 'A4',
+      printBackground: true,
+      margin: {
+        top: '20mm',
+        right: '20mm',
+        bottom: '20mm',
+        left: '20mm'
+      }
+    });
+    
+    await browser.close();
+    return pdfBuffer;
   }
 
   private generatePDFContent(timetable: any): string {
@@ -302,30 +322,6 @@ export class DatabaseStorage implements IStorage {
       return `${mins}m`;
     };
 
-    let content = `
-THE DANCE SCHOOL COMPANY - EXAMINATION TIMETABLE
-
-${timetable.name}
-${formatDate(timetable.examDate)}
-
-VENUE DETAILS:
-${timetable.venue.name}
-${timetable.venue.address}
-
-SCHOOL DETAILS:
-${timetable.school.name}
-${timetable.school.address}
-Phone: ${timetable.school.phone}
-Email: ${timetable.school.email}
-
-EXAMINATION DETAILS:
-Duration: ${timetable.days} day${timetable.days !== 1 ? 's' : ''}
-Status: ${timetable.status.toUpperCase()}
-Total Fee: ${formatCurrency(timetable.totalFee)}
-
-SCHEDULE:
-`;
-
     // Group slots by day
     const slotsByDay: { [key: number]: any[] } = {};
     timetable.slots.forEach((slot: any) => {
@@ -335,35 +331,69 @@ SCHEDULE:
       slotsByDay[slot.day].push(slot);
     });
 
-    // Sort days and add to content
-    Object.entries(slotsByDay)
-      .sort(([a], [b]) => parseInt(a) - parseInt(b))
-      .forEach(([day, slots]) => {
-        content += `\nDAY ${day}:\n`;
-        content += '='.repeat(50) + '\n';
-        
-        slots
-          .sort((a, b) => a.startTime.localeCompare(b.startTime))
-          .forEach((slot) => {
-            content += `\n${formatTime(slot.startTime)} - ${slot.qualification.level} ${slot.qualification.genre}\n`;
-            content += `Duration: ${formatDuration(slot.duration)}\n`;
-            content += `Students (${slot.students.length}):\n`;
-            
-            if (slot.students.length > 0) {
-              slot.students.forEach((student: any, index: number) => {
-                content += `  ${index + 1}. ${student.firstName} ${student.lastName}\n`;
-              });
-            } else {
-              content += '  No students assigned\n';
-            }
-            content += '-'.repeat(30) + '\n';
-          });
-      });
+    // Sort slots within each day
+    Object.keys(slotsByDay).forEach(day => {
+      slotsByDay[parseInt(day)].sort((a, b) => a.startTime.localeCompare(b.startTime));
+    });
 
-    content += `\nGenerated on: ${new Date().toLocaleString('en-GB')}\n`;
-    content += 'The Dance School Company - Exam Management System\n';
+    const daysList = Object.keys(slotsByDay).sort((a, b) => parseInt(a) - parseInt(b)).map(day => {
+      const daySlots = slotsByDay[parseInt(day)];
+      return `
+        <h3>Day ${day}</h3>
+        <table border="1" style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+          <tr style="background-color: #f0f0f0;">
+            <th style="padding: 8px; text-align: left;">Time</th>
+            <th style="padding: 8px; text-align: left;">Duration</th>
+            <th style="padding: 8px; text-align: left;">Qualification</th>
+            <th style="padding: 8px; text-align: left;">Students</th>
+          </tr>
+          ${daySlots.map(slot => `
+            <tr>
+              <td style="padding: 8px;">${formatTime(slot.startTime)}</td>
+              <td style="padding: 8px;">${formatDuration(slot.duration)}</td>
+              <td style="padding: 8px;">${slot.qualification.level} ${slot.qualification.genre}</td>
+              <td style="padding: 8px;">${slot.students.map((s: any) => s.firstName + ' ' + s.lastName).join(', ') || 'No students'}</td>
+            </tr>
+          `).join('')}
+        </table>
+      `;
+    }).join('');
 
-    return content;
+    return `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <title>${timetable.name} - Examination Timetable</title>
+          <style>
+            body { font-family: Arial, sans-serif; margin: 20px; }
+            .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #333; padding-bottom: 10px; }
+            h1 { color: #2563eb; margin: 10px 0; }
+            h2 { color: #333; margin: 15px 0 10px 0; }
+            h3 { color: #2563eb; margin: 20px 0 10px 0; }
+            .info { margin: 10px 0; }
+            table { margin: 10px 0; }
+            th { background-color: #f0f0f0; font-weight: bold; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>The Dance School Company</h1>
+            <h2>${timetable.name}</h2>
+            <div class="info">${formatDate(timetable.examDate)}</div>
+          </div>
+          
+          <h3>School: ${timetable.school.name}</h3>
+          <h3>Venue: ${timetable.venue?.name || 'TBD'}</h3>
+          
+          ${daysList}
+          
+          <div style="margin-top: 30px; text-align: center;">
+            <strong>Total Days: ${timetable.days} | Total Slots: ${timetable.slots.length} | Total Fee: ${formatCurrency(timetable.totalFee || 0)}</strong>
+          </div>
+        </body>
+      </html>
+    `;
   }
 
   // Venue operations
