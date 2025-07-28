@@ -672,8 +672,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
       
+      console.log("Examiner creation - User ID:", userId, "User role:", user?.role);
+      
       if (user?.role !== 'system_admin') {
-        return res.status(403).json({ message: "Unauthorized" });
+        return res.status(403).json({ message: "Access denied. System admin role required." });
       }
       
       const examinerData = insertExaminerSchema.parse(req.body);
@@ -683,7 +685,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error creating examiner:", error);
       if (error instanceof Error) {
         console.error("Error details:", error.message);
+        console.error("Stack trace:", error.stack);
       }
+      console.error("Request body:", req.body);
       res.status(400).json({ message: "Failed to create examiner", error: error instanceof Error ? error.message : "Unknown error" });
     }
   });

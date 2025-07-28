@@ -61,9 +61,10 @@ export default function ExaminerManagement() {
       });
     },
     onError: (error) => {
+      console.error("Create examiner error:", error);
       toast({
         title: "Error", 
-        description: "Failed to create examiner",
+        description: error instanceof Error ? error.message : "Failed to create examiner",
         variant: "destructive",
       });
     },
@@ -83,9 +84,10 @@ export default function ExaminerManagement() {
       });
     },
     onError: (error) => {
+      console.error("Update examiner error:", error);
       toast({
         title: "Error",
-        description: "Failed to update examiner",
+        description: error instanceof Error ? error.message : "Failed to update examiner",
         variant: "destructive",
       });
     },
