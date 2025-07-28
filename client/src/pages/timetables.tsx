@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -6,15 +6,17 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertTimetableSchema, type Timetable, type Venue } from "@shared/schema";
+import { insertTimetableSchema, type Timetable, type Venue, type School } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Calendar, Plus, Edit, Trash2, Clock, CheckCircle, XCircle } from "lucide-react";
+import { Calendar, Plus, Edit, Trash2, Clock, CheckCircle, XCircle, Filter, Building2 } from "lucide-react";
 import { Link } from "wouter";
 import { z } from "zod";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { useAuth } from "@/hooks/useAuth";
 
 const createTimetableSchema = insertTimetableSchema.omit({ 
   schoolId: true, 
@@ -30,13 +32,31 @@ const createTimetableSchema = insertTimetableSchema.omit({
 
 type CreateTimetableForm = z.infer<typeof createTimetableSchema>;
 
+// Extended timetable type for system admins with school and venue info
+type TimetableWithDetails = Timetable & {
+  school?: School;
+  venue?: Venue;
+};
+
 export default function Timetables() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [schoolFilter, setSchoolFilter] = useState<string>("all");
+  const [dateFilter, setDateFilter] = useState<string>("all");
   const { toast } = useToast();
+  const { user } = useAuth();
+  
+  const isSystemAdmin = user?.role === "system_admin";
 
-  const { data: timetables = [], isLoading: timetablesLoading } = useQuery<Timetable[]>({
+  const { data: timetables = [], isLoading: timetablesLoading } = useQuery<TimetableWithDetails[]>({
     queryKey: ["/api/timetables"],
     retry: false,
+  });
+
+  const { data: schools = [] } = useQuery<School[]>({
+    queryKey: ["/api/schools"],
+    retry: false,
+    enabled: isSystemAdmin, // Only fetch schools for system admins
   });
 
   const { data: venues = [], isLoading: venuesLoading } = useQuery<Venue[]>({
@@ -145,24 +165,68 @@ export default function Timetables() {
     }
   };
 
+  // Filter timetables based on selected filters
+  const filteredTimetables = useMemo(() => {
+    let filtered = timetables;
+
+    // Status filter
+    if (statusFilter !== "all") {
+      filtered = filtered.filter(t => t.status === statusFilter);
+    }
+
+    // School filter (only for system admins)
+    if (isSystemAdmin && schoolFilter !== "all") {
+      filtered = filtered.filter(t => t.school?.id === schoolFilter);
+    }
+
+    // Date filter
+    if (dateFilter !== "all") {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      filtered = filtered.filter(t => {
+        if (!t.startDate) return false;
+        const timetableDate = new Date(t.startDate);
+        timetableDate.setHours(0, 0, 0, 0);
+        
+        switch (dateFilter) {
+          case "past":
+            return timetableDate < today;
+          case "future":
+            return timetableDate > today;
+          case "today":
+            return timetableDate.getTime() === today.getTime();
+          default:
+            return true;
+        }
+      });
+    }
+
+    return filtered;
+  }, [timetables, statusFilter, schoolFilter, dateFilter, isSystemAdmin]);
+
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="text-timetables-title">
-            Timetables
+            {isSystemAdmin ? "All School Timetables" : "Timetables"}
           </h1>
           <p className="text-gray-600">
-            Create and manage examination timetables for your dance qualifications.
+            {isSystemAdmin 
+              ? "View and manage examination timetables for all dance schools."
+              : "Create and manage examination timetables for your dance qualifications."
+            }
           </p>
         </div>
-        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-          <DialogTrigger asChild>
-            <Button data-testid="button-create-timetable">
-              <Plus className="h-4 w-4 mr-2" />
-              Create Timetable
-            </Button>
-          </DialogTrigger>
+        {!isSystemAdmin && (
+          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+            <DialogTrigger asChild>
+              <Button data-testid="button-create-timetable">
+                <Plus className="h-4 w-4 mr-2" />
+                Create Timetable
+              </Button>
+            </DialogTrigger>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle>Create New Timetable</DialogTitle>
@@ -297,7 +361,71 @@ export default function Timetables() {
             </Form>
           </DialogContent>
         </Dialog>
+        )}
       </div>
+
+      {/* Filters for System Admin */}
+      {isSystemAdmin && (
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Filter className="h-5 w-5 mr-2" />
+              Filters
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="text-sm font-medium text-gray-700 mb-2 block">Status</label>
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger data-testid="filter-status">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Statuses</SelectItem>
+                    <SelectItem value="draft">Draft</SelectItem>
+                    <SelectItem value="pending_approval">Pending Approval</SelectItem>
+                    <SelectItem value="approved">Approved</SelectItem>
+                    <SelectItem value="rejected">Rejected</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium text-gray-700 mb-2 block">School</label>
+                <Select value={schoolFilter} onValueChange={setSchoolFilter}>
+                  <SelectTrigger data-testid="filter-school">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Schools</SelectItem>
+                    {schools.map((school) => (
+                      <SelectItem key={school.id} value={school.id}>
+                        {school.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium text-gray-700 mb-2 block">Date</label>
+                <Select value={dateFilter} onValueChange={setDateFilter}>
+                  <SelectTrigger data-testid="filter-date">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Dates</SelectItem>
+                    <SelectItem value="past">Past</SelectItem>
+                    <SelectItem value="today">Today</SelectItem>
+                    <SelectItem value="future">Future</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {timetablesLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -316,14 +444,20 @@ export default function Timetables() {
             </Card>
           ))}
         </div>
-      ) : timetables.length > 0 ? (
+      ) : filteredTimetables.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {timetables.map((timetable) => (
+          {filteredTimetables.map((timetable) => (
             <Card key={timetable.id} className="hover:shadow-lg transition-shadow" data-testid={`card-timetable-${timetable.id}`}>
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <CardTitle className="text-lg mb-2">{timetable.name}</CardTitle>
+                    {isSystemAdmin && timetable.school && (
+                      <div className="flex items-center mb-2">
+                        <Building2 className="h-4 w-4 mr-1 text-gray-500" />
+                        <span className="text-sm text-gray-600">{timetable.school.name}</span>
+                      </div>
+                    )}
                     <div className="flex items-center space-x-2">
                       <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium border ${getStatusBadgeClass(timetable.status || 'draft')}`}>
                         {getStatusIcon(timetable.status || 'draft')}
@@ -352,15 +486,17 @@ export default function Timetables() {
                       Edit
                     </Button>
                   </Link>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => deleteTimetableMutation.mutate(timetable.id)}
-                    disabled={deleteTimetableMutation.isPending}
-                    data-testid={`button-delete-${timetable.id}`}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  {!isSystemAdmin && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => deleteTimetableMutation.mutate(timetable.id)}
+                      disabled={deleteTimetableMutation.isPending}
+                      data-testid={`button-delete-${timetable.id}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -370,18 +506,25 @@ export default function Timetables() {
         <Card>
           <CardContent className="text-center py-12">
             <Calendar className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">No timetables yet</h3>
+            <h3 className="text-xl font-semibold text-gray-900 mb-2">
+              {timetables.length === 0 ? "No timetables yet" : "No timetables match your filters"}
+            </h3>
             <p className="text-gray-600 mb-6">
-              Create your first examination timetable to get started with scheduling your dance qualifications.
+              {timetables.length === 0 
+                ? "Create your first examination timetable to get started with scheduling your dance qualifications."
+                : "Try adjusting your filters to see more timetables."
+              }
             </p>
-            <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-              <DialogTrigger asChild>
-                <Button data-testid="button-create-first-timetable">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Create Your First Timetable
-                </Button>
-              </DialogTrigger>
-            </Dialog>
+            {!isSystemAdmin && timetables.length === 0 && (
+              <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button data-testid="button-create-first-timetable">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Create Timetable
+                  </Button>
+                </DialogTrigger>
+              </Dialog>
+            )}
           </CardContent>
         </Card>
       )}
