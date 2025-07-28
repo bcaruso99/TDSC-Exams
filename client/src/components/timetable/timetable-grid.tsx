@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Coffee, Utensils, Clock, CheckCircle, AlertTriangle, XCircle } from "lucide-react";
 import ExamSlot from "./exam-slot";
