@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { DollarSign, Edit, Plus } from "lucide-react";
+import { GraduationCap, Edit, Plus, ArrowUpDown, ArrowUp, ArrowDown, Filter } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
@@ -36,11 +36,18 @@ interface Qualification {
   isActive: boolean;
 }
 
-export default function FeeManagement() {
+type SortField = 'level' | 'genre' | 'baseDuration' | 'maxStudents' | 'examFee';
+type SortDirection = 'asc' | 'desc';
+
+export default function QualificationManagement() {
   const { toast } = useToast();
   const [editingQualification, setEditingQualification] = useState<Qualification | null>(null);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [sortField, setSortField] = useState<SortField>('level');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [genreFilter, setGenreFilter] = useState('all');
 
   const { data: qualifications = [], isLoading } = useQuery<Qualification[]>({
     queryKey: ["/api/qualifications"],
@@ -151,6 +158,68 @@ export default function FeeManagement() {
     }).format(cents / 100);
   };
 
+  // Get unique genres for filter
+  const genres = useMemo(() => {
+    const uniqueGenres = Array.from(new Set(qualifications.map(q => q.genre)));
+    return uniqueGenres.sort();
+  }, [qualifications]);
+
+  // Handle sorting
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
+
+  // Get sort icon for column headers
+  const getSortIcon = (field: SortField) => {
+    if (sortField !== field) {
+      return <ArrowUpDown className="h-4 w-4 ml-1 text-gray-400" />;
+    }
+    return sortDirection === 'asc' 
+      ? <ArrowUp className="h-4 w-4 ml-1 text-blue-600" />
+      : <ArrowDown className="h-4 w-4 ml-1 text-blue-600" />;
+  };
+
+  // Filter and sort qualifications
+  const filteredAndSortedQualifications = useMemo(() => {
+    let filtered = qualifications;
+
+    // Apply search filter
+    if (searchTerm) {
+      filtered = filtered.filter(q => 
+        q.level.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        q.genre.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    // Apply genre filter
+    if (genreFilter !== 'all') {
+      filtered = filtered.filter(q => q.genre === genreFilter);
+    }
+
+    // Apply sorting
+    return filtered.sort((a, b) => {
+      let aValue = a[sortField];
+      let bValue = b[sortField];
+
+      // Handle string sorting
+      if (typeof aValue === 'string') {
+        aValue = aValue.toLowerCase();
+        bValue = (bValue as string).toLowerCase();
+      }
+
+      if (sortDirection === 'asc') {
+        return aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
+      } else {
+        return aValue > bValue ? -1 : aValue < bValue ? 1 : 0;
+      }
+    });
+  }, [qualifications, searchTerm, genreFilter, sortField, sortDirection]);
+
   const handleEditQualification = (qualification: Qualification) => {
     setEditingQualification(qualification);
     setIsEditDialogOpen(true);
@@ -186,11 +255,14 @@ export default function FeeManagement() {
   };
 
   return (
-    <div className="p-6 space-y-6" data-testid="fee-management">
+    <div className="p-6 space-y-6" data-testid="qualification-management">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Fee Management</h1>
-          <p className="text-gray-600 mt-1">Manage qualification levels and examination fees</p>
+          <h1 className="text-3xl font-bold text-gray-900" data-testid="text-qualification-management-title">
+            <GraduationCap className="inline-block h-8 w-8 mr-3 text-blue-600" />
+            Qualification Management
+          </h1>
+          <p className="text-gray-600 mt-1">Manage dance qualifications, fees, and examination settings</p>
         </div>
         <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
           <DialogTrigger asChild>
@@ -308,9 +380,50 @@ export default function FeeManagement() {
         </Dialog>
       </div>
 
+      {/* Filters */}
       <Card>
         <CardHeader>
-          <CardTitle>Qualification Fees</CardTitle>
+          <CardTitle className="flex items-center">
+            <Filter className="h-5 w-5 mr-2" />
+            Filters
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="search">Search Qualifications</Label>
+              <Input
+                id="search"
+                placeholder="Search by level or genre..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                data-testid="input-search"
+              />
+            </div>
+            <div>
+              <Label htmlFor="genre-filter">Filter by Genre</Label>
+              <select
+                id="genre-filter"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                value={genreFilter}
+                onChange={(e) => setGenreFilter(e.target.value)}
+                data-testid="select-genre-filter"
+              >
+                <option value="all">All Genres</option>
+                {genres.map((genre) => (
+                  <option key={genre} value={genre}>
+                    {genre}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Qualifications ({filteredAndSortedQualifications.length})</CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -319,17 +432,62 @@ export default function FeeManagement() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Level</TableHead>
-                  <TableHead>Genre</TableHead>
-                  <TableHead>Duration (per student)</TableHead>
-                  <TableHead>Max Students</TableHead>
-                  <TableHead>Exam Fee</TableHead>
+                  <TableHead>
+                    <button
+                      className="flex items-center hover:text-blue-600 transition-colors"
+                      onClick={() => handleSort('level')}
+                      data-testid="sort-level"
+                    >
+                      Level
+                      {getSortIcon('level')}
+                    </button>
+                  </TableHead>
+                  <TableHead>
+                    <button
+                      className="flex items-center hover:text-blue-600 transition-colors"
+                      onClick={() => handleSort('genre')}
+                      data-testid="sort-genre"
+                    >
+                      Genre
+                      {getSortIcon('genre')}
+                    </button>
+                  </TableHead>
+                  <TableHead>
+                    <button
+                      className="flex items-center hover:text-blue-600 transition-colors"
+                      onClick={() => handleSort('baseDuration')}
+                      data-testid="sort-duration"
+                    >
+                      Duration (per student)
+                      {getSortIcon('baseDuration')}
+                    </button>
+                  </TableHead>
+                  <TableHead>
+                    <button
+                      className="flex items-center hover:text-blue-600 transition-colors"
+                      onClick={() => handleSort('maxStudents')}
+                      data-testid="sort-max-students"
+                    >
+                      Max Students
+                      {getSortIcon('maxStudents')}
+                    </button>
+                  </TableHead>
+                  <TableHead>
+                    <button
+                      className="flex items-center hover:text-blue-600 transition-colors"
+                      onClick={() => handleSort('examFee')}
+                      data-testid="sort-exam-fee"
+                    >
+                      Exam Fee
+                      {getSortIcon('examFee')}
+                    </button>
+                  </TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {qualifications.map((qualification) => (
+                {filteredAndSortedQualifications.map((qualification) => (
                   <TableRow key={qualification.id} data-testid={`qualification-row-${qualification.id}`}>
                     <TableCell className="font-medium">{qualification.level}</TableCell>
                     <TableCell>{qualification.genre}</TableCell>

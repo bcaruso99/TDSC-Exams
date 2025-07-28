@@ -152,3 +152,7 @@ The application follows a monorepo structure with clear separation between clien
 - **Payment Status Management**: Integrated payment tracking with Due/Overdue/Paid statuses, automatic calculation based on school payment terms
 - **System Admin Timetable Oversight**: Comprehensive filtering by status, schools, and dates with edit access to all school timetables
 - **School-Specific Payment Terms**: Configurable payment terms per school (days before exam date), managed by system administrators
+- **Timetable Preview and PDF Generation**: Professional preview pages with download capability for examination schedules
+- **Qualification Management System**: Renamed from Fee Management with enhanced filtering and sorting capabilities
+- **Advanced Table Sorting**: Click-to-sort functionality on all qualification fields with visual sort indicators
+- **Comprehensive Search and Filters**: Text search and genre filtering for efficient qualification management

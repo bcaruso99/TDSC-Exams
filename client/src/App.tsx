@@ -8,7 +8,7 @@ import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Dashboard from "@/pages/dashboard";
 import AdminDashboard from "@/pages/admin-dashboard";
-import FeeManagement from "@/pages/fee-management";
+import QualificationManagement from "@/pages/fee-management";
 import SchoolManagement from "@/pages/school-management";
 import UserManagement from "@/pages/user-management";
 import Timetables from "@/pages/timetables";
@@ -39,7 +39,7 @@ function Router() {
             <>
               <Route path="/" component={AdminDashboard} />
               <Route path="/admin" component={AdminDashboard} />
-              <Route path="/fees" component={FeeManagement} />
+              <Route path="/qualifications" component={QualificationManagement} />
               <Route path="/schools" component={SchoolManagement} />
               <Route path="/users" component={UserManagement} />
               <Route path="/timetables" component={Timetables} />
