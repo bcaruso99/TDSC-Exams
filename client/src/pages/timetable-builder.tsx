@@ -377,8 +377,8 @@ export default function TimetableBuilder() {
       </Card>
 
       {/* Sticky Controls Bar */}
-      <div className="sticky top-0 z-10 bg-white border-b border-gray-200 shadow-sm mb-6">
-        <div className="bg-white p-4">
+      <div className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-md mb-6 sticky-controls">
+        <div className="max-w-7xl mx-auto px-4 py-4">
           <div className="flex items-center space-x-4">
             <div className="flex space-x-2">
               <div

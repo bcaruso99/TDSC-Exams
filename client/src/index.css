@@ -170,6 +170,15 @@
   @apply bg-indigo-100 text-indigo-800;
 }
 
+/* Sticky Controls Bar */
+.sticky-controls {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 100 !important;
+  background: white !important;
+  backdrop-filter: blur(8px);
+}
+
 /* Animation classes */
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(10px); }
