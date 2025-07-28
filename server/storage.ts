@@ -28,7 +28,7 @@ import {
   type InsertSlotAssignment,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, desc, asc } from "drizzle-orm";
+import { eq, and, desc, asc, sql } from "drizzle-orm";
 
 export interface IStorage {
   // User operations (mandatory for Replit Auth)
@@ -272,6 +272,10 @@ export class DatabaseStorage implements IStorage {
   // Slot assignment operations
   async createSlotAssignment(assignment: InsertSlotAssignment): Promise<SlotAssignment> {
     const [newAssignment] = await db.insert(slotAssignments).values(assignment).returning();
+    
+    // Recalculate timetable durations and start times after assignment
+    await this.recalculateTimetableTimings(assignment.slotId);
+    
     return newAssignment;
   }
 
@@ -282,12 +286,70 @@ export class DatabaseStorage implements IStorage {
         eq(slotAssignments.studentId, studentId)
       )
     );
+    
+    // Recalculate timetable durations and start times after removal
+    await this.recalculateTimetableTimings(slotId);
   }
 
   async getUnassignedStudentsByTimetable(schoolId: string, timetableId: string): Promise<(Student & { qualifications: StudentQualification[] })[]> {
     // Get all students for the school - students can be assigned to multiple slots
     // so we return all students, allowing them to be assigned to multiple exams
     return await this.getStudentsBySchoolId(schoolId);
+  }
+
+  // Dynamic timing recalculation
+  async recalculateTimetableTimings(slotId: string): Promise<void> {
+    // Get the slot and its timetable
+    const [slot] = await db.select().from(timeSlots).where(eq(timeSlots.id, slotId));
+    if (!slot) return;
+
+    // Get all slots for this timetable ordered by sortOrder
+    const allSlots = await db.select().from(timeSlots)
+      .where(eq(timeSlots.timetableId, slot.timetableId))
+      .orderBy(asc(timeSlots.sortOrder));
+
+    let currentTime = allSlots[0]?.startTime || "09:00";
+    let totalDuration = 0;
+
+    // Recalculate each slot's duration and start time
+    for (const currentSlot of allSlots) {
+      let newDuration = currentSlot.duration;
+      
+      if (currentSlot.type === "exam") {
+        // Get student count for this slot
+        const assignmentCount = await db.select({ count: sql<number>`count(*)` })
+          .from(slotAssignments)
+          .where(eq(slotAssignments.slotId, currentSlot.id));
+        
+        const studentCount = Number(assignmentCount[0]?.count) || 0;
+        newDuration = currentSlot.baseDuration * Math.max(1, studentCount); // At least base duration
+      }
+
+      // Update slot if duration or start time changed
+      await db.update(timeSlots)
+        .set({
+          startTime: currentTime,
+          duration: newDuration,
+        })
+        .where(eq(timeSlots.id, currentSlot.id));
+
+      totalDuration += newDuration;
+      
+      // Calculate next start time
+      const [hours, minutes] = currentTime.split(':').map(Number);
+      const totalMinutes = hours * 60 + minutes + newDuration;
+      const newHours = Math.floor(totalMinutes / 60);
+      const newMinutes = totalMinutes % 60;
+      currentTime = `${newHours.toString().padStart(2, '0')}:${newMinutes.toString().padStart(2, '0')}`;
+    }
+
+    // Update timetable total duration
+    await db.update(timetables)
+      .set({ 
+        totalDuration,
+        updatedAt: new Date() 
+      })
+      .where(eq(timetables.id, slot.timetableId));
   }
 
   // Approval operations

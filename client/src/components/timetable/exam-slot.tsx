@@ -145,6 +145,9 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
             <div className="text-sm text-gray-600 mt-1">
               <span className="mr-4">
                 Duration: <span className="font-medium">{slot.duration} min</span>
+                <span className="text-xs text-gray-500 ml-1">
+                  ({slot.baseDuration} × {currentCount})
+                </span>
               </span>
               <span>
                 Capacity: <span className={`font-medium ${getCapacityClass()}`}>

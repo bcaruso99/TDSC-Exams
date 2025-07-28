@@ -16,6 +16,7 @@ const addSlotSchema = insertTimeSlotSchema.extend({
   qualificationId: z.string().min(1, "Qualification is required"),
   startTime: z.string().min(1, "Start time is required"),
   maxStudents: z.coerce.number().int().min(1, "Max students must be at least 1").max(10, "Max students cannot exceed 10"),
+  baseDuration: z.coerce.number().int().min(5, "Base duration must be at least 5 minutes").max(60, "Base duration cannot exceed 60 minutes"),
 });
 
 type AddSlotForm = z.infer<typeof addSlotSchema>;
@@ -43,6 +44,7 @@ export default function AddSlotModal({
       type: "exam",
       startTime: "09:00",
       duration: 45,
+      baseDuration: 15,
       maxStudents: 4,
       sortOrder: nextSortOrder,
       timetableId,
@@ -98,8 +100,9 @@ export default function AddSlotModal({
 
   const selectedQualification = qualifications.find(q => q.id === form.watch("qualificationId"));
   const maxStudents = form.watch("maxStudents");
-  const estimatedDuration = selectedQualification && maxStudents 
-    ? selectedQualification.baseDuration * maxStudents 
+  const baseDuration = form.watch("baseDuration");
+  const estimatedDuration = baseDuration && maxStudents 
+    ? baseDuration * maxStudents 
     : 0;
 
   return (
@@ -162,6 +165,26 @@ export default function AddSlotModal({
             
             <FormField
               control={form.control}
+              name="baseDuration"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Base Duration per Student (minutes)</FormLabel>
+                  <FormControl>
+                    <Input 
+                      type="number" 
+                      min="5" 
+                      max="60" 
+                      {...field} 
+                      data-testid="input-slot-base-duration"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
               name="maxStudents"
               render={({ field }) => (
                 <FormItem>
@@ -185,7 +208,7 @@ export default function AddSlotModal({
                 <div className="font-medium">Estimated Duration:</div>
                 <div>{estimatedDuration} minutes ({Math.floor(estimatedDuration / 60)}h {estimatedDuration % 60}m)</div>
                 <div className="text-xs text-gray-500 mt-1">
-                  Based on {selectedQualification?.baseDuration} min per student × {maxStudents} students
+                  Based on {baseDuration} min per student × {maxStudents} students
                 </div>
               </div>
             )}

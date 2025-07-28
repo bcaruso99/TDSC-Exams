@@ -122,7 +122,8 @@ export const timeSlots = pgTable("time_slots", {
   timetableId: varchar("timetable_id").references(() => timetables.id).notNull(),
   type: slotTypeEnum("type").notNull(),
   startTime: time("start_time").notNull(),
-  duration: integer("duration").notNull(), // in minutes
+  duration: integer("duration").notNull(), // in minutes (calculated dynamically for exam slots)
+  baseDuration: integer("base_duration").notNull().default(15), // base duration per student for exam slots (default 15 min)
   maxStudents: integer("max_students"),
   qualificationId: varchar("qualification_id").references(() => qualifications.id),
   title: varchar("title"),
