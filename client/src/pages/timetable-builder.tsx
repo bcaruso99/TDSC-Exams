@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Calendar, Save, Send, Coffee, Utensils, Clock, Plus } from "lucide-react";
+import { Calendar, Save, Send, Coffee, Utensils, Clock, Plus, ChevronDown, ChevronRight } from "lucide-react";
 import StudentList from "@/components/timetable/student-list";
 import TimetableGrid from "@/components/timetable/timetable-grid";
 import AddSlotModal from "@/components/timetable/add-slot-modal";
@@ -25,6 +25,7 @@ export default function TimetableBuilder() {
   const [isAddSlotModalOpen, setIsAddSlotModalOpen] = useState(false);
   const [timetableName, setTimetableName] = useState("");
   const [selectedDay, setSelectedDay] = useState(1);
+  const [expandedDays, setExpandedDays] = useState<Set<number>>(new Set([1]));
   const [draggedSlotIndex, setDraggedSlotIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const { toast } = useToast();
@@ -199,6 +200,16 @@ export default function TimetableBuilder() {
     },
   });
 
+  const toggleDayExpansion = (dayNumber: number) => {
+    const newExpandedDays = new Set(expandedDays);
+    if (newExpandedDays.has(dayNumber)) {
+      newExpandedDays.delete(dayNumber);
+    } else {
+      newExpandedDays.add(dayNumber);
+    }
+    setExpandedDays(newExpandedDays);
+  };
+
   const createBreakLunchMutation = useMutation({
     mutationFn: async (data: { type: string; title: string; duration: number; dayNumber: number; insertIndex: number }) => {
       const res = await apiRequest("POST", `/api/timetables/${timetableId}/slots`, {
@@ -341,27 +352,7 @@ export default function TimetableBuilder() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center space-x-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Day
-                </label>
-                <select
-                  value={selectedDay}
-                  onChange={(e) => setSelectedDay(parseInt(e.target.value))}
-                  className="px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  data-testid="select-day"
-                >
-                  {Array.from({ length: timetableData?.numberOfDays || 1 }, (_, i) => i + 1).map((day) => (
-                    <option key={day} value={day}>
-                      Day {day}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </div>
+
           
           <div className="flex items-center space-x-4">
             <div className="flex space-x-2">
@@ -440,16 +431,62 @@ export default function TimetableBuilder() {
           />
         </div>
 
-        {/* Timetable Grid */}
-        <div className="lg:col-span-3">
-          <TimetableGrid
-            timetableData={timetableData}
-            timetableId={timetableId!}
-            qualifications={qualifications}
-            selectedDay={selectedDay}
-            onReorderSlots={(slotOrders) => reorderSlotsMutation.mutate(slotOrders)}
-            onCreateBreakLunch={(data) => createBreakLunchMutation.mutate(data)}
-          />
+        {/* Multi-Day Timetable */}
+        <div className="lg:col-span-3 space-y-4">
+          {Array.from({ length: timetableData?.numberOfDays || 1 }, (_, i) => i + 1).map((dayNumber) => {
+            const isExpanded = expandedDays.has(dayNumber);
+            const dayDate = new Date(timetableData?.startDate || '');
+            dayDate.setDate(dayDate.getDate() + (dayNumber - 1));
+            
+            return (
+              <Card key={dayNumber} className="overflow-hidden">
+                <CardHeader 
+                  className="cursor-pointer hover:bg-gray-50 transition-colors"
+                  onClick={() => toggleDayExpansion(dayNumber)}
+                  data-testid={`day-header-${dayNumber}`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-3">
+                      {isExpanded ? (
+                        <ChevronDown className="h-5 w-5 text-gray-500" />
+                      ) : (
+                        <ChevronRight className="h-5 w-5 text-gray-500" />
+                      )}
+                      <CardTitle className="text-lg">
+                        Day {dayNumber}
+                      </CardTitle>
+                      <span className="text-sm text-gray-600">
+                        {dayDate.toLocaleDateString('en-GB', { 
+                          weekday: 'long', 
+                          year: 'numeric', 
+                          month: 'long', 
+                          day: 'numeric' 
+                        })}
+                      </span>
+                    </div>
+                    <div className="text-sm text-gray-500">
+                      {isExpanded ? 'Click to collapse' : 'Click to expand'}
+                    </div>
+                  </div>
+                </CardHeader>
+                
+                {isExpanded && (
+                  <CardContent className="p-0">
+                    <div className="p-4">
+                      <TimetableGrid
+                        timetableData={timetableData}
+                        timetableId={timetableId!}
+                        qualifications={qualifications}
+                        selectedDay={dayNumber}
+                        onReorderSlots={(slotOrders) => reorderSlotsMutation.mutate(slotOrders)}
+                        onCreateBreakLunch={(data) => createBreakLunchMutation.mutate(data)}
+                      />
+                    </div>
+                  </CardContent>
+                )}
+              </Card>
+            );
+          })}
         </div>
       </div>
 

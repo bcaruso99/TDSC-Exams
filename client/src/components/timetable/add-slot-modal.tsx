@@ -26,7 +26,7 @@ interface AddSlotModalProps {
   qualifications: any[];
   nextSortOrder: number;
   selectedDay: number;
-  numberOfDays: number;
+  numberOfDays?: number;
 }
 
 export default function AddSlotModal({ 
@@ -36,7 +36,7 @@ export default function AddSlotModal({
   qualifications, 
   nextSortOrder,
   selectedDay,
-  numberOfDays
+  numberOfDays = 1
 }: AddSlotModalProps) {
   const { toast } = useToast();
 
@@ -183,15 +183,15 @@ export default function AddSlotModal({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Day</FormLabel>
-                  <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value.toString()}>
+                  <Select onValueChange={(value) => field.onChange(parseInt(value))} defaultValue={field.value?.toString()}>
                     <FormControl>
-                      <SelectTrigger data-testid="select-day-number">
-                        <SelectValue placeholder="Select day" />
+                      <SelectTrigger data-testid="select-slot-day">
+                        <SelectValue placeholder="Select a day" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
                       {Array.from({ length: numberOfDays }, (_, i) => i + 1).map((day) => (
-                        <SelectItem key={day} value={day.toString()}>
+                        <SelectItem key={day} value={day.toString()} data-testid={`option-day-${day}`}>
                           Day {day}
                         </SelectItem>
                       ))}
