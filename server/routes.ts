@@ -53,6 +53,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/schools', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role === "system_admin") {
+        const schools = await storage.getAllSchools();
+        res.json(schools);
+      } else {
+        const school = await storage.getSchoolByOwnerId(userId);
+        res.json(school ? [school] : []);
+      }
+    } catch (error) {
+      console.error("Error fetching schools:", error);
+      res.status(500).json({ message: "Failed to fetch schools" });
+    }
+  });
+
   // Venue routes
   app.get('/api/venues', isAuthenticated, async (req: any, res) => {
     try {
@@ -121,8 +139,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/qualifications', isAuthenticated, async (req: any, res) => {
     try {
       const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== "dance_board") {
-        return res.status(403).json({ message: "Only dance board members can create qualifications" });
+      if (user?.role !== "dance_board" && user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only dance board members and system admins can create qualifications" });
       }
       
       const qualificationData = insertQualificationSchema.parse(req.body);
@@ -219,6 +237,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let timetables;
       if (user?.role === "dance_board") {
         timetables = await storage.getTimetablesPendingApproval();
+      } else if (user?.role === "system_admin") {
+        timetables = await storage.getAllTimetables();
       } else {
         const school = await storage.getSchoolByOwnerId(userId);
         if (!school) return res.json([]); // Return empty array if no school yet
@@ -290,8 +310,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
-      if (user?.role !== "dance_board") {
-        return res.status(403).json({ message: "Only dance board members can approve timetables" });
+      if (user?.role !== "dance_board" && user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only dance board members and system admins can approve timetables" });
       }
       
       const timetable = await storage.approveTimetable(req.params.id, userId);
@@ -306,8 +326,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
-      if (user?.role !== "dance_board") {
-        return res.status(403).json({ message: "Only dance board members can reject timetables" });
+      if (user?.role !== "dance_board" && user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only dance board members and system admins can reject timetables" });
       }
       
       const { rejectionReason } = z.object({ rejectionReason: z.string() }).parse(req.body);
@@ -381,6 +401,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error removing slot assignment:", error);
       res.status(500).json({ message: "Failed to remove slot assignment" });
+    }
+  });
+
+  app.patch('/api/slots/:slotId/reorder', isAuthenticated, async (req: any, res) => {
+    try {
+      const { studentSequences } = z.object({
+        studentSequences: z.array(z.object({
+          studentId: z.string(),
+          sequenceOrder: z.number(),
+        })),
+      }).parse(req.body);
+
+      await storage.reorderStudentsInSlot(req.params.slotId, studentSequences);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error reordering slot assignments:", error);
+      res.status(500).json({ message: "Failed to reorder slot assignments" });
     }
   });
 

@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Dashboard from "@/pages/dashboard";
+import AdminDashboard from "@/pages/admin-dashboard";
 import Timetables from "@/pages/timetables";
 import TimetableBuilder from "@/pages/timetable-builder";
 import Students from "@/pages/students";
@@ -14,7 +15,7 @@ import Venues from "@/pages/venues";
 import Navigation from "@/components/navigation";
 
 function Router() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
 
   if (isLoading) {
     return (
@@ -30,11 +31,22 @@ function Router() {
         <Route path="/" component={Landing} />
       ) : (
         <>
-          <Route path="/" component={Dashboard} />
-          <Route path="/timetables" component={Timetables} />
-          <Route path="/timetables/:id/builder" component={TimetableBuilder} />
-          <Route path="/students" component={Students} />
-          <Route path="/venues" component={Venues} />
+          {user?.role === "system_admin" ? (
+            <>
+              <Route path="/" component={AdminDashboard} />
+              <Route path="/admin" component={AdminDashboard} />
+              <Route path="/timetables" component={Timetables} />
+              <Route path="/timetables/:id/builder" component={TimetableBuilder} />
+            </>
+          ) : (
+            <>
+              <Route path="/" component={Dashboard} />
+              <Route path="/timetables" component={Timetables} />
+              <Route path="/timetables/:id/builder" component={TimetableBuilder} />
+              <Route path="/students" component={Students} />
+              <Route path="/venues" component={Venues} />
+            </>
+          )}
         </>
       )}
       <Route component={NotFound} />

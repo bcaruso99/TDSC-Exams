@@ -195,6 +195,29 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(timetables).where(eq(timetables.schoolId, schoolId)).orderBy(desc(timetables.createdAt));
   }
 
+  async getAllTimetables(): Promise<(Timetable & { school: School; venue: Venue })[]> {
+    const allTimetables = await db
+      .select({
+        timetable: timetables,
+        school: schools,
+        venue: venues,
+      })
+      .from(timetables)
+      .innerJoin(schools, eq(timetables.schoolId, schools.id))
+      .innerJoin(venues, eq(timetables.venueId, venues.id))
+      .orderBy(desc(timetables.createdAt));
+
+    return allTimetables.map(({ timetable, school, venue }) => ({
+      ...timetable,
+      school,
+      venue,
+    }));
+  }
+
+  async getAllSchools(): Promise<School[]> {
+    return await db.select().from(schools).orderBy(asc(schools.name));
+  }
+
   async getTimetableById(id: string): Promise<Timetable | undefined> {
     const [timetable] = await db.select().from(timetables).where(eq(timetables.id, id));
     return timetable;

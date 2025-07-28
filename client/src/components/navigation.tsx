@@ -13,7 +13,10 @@ export default function Navigation() {
   const { user } = useAuth();
   const [location] = useLocation();
 
-  const navItems = [
+  const navItems = user?.role === "system_admin" ? [
+    { href: "/", label: "Admin Dashboard", icon: Home },
+    { href: "/timetables", label: "All Timetables", icon: Calendar },
+  ] : [
     { href: "/", label: "Dashboard", icon: Home },
     { href: "/timetables", label: "Timetables", icon: Calendar },
     { href: "/students", label: "Students", icon: Users },
