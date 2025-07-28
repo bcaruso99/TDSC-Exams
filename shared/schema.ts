@@ -252,13 +252,11 @@ export const insertTimetableSchema = createInsertSchema(timetables).omit({ id: t
 export const insertTimeSlotSchema = createInsertSchema(timeSlots).omit({ id: true });
 export const insertSlotAssignmentSchema = createInsertSchema(slotAssignments).omit({ id: true, assignedAt: true });
 export const insertExaminerSchema = createInsertSchema(examiners).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertExaminer = z.infer<typeof insertExaminerSchema>;
 
 // Types
 export type UpsertUser = typeof users.$inferInsert;
-
-// Examiner types
 export type Examiner = typeof examiners.$inferSelect;
-export type InsertExaminer = typeof examiners.$inferInsert;
 export type User = typeof users.$inferSelect;
 export type InsertSchool = z.infer<typeof insertSchoolSchema>;
 export type School = typeof schools.$inferSelect;

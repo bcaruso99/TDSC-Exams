@@ -681,7 +681,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(examiner);
     } catch (error) {
       console.error("Error creating examiner:", error);
-      res.status(400).json({ message: "Failed to create examiner" });
+      if (error instanceof Error) {
+        console.error("Error details:", error.message);
+      }
+      res.status(400).json({ message: "Failed to create examiner", error: error instanceof Error ? error.message : "Unknown error" });
     }
   });
 
