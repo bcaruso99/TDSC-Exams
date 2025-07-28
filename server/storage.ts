@@ -568,7 +568,7 @@ export class DatabaseStorage implements IStorage {
           .where(eq(slotAssignments.slotId, currentSlot.id));
         
         const studentCount = Number(assignmentCount[0]?.count) || 0;
-        newDuration = currentSlot.baseDuration * Math.max(1, studentCount); // At least base duration
+        newDuration = currentSlot.baseDuration * studentCount; // 0 students = 0 duration
       }
 
       // Update slot if duration or start time changed
