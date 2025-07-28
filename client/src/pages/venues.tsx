@@ -204,7 +204,15 @@ export default function Venues() {
               </DialogDescription>
             </DialogHeader>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" data-testid="form-venue">
+              <form 
+                onSubmit={(e) => {
+                  console.log("=== FORM SUBMIT EVENT ===");
+                  console.log("Form submit event:", e);
+                  return form.handleSubmit(onSubmit)(e);
+                }} 
+                className="space-y-4" 
+                data-testid="form-venue"
+              >
                 <FormField
                   control={form.control}
                   name="name"
@@ -275,6 +283,16 @@ export default function Venues() {
                     type="submit" 
                     disabled={createVenueMutation.isPending || updateVenueMutation.isPending}
                     data-testid="button-submit-venue"
+                    onClick={(e) => {
+                      console.log("=== SUBMIT BUTTON CLICKED ===");
+                      console.log("Button click event:", e);
+                      console.log("Form state:", {
+                        isValid: form.formState.isValid,
+                        isSubmitting: form.formState.isSubmitting,
+                        errors: form.formState.errors,
+                        values: form.getValues()
+                      });
+                    }}
                   >
                     {createVenueMutation.isPending || updateVenueMutation.isPending 
                       ? (editingVenue ? "Updating..." : "Adding...") 
