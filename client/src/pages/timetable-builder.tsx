@@ -199,6 +199,44 @@ export default function TimetableBuilder() {
     },
   });
 
+  const createBreakLunchMutation = useMutation({
+    mutationFn: async (data: { type: string; title: string; duration: number; dayNumber: number; insertIndex: number }) => {
+      const res = await apiRequest("POST", `/api/timetables/${timetableId}/slots`, {
+        type: data.type,
+        title: data.title,
+        duration: data.duration,
+        dayNumber: data.dayNumber,
+        sortOrder: data.insertIndex + 1
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId] });
+      toast({
+        title: "Success",
+        description: "Break/lunch added successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to add break/lunch",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleSaveDraft = () => {
     updateTimetableMutation.mutate({ 
       name: timetableName,
@@ -326,26 +364,40 @@ export default function TimetableBuilder() {
           </div>
           
           <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => addBreakMutation.mutate()}
-              disabled={addBreakMutation.isPending}
-              className="bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100"
-              data-testid="button-add-break"
-            >
-              <Coffee className="h-4 w-4 mr-2" />
-              Add Break
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => addLunchMutation.mutate()}
-              disabled={addLunchMutation.isPending}
-              className="bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100"
-              data-testid="button-add-lunch"
-            >
-              <Utensils className="h-4 w-4 mr-2" />
-              Add Lunch
-            </Button>
+            <div className="flex space-x-2">
+              <div
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.setData("application/json", JSON.stringify({
+                    type: "break",
+                    title: "Coffee Break",
+                    duration: 15
+                  }));
+                }}
+                className="flex items-center px-3 py-2 bg-orange-50 text-orange-700 border border-orange-200 rounded-md cursor-move hover:bg-orange-100 transition-colors"
+                data-testid="draggable-break"
+              >
+                <Coffee className="h-4 w-4 mr-2" />
+                Break (Drag to slot)
+              </div>
+              
+              <div
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.setData("application/json", JSON.stringify({
+                    type: "lunch",
+                    title: "Lunch Break", 
+                    duration: 60
+                  }));
+                }}
+                className="flex items-center px-3 py-2 bg-purple-50 text-purple-700 border border-purple-200 rounded-md cursor-move hover:bg-purple-100 transition-colors"
+                data-testid="draggable-lunch"
+              >
+                <Utensils className="h-4 w-4 mr-2" />
+                Lunch (Drag to slot)
+              </div>
+            </div>
+
             <Button
               variant="outline"
               onClick={() => setIsAddSlotModalOpen(true)}
@@ -396,6 +448,7 @@ export default function TimetableBuilder() {
             qualifications={qualifications}
             selectedDay={selectedDay}
             onReorderSlots={(slotOrders) => reorderSlotsMutation.mutate(slotOrders)}
+            onCreateBreakLunch={(data) => createBreakLunchMutation.mutate(data)}
           />
         </div>
       </div>

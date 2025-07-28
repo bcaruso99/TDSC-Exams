@@ -10,9 +10,10 @@ interface TimetableGridProps {
   qualifications: any[];
   selectedDay: number;
   onReorderSlots: (slotOrders: { slotId: string; sortOrder: number }[]) => void;
+  onCreateBreakLunch?: (data: { type: string; title: string; duration: number; dayNumber: number; insertIndex: number }) => void;
 }
 
-export default function TimetableGrid({ timetableData, timetableId, qualifications, selectedDay, onReorderSlots }: TimetableGridProps) {
+export default function TimetableGrid({ timetableData, timetableId, qualifications, selectedDay, onReorderSlots, onCreateBreakLunch }: TimetableGridProps) {
   const [draggedSlotIndex, setDraggedSlotIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const timeSlots = timetableData?.timeSlots || [];
@@ -32,6 +33,25 @@ export default function TimetableGrid({ timetableData, timetableId, qualificatio
 
   const handleSlotDrop = (e: React.DragEvent, dropIndex: number) => {
     e.preventDefault();
+    
+    // Check if this is a break/lunch being dropped
+    try {
+      const dropData = JSON.parse(e.dataTransfer.getData("application/json"));
+      if ((dropData.type === "break" || dropData.type === "lunch") && onCreateBreakLunch) {
+        onCreateBreakLunch({
+          type: dropData.type,
+          title: dropData.title,
+          duration: dropData.duration,
+          dayNumber: selectedDay,
+          insertIndex: dropIndex
+        });
+        setDraggedSlotIndex(null);
+        setDragOverIndex(null);
+        return;
+      }
+    } catch (error) {
+      // Not break/lunch data, continue with slot reordering
+    }
     
     if (draggedSlotIndex === null || draggedSlotIndex === dropIndex) {
       setDraggedSlotIndex(null);
@@ -157,11 +177,35 @@ export default function TimetableGrid({ timetableData, timetableId, qualificatio
             ))}
           </div>
         ) : (
-          <div className="text-center py-12">
+          <div
+            className="text-center py-12 border-2 border-dashed border-gray-300 rounded-lg"
+            onDragOver={(e) => {
+              e.preventDefault();
+              e.dataTransfer.dropEffect = 'copy';
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              try {
+                const dropData = JSON.parse(e.dataTransfer.getData("application/json"));
+                if ((dropData.type === "break" || dropData.type === "lunch") && onCreateBreakLunch) {
+                  onCreateBreakLunch({
+                    type: dropData.type,
+                    title: dropData.title,
+                    duration: dropData.duration,
+                    dayNumber: selectedDay,
+                    insertIndex: 0
+                  });
+                }
+              } catch (error) {
+                console.error('Failed to parse drop data:', error);
+              }
+            }}
+            data-testid="empty-timetable-drop-zone"
+          >
             <Clock className="h-16 w-16 text-gray-400 mx-auto mb-4" />
             <h3 className="text-lg font-medium text-gray-900 mb-2">No time slots yet</h3>
             <p className="text-gray-600">
-              Start building your timetable by adding exam slots, breaks, or lunch periods.
+              Start building your timetable by adding exam slots or drag breaks/lunches here.
             </p>
           </div>
         )}
