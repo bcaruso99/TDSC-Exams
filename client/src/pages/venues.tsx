@@ -3,7 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
@@ -44,7 +44,9 @@ export default function Venues() {
 
   const createVenueMutation = useMutation({
     mutationFn: async (data: CreateVenueForm) => {
+      console.log("Making API request with data:", data);
       const res = await apiRequest("POST", "/api/venues", data);
+      console.log("API response:", res);
       return res.json();
     },
     onSuccess: () => {
@@ -143,11 +145,17 @@ export default function Venues() {
   });
 
   const onSubmit = (data: CreateVenueForm) => {
+    console.log("=== VENUE FORM SUBMISSION ===");
     console.log("Submitting venue data:", data);
     console.log("Form errors:", form.formState.errors);
+    console.log("Form valid:", form.formState.isValid);
+    console.log("Editing venue:", editingVenue);
+    
     if (editingVenue) {
+      console.log("Updating venue...");
       updateVenueMutation.mutate({ id: editingVenue.id, data });
     } else {
+      console.log("Creating new venue...");
       createVenueMutation.mutate(data);
     }
   };
@@ -191,6 +199,9 @@ export default function Venues() {
               <DialogTitle>
                 {editingVenue ? "Edit Venue" : "Add New Venue"}
               </DialogTitle>
+              <DialogDescription>
+                {editingVenue ? "Update the venue details below." : "Add a new examination venue to your school."}
+              </DialogDescription>
             </DialogHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" data-testid="form-venue">
