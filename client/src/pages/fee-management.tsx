@@ -91,17 +91,38 @@ export default function FeeManagement() {
       baseDuration: number;
       maxStudents: number;
       examFee: number;
+      saveAndAddAnother?: boolean;
     }) => {
-      const res = await apiRequest("POST", "/api/qualifications", data);
-      return res.json();
+      const res = await apiRequest("POST", "/api/qualifications", {
+        level: data.level,
+        genre: data.genre,
+        baseDuration: data.baseDuration,
+        maxStudents: data.maxStudents,
+        examFee: data.examFee,
+      });
+      return { result: res.json(), saveAndAddAnother: data.saveAndAddAnother };
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/qualifications"] });
       toast({
         title: "Success",
         description: "Qualification created successfully",
       });
-      setIsCreateDialogOpen(false);
+      if (!data.saveAndAddAnother) {
+        setIsCreateDialogOpen(false);
+      }
+      // Reset form for "Save and Add Another"
+      if (data.saveAndAddAnother) {
+        const form = document.getElementById('create-qualification-form') as HTMLFormElement;
+        if (form) {
+          form.reset();
+          // Reset to default values
+          const baseDurationInput = form.querySelector('[name="baseDuration"]') as HTMLInputElement;
+          const maxStudentsInput = form.querySelector('[name="maxStudents"]') as HTMLInputElement;
+          if (baseDurationInput) baseDurationInput.value = "15";
+          if (maxStudentsInput) maxStudentsInput.value = "4";
+        }
+      }
     },
     onError: (error) => {
       if (isUnauthorizedError(error)) {
@@ -150,7 +171,7 @@ export default function FeeManagement() {
     });
   };
 
-  const handleCreateQualification = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleCreateQualification = (event: React.FormEvent<HTMLFormElement>, saveAndAddAnother = false) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     
@@ -160,6 +181,7 @@ export default function FeeManagement() {
       baseDuration: parseInt(formData.get("baseDuration") as string),
       maxStudents: parseInt(formData.get("maxStudents") as string),
       examFee: Math.round(parseFloat(formData.get("examFee") as string) * 100),
+      saveAndAddAnother,
     });
   };
 
@@ -181,7 +203,7 @@ export default function FeeManagement() {
             <DialogHeader>
               <DialogTitle>Create New Qualification</DialogTitle>
             </DialogHeader>
-            <form onSubmit={handleCreateQualification} className="space-y-4">
+            <form id="create-qualification-form" onSubmit={handleCreateQualification} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="level">Level</Label>
@@ -240,21 +262,46 @@ export default function FeeManagement() {
                   data-testid="input-exam-fee"
                 />
               </div>
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-between">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setIsCreateDialogOpen(false)}
+                  disabled={createQualificationMutation.isPending}
                 >
                   Cancel
                 </Button>
-                <Button
-                  type="submit"
-                  disabled={createQualificationMutation.isPending}
-                  data-testid="button-create-qualification"
-                >
-                  Create Qualification
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={(e) => {
+                      const form = e.currentTarget.closest('form') as HTMLFormElement;
+                      if (form) {
+                        const formData = new FormData(form);
+                        createQualificationMutation.mutate({
+                          level: formData.get("level") as string,
+                          genre: formData.get("genre") as string,
+                          baseDuration: parseInt(formData.get("baseDuration") as string),
+                          maxStudents: parseInt(formData.get("maxStudents") as string),
+                          examFee: Math.round(parseFloat(formData.get("examFee") as string) * 100),
+                          saveAndAddAnother: true,
+                        });
+                      }
+                    }}
+                    disabled={createQualificationMutation.isPending}
+                    data-testid="button-save-and-add-another"
+                  >
+                    {createQualificationMutation.isPending ? "Saving..." : "Save & Add Another"}
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={createQualificationMutation.isPending}
+                    data-testid="button-create-qualification"
+                  >
+                    {createQualificationMutation.isPending ? "Creating..." : "Save"}
+                  </Button>
+                </div>
               </div>
             </form>
           </DialogContent>
