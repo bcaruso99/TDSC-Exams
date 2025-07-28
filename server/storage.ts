@@ -466,8 +466,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Student operations
-  async getStudentsBySchoolId(schoolId: string): Promise<(Student & { qualifications: StudentQualification[] })[]> {
-    const studentsData = await db.select().from(students).where(eq(students.schoolId, schoolId)).orderBy(asc(students.firstName), asc(students.lastName));
+  async getStudentsBySchoolId(schoolId: string, includeInactive = false): Promise<(Student & { qualifications: StudentQualification[] })[]> {
+    const whereClause = includeInactive 
+      ? eq(students.schoolId, schoolId)
+      : and(eq(students.schoolId, schoolId), eq(students.isActive, true));
+      
+    const studentsData = await db.select().from(students).where(whereClause).orderBy(asc(students.firstName), asc(students.lastName));
     
     const studentsWithQualifications = await Promise.all(
       studentsData.map(async (student) => {
@@ -870,9 +874,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUnassignedStudentsByTimetable(schoolId: string, timetableId: string): Promise<(Student & { qualifications: StudentQualification[]; assignmentCount: number })[]> {
-    // Get all students for the school - students can be assigned to multiple slots
+    // Get all ACTIVE students for the school - students can be assigned to multiple slots
     // so we return all students, allowing them to be assigned to multiple exams
-    const studentsWithQuals = await this.getStudentsBySchoolId(schoolId);
+    // Only show active students in the timetable builder
+    const studentsWithQuals = await this.getStudentsBySchoolId(schoolId, false); // false = only active students
     
     // Get assignment counts for all students in this timetable
     const assignmentCounts = await db

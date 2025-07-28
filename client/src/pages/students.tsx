@@ -13,7 +13,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertStudentSchema, insertStudentQualificationSchema, type Student, type Qualification, type StudentQualification } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Users, Plus, Edit, Trash2, Award } from "lucide-react";
+import { Users, Plus, Edit, Trash2, Award, CheckCircle, XCircle } from "lucide-react";
 import { z } from "zod";
 import { isUnauthorizedError } from "@/lib/authUtils";
 
@@ -141,6 +141,38 @@ export default function Students() {
       toast({
         title: "Error",
         description: error.message || "Failed to update student",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const toggleStatusMutation = useMutation({
+    mutationFn: async ({ id, isActive }: { id: string; isActive: boolean }) => {
+      const res = await apiRequest("PATCH", `/api/students/${id}/toggle-status`, { isActive });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/students"] });
+      toast({
+        title: "Success",
+        description: "Student status updated successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update student status",
         variant: "destructive",
       });
     },
@@ -471,6 +503,7 @@ export default function Students() {
                   <TableHead>Name</TableHead>
                   <TableHead>Contact</TableHead>
                   <TableHead>Date of Birth</TableHead>
+                  <TableHead>Status</TableHead>
                   <TableHead>Qualifications</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -507,6 +540,21 @@ export default function Students() {
                       ) : (
                         <span className="text-sm text-gray-400">Not set</span>
                       )}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        {student.isActive ? (
+                          <>
+                            <CheckCircle className="h-4 w-4 text-green-500" />
+                            <span className="text-sm text-green-700">Active</span>
+                          </>
+                        ) : (
+                          <>
+                            <XCircle className="h-4 w-4 text-red-500" />
+                            <span className="text-sm text-red-700">Inactive</span>
+                          </>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1 items-center">
@@ -564,6 +612,23 @@ export default function Students() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end space-x-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => toggleStatusMutation.mutate({
+                            id: student.id,
+                            isActive: !student.isActive
+                          })}
+                          disabled={toggleStatusMutation.isPending}
+                          data-testid={`button-toggle-status-${student.id}`}
+                          title={student.isActive ? "Mark as inactive" : "Mark as active"}
+                        >
+                          {student.isActive ? (
+                            <XCircle className="h-4 w-4 text-red-500" />
+                          ) : (
+                            <CheckCircle className="h-4 w-4 text-green-500" />
+                          )}
+                        </Button>
                         <Button
                           variant="ghost"
                           size="sm"

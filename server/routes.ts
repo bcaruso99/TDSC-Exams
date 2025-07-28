@@ -308,7 +308,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const school = await storage.getSchoolByOwnerId(userId);
       if (!school) return res.json([]); // Return empty array if no school yet
       
-      const students = await storage.getStudentsBySchoolId(school.id);
+      // For student management page, include inactive students
+      const students = await storage.getStudentsBySchoolId(school.id, true);
       res.json(students);
     } catch (error) {
       console.error("Error fetching students:", error);
@@ -358,6 +359,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting student:", error);
       res.status(500).json({ message: "Failed to delete student" });
+    }
+  });
+
+  app.patch('/api/students/:id/toggle-status', isAuthenticated, async (req: any, res) => {
+    try {
+      const { isActive } = req.body;
+      const student = await storage.updateStudent(req.params.id, { isActive });
+      res.json(student);
+    } catch (error) {
+      console.error("Error toggling student status:", error);
+      res.status(500).json({ message: "Failed to toggle student status" });
     }
   });
 
@@ -503,7 +515,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         status: z.enum(["draft", "submitted", "approved", "examiner_assigned", "assessed", "completed"]) 
       }).parse(req.body);
       
-      const timetable = await storage.updateTimetableStatus(req.params.id, status);
+      const timetable = await storage.updateTimetableStatus(req.params.id, status === "submitted" ? "pending_approval" : status);
       res.json(timetable);
     } catch (error) {
       console.error("Error updating timetable status:", error);

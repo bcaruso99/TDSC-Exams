@@ -84,6 +84,7 @@ export const students = pgTable("students", {
   email: varchar("email"),
   phone: varchar("phone"),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
