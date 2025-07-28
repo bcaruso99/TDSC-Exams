@@ -16,7 +16,11 @@ import { Link } from "wouter";
 import { z } from "zod";
 import { isUnauthorizedError } from "@/lib/authUtils";
 
-const createTimetableSchema = insertTimetableSchema.extend({
+const createTimetableSchema = insertTimetableSchema.omit({ 
+  schoolId: true, 
+  createdById: true, 
+  approvedById: true 
+}).extend({
   name: z.string().min(1, "Name is required"),
   date: z.string().min(1, "Date is required"),
   venueId: z.string().min(1, "Venue is required"),
@@ -51,7 +55,9 @@ export default function Timetables() {
 
   const createTimetableMutation = useMutation({
     mutationFn: async (data: CreateTimetableForm) => {
+      console.log("Making timetable API request with data:", data);
       const res = await apiRequest("POST", "/api/timetables", data);
+      console.log("Timetable API response:", res);
       return res.json();
     },
     onSuccess: () => {
@@ -64,6 +70,7 @@ export default function Timetables() {
       });
     },
     onError: (error) => {
+      console.error("Timetable creation error:", error);
       if (isUnauthorizedError(error)) {
         toast({
           title: "Unauthorized",
@@ -77,7 +84,7 @@ export default function Timetables() {
       }
       toast({
         title: "Error",
-        description: "Failed to create timetable",
+        description: error.message || "Failed to create timetable",
         variant: "destructive",
       });
     },
@@ -115,6 +122,10 @@ export default function Timetables() {
   });
 
   const onSubmit = (data: CreateTimetableForm) => {
+    console.log("=== TIMETABLE FORM SUBMISSION ===");
+    console.log("Submitting timetable data:", data);
+    console.log("Form errors:", form.formState.errors);
+    console.log("Form valid:", form.formState.isValid);
     createTimetableMutation.mutate(data);
   };
 

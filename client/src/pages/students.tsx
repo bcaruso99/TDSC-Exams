@@ -19,9 +19,9 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 const createStudentSchema = insertStudentSchema.omit({ schoolId: true }).extend({
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
-  email: z.string().email().optional().or(z.literal("")),
-  phone: z.string().optional().or(z.literal("")),
-  dateOfBirth: z.string().optional().or(z.literal("")),
+  email: z.string().email().optional().transform(val => val === "" ? undefined : val),
+  phone: z.string().optional().transform(val => val === "" ? undefined : val),
+  dateOfBirth: z.string().optional().transform(val => val === "" ? undefined : val),
 });
 
 type CreateStudentForm = z.infer<typeof createStudentSchema>;
