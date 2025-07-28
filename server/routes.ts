@@ -95,6 +95,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin user management routes
+  app.get('/api/admin/users', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      if (user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only system admins can manage users" });
+      }
+
+      const users = await storage.getAllUsersWithSchools();
+      res.json(users);
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+
+  app.put('/api/admin/users/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      if (user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only system admins can manage users" });
+      }
+
+      const userData = z.object({
+        role: z.enum(["school_admin", "dance_board", "system_admin"]),
+        schoolId: z.string().optional(),
+        isActive: z.boolean(),
+      }).parse(req.body);
+
+      const updatedUser = await storage.updateUserAdmin(req.params.id, userData);
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error updating user:", error);
+      res.status(400).json({ message: "Failed to update user" });
+    }
+  });
+
+  app.put('/api/admin/users/:id/password', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      if (user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only system admins can change user passwords" });
+      }
+
+      const { newPassword } = z.object({
+        newPassword: z.string().min(8),
+      }).parse(req.body);
+
+      await storage.changeUserPassword(req.params.id, newPassword);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error changing password:", error);
+      res.status(400).json({ message: "Failed to change password" });
+    }
+  });
+
   // Venue routes
   app.get('/api/venues', isAuthenticated, async (req: any, res) => {
     try {

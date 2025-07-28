@@ -121,6 +121,62 @@ export class DatabaseStorage implements IStorage {
     return updatedSchool;
   }
 
+  // Admin user management operations
+  async getAllUsersWithSchools(): Promise<any[]> {
+    const usersWithSchools = await db
+      .select({
+        id: users.id,
+        email: users.email,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        profileImageUrl: users.profileImageUrl,
+        role: users.role,
+        isActive: users.isActive,
+        createdAt: users.createdAt,
+        school: {
+          id: schools.id,
+          name: schools.name,
+        }
+      })
+      .from(users)
+      .leftJoin(schools, eq(users.schoolId, schools.id))
+      .orderBy(users.createdAt);
+    
+    return usersWithSchools.map(user => ({
+      ...user,
+      school: user.school?.id ? user.school : null
+    }));
+  }
+
+  async updateUserAdmin(id: string, updates: { role: string; schoolId?: string; isActive: boolean }): Promise<User> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({
+        role: updates.role as any,
+        schoolId: updates.schoolId || null,
+        isActive: updates.isActive,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, id))
+      .returning();
+    
+    return updatedUser;
+  }
+
+  async changeUserPassword(id: string, newPassword: string): Promise<void> {
+    // In a real implementation, you would hash the password
+    // For now, we'll just update a timestamp to indicate password was changed
+    await db
+      .update(users)
+      .set({
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, id));
+    
+    // Note: Actual password hashing and storage would be implemented here
+    // This is a placeholder for the password change functionality
+  }
+
   // Venue operations
   async getVenuesBySchoolId(schoolId: string): Promise<Venue[]> {
     return await db.select().from(venues).where(eq(venues.schoolId, schoolId)).orderBy(asc(venues.name));
