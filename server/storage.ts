@@ -483,40 +483,49 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createStudent(student: InsertStudent): Promise<Student> {
-    // Generate next student ID by finding the highest existing ID for this school
+    // Generate next student ID system-wide using format XX99999 (2 letters + 5 digits)
     const existingStudents = await db
       .select({ studentId: students.studentId })
       .from(students)
-      .where(eq(students.schoolId, student.schoolId))
       .orderBy(desc(students.studentId));
 
-    let nextStudentId = 'A0001';
+    let nextStudentId = 'AA00001';
     
     if (existingStudents.length > 0) {
-      // Sort by the numeric part to find the true highest ID
+      // Sort by the ID to find the true highest ID across all schools
       const sortedIds = existingStudents
         .map(s => s.studentId)
-        .filter(id => id && id.match(/^[A-Z]\d{4}$/))
+        .filter(id => id && id.match(/^[A-Z]{2}\d{5}$/))
         .sort((a, b) => {
-          const letterA = a.charAt(0);
-          const letterB = b.charAt(0);
-          if (letterA !== letterB) {
-            return letterA.localeCompare(letterB);
+          const lettersA = a.slice(0, 2);
+          const lettersB = b.slice(0, 2);
+          if (lettersA !== lettersB) {
+            return lettersA.localeCompare(lettersB);
           }
-          return parseInt(a.slice(1)) - parseInt(b.slice(1));
+          return parseInt(a.slice(2)) - parseInt(b.slice(2));
         });
 
       if (sortedIds.length > 0) {
         const lastId = sortedIds[sortedIds.length - 1];
-        const letter = lastId.charAt(0);
-        const number = parseInt(lastId.slice(1));
+        const letters = lastId.slice(0, 2);
+        const number = parseInt(lastId.slice(2));
         
-        if (number < 9999) {
-          nextStudentId = letter + (number + 1).toString().padStart(4, '0');
+        if (number < 99999) {
+          nextStudentId = letters + (number + 1).toString().padStart(5, '0');
         } else {
-          // Move to next letter
-          const nextLetter = String.fromCharCode(letter.charCodeAt(0) + 1);
-          nextStudentId = nextLetter + '0001';
+          // Move to next letter combination
+          const firstLetter = letters.charAt(0);
+          const secondLetter = letters.charAt(1);
+          
+          if (secondLetter < 'Z') {
+            const nextSecondLetter = String.fromCharCode(secondLetter.charCodeAt(0) + 1);
+            nextStudentId = firstLetter + nextSecondLetter + '00001';
+          } else if (firstLetter < 'Z') {
+            const nextFirstLetter = String.fromCharCode(firstLetter.charCodeAt(0) + 1);
+            nextStudentId = nextFirstLetter + 'A00001';
+          } else {
+            throw new Error('Student ID space exhausted');
+          }
         }
       }
     }
@@ -527,7 +536,7 @@ export class DatabaseStorage implements IStorage {
       const existing = await db
         .select({ studentId: students.studentId })
         .from(students)
-        .where(and(eq(students.schoolId, student.schoolId), eq(students.studentId, nextStudentId)))
+        .where(eq(students.studentId, nextStudentId))
         .limit(1);
 
       if (existing.length === 0) {
@@ -535,14 +544,25 @@ export class DatabaseStorage implements IStorage {
       }
 
       // If ID exists, increment and try again
-      const letter = nextStudentId.charAt(0);
-      const number = parseInt(nextStudentId.slice(1));
+      const letters = nextStudentId.slice(0, 2);
+      const number = parseInt(nextStudentId.slice(2));
       
-      if (number < 9999) {
-        nextStudentId = letter + (number + 1).toString().padStart(4, '0');
+      if (number < 99999) {
+        nextStudentId = letters + (number + 1).toString().padStart(5, '0');
       } else {
-        const nextLetter = String.fromCharCode(letter.charCodeAt(0) + 1);
-        nextStudentId = nextLetter + '0001';
+        // Move to next letter combination
+        const firstLetter = letters.charAt(0);
+        const secondLetter = letters.charAt(1);
+        
+        if (secondLetter < 'Z') {
+          const nextSecondLetter = String.fromCharCode(secondLetter.charCodeAt(0) + 1);
+          nextStudentId = firstLetter + nextSecondLetter + '00001';
+        } else if (firstLetter < 'Z') {
+          const nextFirstLetter = String.fromCharCode(firstLetter.charCodeAt(0) + 1);
+          nextStudentId = nextFirstLetter + 'A00001';
+        } else {
+          throw new Error('Student ID space exhausted');
+        }
       }
       
       attempts++;
