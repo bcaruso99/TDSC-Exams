@@ -56,7 +56,7 @@ export default function StudentList({ students, isLoading, timetableId }: Studen
   return (
     <Card>
       <CardHeader className="pb-4">
-        <CardTitle className="text-lg">Unassigned Students</CardTitle>
+        <CardTitle className="text-lg">Students</CardTitle>
         <div className="relative">
           <Input
             type="text"
@@ -113,7 +113,7 @@ export default function StudentList({ students, isLoading, timetableId }: Studen
         ) : (
           <div className="text-center py-8 text-gray-500">
             <p className="text-sm">
-              {searchTerm ? "No students match your search" : "All students are assigned"}
+              {searchTerm ? "No students match your search" : "No students available"}
             </p>
           </div>
         )}
@@ -121,9 +121,9 @@ export default function StudentList({ students, isLoading, timetableId }: Studen
       
       <div className="p-4 border-t border-gray-200 bg-gray-50">
         <div className="text-sm text-gray-600">
-          <span className="font-medium" data-testid="text-unassigned-count">
+          <span className="font-medium" data-testid="text-student-count">
             {filteredStudents.length}
-          </span> students {searchTerm ? "found" : "unassigned"}
+          </span> students {searchTerm ? "found" : "available"}
         </div>
       </div>
     </Card>

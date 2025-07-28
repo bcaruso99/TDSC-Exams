@@ -33,7 +33,7 @@ export default function TimetableBuilder() {
     retry: false,
   });
 
-  const { data: unassignedStudents = [], isLoading: studentsLoading } = useQuery<StudentWithQualifications[]>({
+  const { data: allStudents = [], isLoading: studentsLoading } = useQuery<StudentWithQualifications[]>({
     queryKey: ["/api/timetables", timetableId, "unassigned-students"],
     enabled: !!timetableId,
     retry: false,
@@ -309,7 +309,7 @@ export default function TimetableBuilder() {
         {/* Student List */}
         <div className="lg:col-span-1">
           <StudentList
-            students={unassignedStudents}
+            students={allStudents}
             isLoading={studentsLoading}
             timetableId={timetableId!}
           />

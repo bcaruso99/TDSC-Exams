@@ -285,20 +285,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUnassignedStudentsByTimetable(schoolId: string, timetableId: string): Promise<(Student & { qualifications: StudentQualification[] })[]> {
-    // Get all students for the school
-    const allStudents = await this.getStudentsBySchoolId(schoolId);
-    
-    // Get assigned student IDs for this timetable
-    const assignedStudentIds = await db
-      .select({ studentId: slotAssignments.studentId })
-      .from(slotAssignments)
-      .innerJoin(timeSlots, eq(slotAssignments.slotId, timeSlots.id))
-      .where(eq(timeSlots.timetableId, timetableId));
-    
-    const assignedIds = new Set(assignedStudentIds.map(a => a.studentId));
-    
-    // Return unassigned students
-    return allStudents.filter(student => !assignedIds.has(student.id));
+    // Get all students for the school - students can be assigned to multiple slots
+    // so we return all students, allowing them to be assigned to multiple exams
+    return await this.getStudentsBySchoolId(schoolId);
   }
 
   // Approval operations
