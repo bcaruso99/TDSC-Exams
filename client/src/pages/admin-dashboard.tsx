@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Calendar, Building2, Users, DollarSign, Filter, UserCheck, Eye } from "lucide-react";
+import { Calendar, Building2, Users, DollarSign, Filter, UserCheck, Eye, CheckCircle, XCircle } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Link } from "wouter";
 
@@ -55,6 +55,7 @@ export default function AdminDashboard() {
   const [selectedTimetable, setSelectedTimetable] = useState<TimetableWithDetails | null>(null);
   const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
   const [selectedExaminerId, setSelectedExaminerId] = useState<string>("");
+  const [isApprovalDialogOpen, setIsApprovalDialogOpen] = useState(false);
 
   // Redirect if not system admin
   useEffect(() => {
@@ -99,9 +100,36 @@ export default function AdminDashboard() {
     },
   });
 
+  const approveTimetableMutation = useMutation({
+    mutationFn: async (timetableId: string) => {
+      return apiRequest("POST", `/api/timetables/${timetableId}/approve`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/timetables"] });
+      setIsApprovalDialogOpen(false);
+      setSelectedTimetable(null);
+      toast({
+        title: "Success",
+        description: "Timetable approved successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to approve timetable",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleAssignExaminer = (timetable: TimetableWithDetails) => {
     setSelectedTimetable(timetable);
     setIsAssignDialogOpen(true);
+  };
+
+  const handleApproveTimetable = (timetable: TimetableWithDetails) => {
+    setSelectedTimetable(timetable);
+    setIsApprovalDialogOpen(true);
   };
 
   const formatCurrency = (amount: number) => {
@@ -350,6 +378,17 @@ export default function AdminDashboard() {
                         <Eye className="h-4 w-4" />
                       </Button>
                     </Link>
+                    {timetable.status === 'pending_approval' && (
+                      <Button
+                        variant="default"
+                        size="sm"
+                        onClick={() => handleApproveTimetable(timetable)}
+                        data-testid={`button-approve-${timetable.id}`}
+                      >
+                        <CheckCircle className="mr-2 h-4 w-4" />
+                        Approve
+                      </Button>
+                    )}
                     {!timetable.examinerName && timetable.status === 'approved' && (
                       <Button
                         variant="outline"
@@ -409,6 +448,51 @@ export default function AdminDashboard() {
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Approve Timetable Dialog */}
+      <Dialog open={isApprovalDialogOpen} onOpenChange={setIsApprovalDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Approve Timetable</DialogTitle>
+          </DialogHeader>
+          {selectedTimetable && (
+            <div className="space-y-4">
+              <div>
+                <h4 className="font-medium">Timetable: {selectedTimetable.name}</h4>
+                <p className="text-sm text-muted-foreground">
+                  {selectedTimetable.schoolName} • {formatDate(selectedTimetable.startDate)} • {selectedTimetable.numberOfDays} day(s)
+                </p>
+              </div>
+              <div className="space-y-2">
+                <p className="text-sm">
+                  Are you sure you want to approve this timetable? This will:
+                </p>
+                <ul className="text-sm text-muted-foreground list-disc list-inside space-y-1">
+                  <li>Change status to "approved"</li>
+                  <li>Make payment due based on school's payment terms</li>
+                  <li>Allow examiner assignment</li>
+                </ul>
+              </div>
+              <div className="flex gap-2 justify-end">
+                <Button
+                  variant="outline"
+                  onClick={() => setIsApprovalDialogOpen(false)}
+                  data-testid="button-cancel-approval"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={() => approveTimetableMutation.mutate(selectedTimetable.id)}
+                  disabled={approveTimetableMutation.isPending}
+                  data-testid="button-confirm-approval"
+                >
+                  {approveTimetableMutation.isPending ? "Approving..." : "Approve Timetable"}
+                </Button>
               </div>
             </div>
           )}

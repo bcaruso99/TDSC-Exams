@@ -916,7 +916,7 @@ export class DatabaseStorage implements IStorage {
 
   // Approval operations
   async getTimetablesPendingApproval(): Promise<Timetable[]> {
-    return await db.select().from(timetables).where(eq(timetables.status, "submitted")).orderBy(desc(timetables.createdAt));
+    return await db.select().from(timetables).where(eq(timetables.status, "pending_approval")).orderBy(desc(timetables.createdAt));
   }
 
   async approveTimetable(id: string, approvedById: string): Promise<Timetable> {
@@ -942,7 +942,7 @@ export class DatabaseStorage implements IStorage {
     return updatedTimetable;
   }
 
-  async updateTimetableStatus(id: string, status: "draft" | "submitted" | "approved" | "examiner_assigned" | "assessed" | "completed"): Promise<Timetable> {
+  async updateTimetableStatus(id: string, status: "draft" | "pending_approval" | "approved" | "rejected" | "examiner_assigned" | "assessed" | "completed"): Promise<Timetable> {
     const [updatedTimetable] = await db.update(timetables).set({
       status,
       updatedAt: new Date(),
@@ -977,7 +977,7 @@ export class DatabaseStorage implements IStorage {
 
   async rejectTimetable(id: string, rejectionReason: string): Promise<Timetable> {
     const [updatedTimetable] = await db.update(timetables).set({
-      status: "draft", // Rejected timetables go back to draft status
+      status: "rejected",
       rejectionReason,
       updatedAt: new Date(),
     }).where(eq(timetables.id, id)).returning();
