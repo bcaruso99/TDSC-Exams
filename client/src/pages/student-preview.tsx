@@ -23,8 +23,20 @@ interface StudentExamHistory {
   dayNumber?: number;
 }
 
-interface StudentPreviewData extends Student {
+interface StudentPreviewData {
+  id: string;
+  studentId: string;
+  firstName: string;
+  lastName: string;
+  dateOfBirth?: string;
+  email?: string;
+  phone?: string;
+  isActive: boolean;
   examHistory: StudentExamHistory[];
+  qualifications: Array<{
+    level: string;
+    genre: string;
+  }>;
   school: {
     name: string;
   };
