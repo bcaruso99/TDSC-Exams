@@ -148,3 +148,7 @@ The application follows a monorepo structure with clear separation between clien
 - **Real-time Fee Calculation**: Timetable slots automatically calculate fees as students are added/removed with live totals displayed
 - **Multi-Day Examination Support**: Timetables now support examinations spanning multiple days (1-7 days), with day-specific slot management and filtering
 - **Simplified Exam Slot Creation**: Users only select qualification; start time, duration, and max students automatically populated from qualification settings
+- **Updated Timetable Status Workflow**: New status progression: Draft → Submitted → Approved → Examiner Assigned → Assessed → Completed
+- **Payment Status Management**: Integrated payment tracking with Due/Overdue/Paid statuses, automatic calculation based on school payment terms
+- **System Admin Timetable Oversight**: Comprehensive filtering by status, schools, and dates with edit access to all school timetables
+- **School-Specific Payment Terms**: Configurable payment terms per school (days before exam date), managed by system administrators

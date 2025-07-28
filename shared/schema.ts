@@ -47,6 +47,7 @@ export const schools = pgTable("schools", {
   phone: varchar("phone"),
   email: varchar("email"),
   ownerId: varchar("owner_id").references(() => users.id).notNull(),
+  paymentTermsDays: integer("payment_terms_days").default(30), // Days before exam date when payment is due
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -95,9 +96,18 @@ export const studentQualifications = pgTable("student_qualifications", {
 // Timetable status enum
 export const timetableStatusEnum = pgEnum("timetable_status", [
   "draft",
-  "pending_approval", 
+  "submitted", 
   "approved",
-  "rejected"
+  "examiner_assigned",
+  "assessed",
+  "completed"
+]);
+
+// Payment status enum
+export const paymentStatusEnum = pgEnum("payment_status", [
+  "due",
+  "overdue",
+  "paid"
 ]);
 
 // Timetables table
@@ -110,6 +120,8 @@ export const timetables = pgTable("timetables", {
   venueId: varchar("venue_id").references(() => venues.id).notNull(),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
   status: timetableStatusEnum("status").default("draft"),
+  paymentStatus: paymentStatusEnum("payment_status"),
+  paymentDueDate: date("payment_due_date"), // Calculated when timetable is approved
   createdById: varchar("created_by_id").references(() => users.id).notNull(),
   approvedById: varchar("approved_by_id").references(() => users.id),
   rejectionReason: text("rejection_reason"),

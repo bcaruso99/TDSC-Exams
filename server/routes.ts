@@ -330,7 +330,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Timetable approval routes
+  // Timetable status management routes
   app.post('/api/timetables/:id/approve', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
@@ -361,6 +361,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error rejecting timetable:", error);
       res.status(500).json({ message: "Failed to reject timetable" });
+    }
+  });
+
+  app.patch('/api/timetables/:id/status', isAuthenticated, async (req: any, res) => {
+    try {
+      const { status } = z.object({ 
+        status: z.enum(["draft", "submitted", "approved", "examiner_assigned", "assessed", "completed"]) 
+      }).parse(req.body);
+      
+      const timetable = await storage.updateTimetableStatus(req.params.id, status);
+      res.json(timetable);
+    } catch (error) {
+      console.error("Error updating timetable status:", error);
+      res.status(500).json({ message: "Failed to update timetable status" });
+    }
+  });
+
+  app.patch('/api/timetables/:id/payment', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      if (user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only system admins can update payment status" });
+      }
+
+      const { paymentStatus } = z.object({ 
+        paymentStatus: z.enum(["due", "overdue", "paid"]) 
+      }).parse(req.body);
+      
+      const timetable = await storage.updatePaymentStatus(req.params.id, paymentStatus);
+      res.json(timetable);
+    } catch (error) {
+      console.error("Error updating payment status:", error);
+      res.status(500).json({ message: "Failed to update payment status" });
     }
   });
 

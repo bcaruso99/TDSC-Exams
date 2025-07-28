@@ -612,21 +612,68 @@ export class DatabaseStorage implements IStorage {
 
   // Approval operations
   async getTimetablesPendingApproval(): Promise<Timetable[]> {
-    return await db.select().from(timetables).where(eq(timetables.status, "pending_approval")).orderBy(desc(timetables.createdAt));
+    return await db.select().from(timetables).where(eq(timetables.status, "submitted")).orderBy(desc(timetables.createdAt));
   }
 
   async approveTimetable(id: string, approvedById: string): Promise<Timetable> {
+    // Get timetable and school to calculate payment due date
+    const [timetable] = await db.select().from(timetables).where(eq(timetables.id, id));
+    if (!timetable) throw new Error("Timetable not found");
+    
+    const [school] = await db.select().from(schools).where(eq(schools.id, timetable.schoolId));
+    if (!school) throw new Error("School not found");
+
+    // Calculate payment due date based on school's payment terms
+    const examDate = new Date(timetable.startDate);
+    const paymentDueDate = new Date(examDate);
+    paymentDueDate.setDate(paymentDueDate.getDate() - (school.paymentTermsDays || 30));
+
     const [updatedTimetable] = await db.update(timetables).set({
       status: "approved",
+      paymentStatus: "due",
+      paymentDueDate: paymentDueDate.toISOString().split('T')[0],
       approvedById,
       updatedAt: new Date(),
     }).where(eq(timetables.id, id)).returning();
     return updatedTimetable;
   }
 
+  async updateTimetableStatus(id: string, status: "draft" | "submitted" | "approved" | "examiner_assigned" | "assessed" | "completed"): Promise<Timetable> {
+    const [updatedTimetable] = await db.update(timetables).set({
+      status,
+      updatedAt: new Date(),
+    }).where(eq(timetables.id, id)).returning();
+    return updatedTimetable;
+  }
+
+  async updatePaymentStatus(id: string, paymentStatus: "due" | "overdue" | "paid"): Promise<Timetable> {
+    const [updatedTimetable] = await db.update(timetables).set({
+      paymentStatus,
+      updatedAt: new Date(),
+    }).where(eq(timetables.id, id)).returning();
+    return updatedTimetable;
+  }
+
+  async calculatePaymentStatuses(): Promise<void> {
+    // Get all approved timetables with due payment status
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    const overdueQuery = db.update(timetables)
+      .set({ paymentStatus: "overdue" })
+      .where(
+        and(
+          eq(timetables.paymentStatus, "due"),
+          sql`payment_due_date < ${today.toISOString().split('T')[0]}`
+        )
+      );
+    
+    await overdueQuery;
+  }
+
   async rejectTimetable(id: string, rejectionReason: string): Promise<Timetable> {
     const [updatedTimetable] = await db.update(timetables).set({
-      status: "rejected",
+      status: "draft", // Rejected timetables go back to draft status
       rejectionReason,
       updatedAt: new Date(),
     }).where(eq(timetables.id, id)).returning();
