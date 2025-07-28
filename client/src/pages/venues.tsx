@@ -15,7 +15,7 @@ import { MapPin, Plus, Edit, Trash2, Users } from "lucide-react";
 import { z } from "zod";
 import { isUnauthorizedError } from "@/lib/authUtils";
 
-const createVenueSchema = insertVenueSchema.extend({
+const createVenueSchema = insertVenueSchema.omit({ schoolId: true }).extend({
   name: z.string().min(1, "Name is required"),
   address: z.string().optional(),
   capacity: z.coerce.number().int().min(1, "Capacity must be at least 1").optional(),
