@@ -217,7 +217,9 @@ export default function TimetableBuilder() {
         title: data.title,
         duration: data.duration,
         dayNumber: data.dayNumber,
-        sortOrder: data.insertIndex + 1
+        sortOrder: data.insertIndex + 1,
+        startTime: "09:00", // Will be recalculated by backend
+        baseDuration: data.duration, // Set base duration to match the slot duration
       });
       return res.json();
     },
