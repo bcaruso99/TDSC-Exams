@@ -20,9 +20,9 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 const createStudentSchema = insertStudentSchema.omit({ schoolId: true }).extend({
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
+  dateOfBirth: z.string().min(1, "Date of birth is required"),
   email: z.string().email().optional().transform(val => val === "" ? undefined : val),
   phone: z.string().optional().transform(val => val === "" ? undefined : val),
-  dateOfBirth: z.string().optional().transform(val => val === "" ? undefined : val),
 });
 
 type CreateStudentForm = z.infer<typeof createStudentSchema>;
@@ -49,9 +49,9 @@ export default function Students() {
     defaultValues: {
       firstName: "",
       lastName: "",
+      dateOfBirth: "",
       email: "",
       phone: "",
-      dateOfBirth: "",
     },
   });
 
@@ -211,9 +211,9 @@ export default function Students() {
         form.reset({
           firstName: "",
           lastName: "",
+          dateOfBirth: "",
           email: "",
           phone: "",
-          dateOfBirth: "",
         });
         
         toast({
@@ -312,6 +312,24 @@ export default function Students() {
 
                 <FormField
                   control={form.control}
+                  name="dateOfBirth"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Date of Birth</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="date" 
+                          {...field} 
+                          data-testid="input-date-of-birth"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
                   name="email"
                   render={({ field }) => (
                     <FormItem>
@@ -340,24 +358,6 @@ export default function Students() {
                           placeholder="+1 234 567 8900" 
                           {...field} 
                           data-testid="input-phone"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="dateOfBirth"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Date of Birth (Optional)</FormLabel>
-                      <FormControl>
-                        <Input 
-                          type="date" 
-                          {...field} 
-                          data-testid="input-date-of-birth"
                         />
                       </FormControl>
                       <FormMessage />

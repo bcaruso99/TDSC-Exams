@@ -156,3 +156,6 @@ The application follows a monorepo structure with clear separation between clien
 - **Qualification Management System**: Renamed from Fee Management with enhanced filtering and sorting capabilities
 - **Advanced Table Sorting**: Click-to-sort functionality on all qualification fields with visual sort indicators
 - **Comprehensive Search and Filters**: Text search and genre filtering for efficient qualification management
+- **System-Wide Student IDs**: Unique student identifiers in format XX99999 (AA00001, AA00002, etc.) allocated across entire system, not per school
+- **Table-Based Student Management**: Students page converted from card layout to structured table with ID, name, contact, birth date, qualifications columns
+- **Mandatory Date of Birth**: Student creation requires date of birth; email and phone are optional fields
