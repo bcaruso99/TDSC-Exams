@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -23,6 +24,7 @@ const createStudentSchema = insertStudentSchema.omit({ schoolId: true }).extend(
   dateOfBirth: z.string().min(1, "Date of birth is required"),
   email: z.string().email().optional().transform(val => val === "" ? undefined : val),
   phone: z.string().optional().transform(val => val === "" ? undefined : val),
+  isActive: z.boolean().default(true),
 });
 
 type CreateStudentForm = z.infer<typeof createStudentSchema>;
@@ -53,6 +55,7 @@ export default function Students() {
       dateOfBirth: "",
       email: "",
       phone: "",
+      isActive: true,
     },
   });
 
@@ -64,6 +67,7 @@ export default function Students() {
       dateOfBirth: "",
       email: "",
       phone: "",
+      isActive: true,
     },
   });
 
@@ -291,6 +295,7 @@ export default function Students() {
           dateOfBirth: "",
           email: "",
           phone: "",
+          isActive: true,
         });
         
         toast({
@@ -438,6 +443,30 @@ export default function Students() {
                         />
                       </FormControl>
                       <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="isActive"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                      <div className="space-y-0.5">
+                        <FormLabel className="text-base">
+                          Student Status
+                        </FormLabel>
+                        <div className="text-sm text-muted-foreground">
+                          Active students can be assigned to exam timetables
+                        </div>
+                      </div>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                          data-testid="switch-student-active"
+                        />
+                      </FormControl>
                     </FormItem>
                   )}
                 />
@@ -640,6 +669,7 @@ export default function Students() {
                               dateOfBirth: student.dateOfBirth || "",
                               email: student.email || "",
                               phone: student.phone || "",
+                              isActive: student.isActive ?? true,
                             });
                             setIsEditDialogOpen(true);
                           }}
@@ -890,6 +920,30 @@ export default function Students() {
                       />
                     </FormControl>
                     <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={editForm.control}
+                name="isActive"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                      <FormLabel className="text-base">
+                        Student Status
+                      </FormLabel>
+                      <div className="text-sm text-muted-foreground">
+                        Active students can be assigned to exam timetables
+                      </div>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        data-testid="switch-edit-student-active"
+                      />
+                    </FormControl>
                   </FormItem>
                 )}
               />
