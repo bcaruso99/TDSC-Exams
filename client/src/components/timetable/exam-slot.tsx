@@ -211,9 +211,9 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
               </span>
               {qualification && assignments.length > 0 && (
                 <span className="text-green-700 font-medium">
-                  Fees: {new Intl.NumberFormat("en-AU", {
+                  Fees: {new Intl.NumberFormat("en-GB", {
                     style: "currency",
-                    currency: "AUD",
+                    currency: "GBP",
                   }).format((qualification.examFee * assignments.length) / 100)}
                 </span>
               )}

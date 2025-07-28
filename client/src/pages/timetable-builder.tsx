@@ -306,9 +306,9 @@ export default function TimetableBuilder() {
                 <div>
                   Total Fees:{" "}
                   <span className="font-medium text-green-700" data-testid="text-total-fees">
-                    {new Intl.NumberFormat("en-AU", {
+                    {new Intl.NumberFormat("en-GB", {
                       style: "currency",
-                      currency: "AUD",
+                      currency: "GBP",
                     }).format((timetableData?.totalFees || 0) / 100)}
                   </span>
                 </div>

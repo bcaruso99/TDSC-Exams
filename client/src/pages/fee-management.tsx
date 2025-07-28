@@ -124,9 +124,9 @@ export default function FeeManagement() {
   });
 
   const formatCurrency = (cents: number) => {
-    return new Intl.NumberFormat("en-AU", {
+    return new Intl.NumberFormat("en-GB", {
       style: "currency",
-      currency: "AUD",
+      currency: "GBP",
     }).format(cents / 100);
   };
 
@@ -229,7 +229,7 @@ export default function FeeManagement() {
                 </div>
               </div>
               <div>
-                <Label htmlFor="examFee">Exam Fee (AUD)</Label>
+                <Label htmlFor="examFee">Exam Fee (GBP)</Label>
                 <Input
                   id="examFee"
                   name="examFee"
@@ -326,7 +326,7 @@ export default function FeeManagement() {
           {editingQualification && (
             <form onSubmit={handleUpdateFee} className="space-y-4">
               <div>
-                <Label htmlFor="editExamFee">Exam Fee (AUD)</Label>
+                <Label htmlFor="editExamFee">Exam Fee (GBP)</Label>
                 <Input
                   id="editExamFee"
                   name="examFee"

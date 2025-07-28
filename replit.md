@@ -7,6 +7,7 @@ DanceExam Pro is a professional dance qualification booking and timetable manage
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+Currency: GBP (British Pounds) - UK-based system.
 
 ## System Architecture
 
