@@ -71,6 +71,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put('/api/schools/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      if (user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only system admins can edit school information" });
+      }
+
+      const schoolData = z.object({
+        name: z.string().min(1),
+        email: z.string().email(),
+        phone: z.string().optional(),
+        address: z.string().optional(),
+        paymentTermsDays: z.number().min(1).max(365),
+      }).parse(req.body);
+
+      const school = await storage.updateSchool(req.params.id, schoolData);
+      res.json(school);
+    } catch (error) {
+      console.error("Error updating school:", error);
+      res.status(400).json({ message: "Failed to update school" });
+    }
+  });
+
   // Venue routes
   app.get('/api/venues', isAuthenticated, async (req: any, res) => {
     try {

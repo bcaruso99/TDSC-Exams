@@ -116,6 +116,11 @@ export class DatabaseStorage implements IStorage {
     return newSchool;
   }
 
+  async updateSchool(id: string, updates: Partial<InsertSchool>): Promise<School> {
+    const [updatedSchool] = await db.update(schools).set(updates).where(eq(schools.id, id)).returning();
+    return updatedSchool;
+  }
+
   // Venue operations
   async getVenuesBySchoolId(schoolId: string): Promise<Venue[]> {
     return await db.select().from(venues).where(eq(venues.schoolId, schoolId)).orderBy(asc(venues.name));

@@ -7,7 +7,7 @@ import {
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
 import { Link, useLocation } from "wouter";
-import { Calendar, Users, MapPin, Home, ChevronDown, DollarSign } from "lucide-react";
+import { Calendar, Users, MapPin, Home, ChevronDown, DollarSign, Building2 } from "lucide-react";
 
 export default function Navigation() {
   const { user } = useAuth();
@@ -16,6 +16,7 @@ export default function Navigation() {
   const navItems = user?.role === "system_admin" ? [
     { href: "/", label: "Admin Dashboard", icon: Home },
     { href: "/fees", label: "Fee Management", icon: DollarSign },
+    { href: "/schools", label: "School Management", icon: Building2 },
     { href: "/timetables", label: "All Timetables", icon: Calendar },
   ] : [
     { href: "/", label: "Dashboard", icon: Home },
