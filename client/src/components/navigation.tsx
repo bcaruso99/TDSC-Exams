@@ -46,7 +46,7 @@ export default function Navigation() {
                   />
                   <div>
                     <h1 className="text-lg font-bold text-primary-700">
-                      The Dance School Company
+                      {user?.school?.name ? user.school.name : "The Dance School Company"}
                     </h1>
                     <p className="text-xs text-gray-600 -mt-1">
                       Exam Management

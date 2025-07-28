@@ -12,7 +12,7 @@ import type { Timetable, Student, Venue } from "@shared/schema";
 
 export default function Dashboard() {
   const { toast } = useToast();
-  const { isAuthenticated, isLoading, hasSchool } = useAuth();
+  const { user, isAuthenticated, isLoading, hasSchool } = useAuth();
 
   const { data: timetables = [], isLoading: timetablesLoading } = useQuery<Timetable[]>({
     queryKey: ["/api/timetables"],
@@ -80,10 +80,13 @@ export default function Dashboard() {
     <div className="container mx-auto px-4 py-8">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="text-dashboard-title">
-          TDSC Exam Management
+          {user?.school?.name ? `${user.school.name} - Dashboard` : "TDSC Exam Management"}
         </h1>
         <p className="text-gray-600">
-          Welcome back! Here's an overview of your dance school's TDSC examination system.
+          {user?.school?.name 
+            ? `Welcome back! Here's an overview of ${user.school.name}'s examination system.`
+            : "Welcome back! Here's an overview of your dance school's TDSC examination system."
+          }
         </p>
       </div>
 
