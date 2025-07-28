@@ -72,10 +72,21 @@ export default function AddSlotModal({
       const res = await apiRequest("POST", `/api/timetables/${timetableId}/slots`, slotData);
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data, variables, context: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId] });
-      onClose();
-      form.reset();
+      
+      const shouldClose = context?.shouldClose !== false;
+      
+      if (shouldClose) {
+        onClose();
+      }
+      
+      // Reset form for next slot
+      form.reset({
+        qualificationId: "",
+        dayNumber: selectedDay,
+      });
+      
       toast({
         title: "Success",
         description: "Exam slot added successfully",
@@ -101,8 +112,27 @@ export default function AddSlotModal({
     },
   });
 
-  const onSubmit = (data: AddSlotForm) => {
-    addSlotMutation.mutate(data);
+  const onSubmit = (data: AddSlotForm, shouldClose: boolean = true) => {
+    addSlotMutation.mutate(data, {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId] });
+        
+        if (shouldClose) {
+          onClose();
+        }
+        
+        // Reset form for next slot
+        form.reset({
+          qualificationId: "",
+          dayNumber: selectedDay,
+        });
+        
+        toast({
+          title: "Success",
+          description: "Exam slot added successfully",
+        });
+      },
+    });
   };
 
 
@@ -115,7 +145,7 @@ export default function AddSlotModal({
         </DialogHeader>
         
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" data-testid="form-add-slot">
+          <div className="space-y-4" data-testid="form-add-slot">
             <FormField
               control={form.control}
               name="qualificationId"
@@ -203,7 +233,7 @@ export default function AddSlotModal({
               </div>
             )}
             
-            <div className="flex justify-end space-x-3 pt-4">
+            <div className="flex justify-between space-x-3 pt-4">
               <Button 
                 type="button" 
                 variant="outline" 
@@ -212,15 +242,27 @@ export default function AddSlotModal({
               >
                 Cancel
               </Button>
-              <Button 
-                type="submit" 
-                disabled={addSlotMutation.isPending}
-                data-testid="button-submit-add-slot"
-              >
-                {addSlotMutation.isPending ? "Adding..." : "Add Slot"}
-              </Button>
+              <div className="flex space-x-2">
+                <Button 
+                  type="button"
+                  variant="outline"
+                  onClick={() => onSubmit(form.getValues(), false)}
+                  disabled={addSlotMutation.isPending || !form.formState.isValid}
+                  data-testid="button-save-add-another"
+                >
+                  {addSlotMutation.isPending ? "Saving..." : "Save & Add Another"}
+                </Button>
+                <Button 
+                  type="button"
+                  onClick={() => onSubmit(form.getValues(), true)}
+                  disabled={addSlotMutation.isPending || !form.formState.isValid}
+                  data-testid="button-save-close"
+                >
+                  {addSlotMutation.isPending ? "Saving..." : "Save & Close"}
+                </Button>
+              </div>
             </div>
-          </form>
+          </div>
         </Form>
       </DialogContent>
     </Dialog>
