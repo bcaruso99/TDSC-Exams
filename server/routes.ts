@@ -189,7 +189,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const school = await storage.getSchoolByOwnerId(userId);
       if (!school) return res.status(404).json({ message: "School not found" });
       
-      const studentData = insertStudentSchema.parse({ ...req.body, schoolId: school.id });
+      // Handle empty date strings
+      const processedBody = { ...req.body };
+      if (processedBody.dateOfBirth === '') {
+        processedBody.dateOfBirth = null;
+      }
+      
+      const studentData = insertStudentSchema.parse({
+        ...processedBody,
+        schoolId: school.id,
+      });
       const student = await storage.createStudent(studentData);
       res.json(student);
     } catch (error) {

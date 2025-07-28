@@ -72,18 +72,8 @@ export default function Students() {
       const res = await apiRequest("POST", "/api/students", data);
       return res.json();
     },
-    onSuccess: (data, variables, context: any) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/students"] });
-      
-      const shouldClose = context?.shouldClose !== false;
-      
-      if (shouldClose) {
-        setIsCreateDialogOpen(false);
-      }
-      
-      // Reset form for next student
-      form.reset();
-      
       toast({
         title: "Success",
         description: "Student created successfully",
@@ -217,7 +207,13 @@ export default function Students() {
         }
         
         // Reset form for next student
-        form.reset();
+        form.reset({
+          firstName: "",
+          lastName: "",
+          email: "",
+          phone: "",
+          dateOfBirth: "",
+        });
         
         toast({
           title: "Success",
