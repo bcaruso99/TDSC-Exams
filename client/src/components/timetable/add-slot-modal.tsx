@@ -1,4 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,8 @@ import { z } from "zod";
 import { isUnauthorizedError } from "@/lib/authUtils";
 
 const addSlotSchema = z.object({
-  qualificationId: z.string().min(1, "Qualification is required"),
+  genre: z.string().min(1, "Genre is required"),
+  level: z.string().min(1, "Level is required"),
   dayNumber: z.coerce.number().int().min(1, "Day number is required"),
 });
 
@@ -39,32 +41,80 @@ export default function AddSlotModal({
   numberOfDays = 1
 }: AddSlotModalProps) {
   const { toast } = useToast();
+  const [availableGenres, setAvailableGenres] = useState<string[]>([]);
+  const [availableLevels, setAvailableLevels] = useState<string[]>([]);
+  const [selectedQualification, setSelectedQualification] = useState<any>(null);
 
   const form = useForm<AddSlotForm>({
     resolver: zodResolver(addSlotSchema),
     defaultValues: {
-      qualificationId: "",
+      genre: "",
+      level: "",
       dayNumber: selectedDay,
     },
   });
 
+  // Get unique genres and levels from qualifications
+  useEffect(() => {
+    const genres = [...new Set(qualifications.map(q => q.genre))].sort();
+    setAvailableGenres(genres);
+  }, [qualifications]);
+
+  // Update available levels when genre changes
+  const selectedGenre = form.watch("genre");
+  const selectedLevel = form.watch("level");
+
+  useEffect(() => {
+    if (selectedGenre) {
+      const levelsForGenre = qualifications
+        .filter(q => q.genre === selectedGenre)
+        .map(q => q.level);
+      const uniqueLevels = [...new Set(levelsForGenre)].sort();
+      setAvailableLevels(uniqueLevels);
+      
+      // Reset level if current selection is not available for this genre
+      if (selectedLevel && !uniqueLevels.includes(selectedLevel)) {
+        form.setValue("level", "");
+        setSelectedQualification(null);
+      }
+    } else {
+      setAvailableLevels([]);
+      form.setValue("level", "");
+      setSelectedQualification(null);
+    }
+  }, [selectedGenre, form, qualifications, selectedLevel]);
+
+  // Find the qualification when both genre and level are selected
+  useEffect(() => {
+    if (selectedGenre && selectedLevel) {
+      const qualification = qualifications.find(q => 
+        q.genre === selectedGenre && q.level === selectedLevel
+      );
+      setSelectedQualification(qualification);
+    } else {
+      setSelectedQualification(null);
+    }
+  }, [selectedGenre, selectedLevel, qualifications]);
+
   const addSlotMutation = useMutation({
     mutationFn: async (data: AddSlotForm) => {
       // Find the selected qualification to get its properties
-      const selectedQualification = qualifications.find(q => q.id === data.qualificationId);
-      if (!selectedQualification) {
-        throw new Error("Qualification not found");
+      const qualification = qualifications.find(q => 
+        q.genre === data.genre && q.level === data.level
+      );
+      if (!qualification) {
+        throw new Error("Qualification not found for selected genre and level");
       }
 
       // Create slot data with qualification-derived values
       const slotData = {
         type: "exam" as const,
-        qualificationId: data.qualificationId,
+        qualificationId: qualification.id,
         dayNumber: data.dayNumber,
         startTime: "09:00", // Will be auto-calculated by backend
-        duration: selectedQualification.baseDuration || 15, // Start with base duration
-        baseDuration: selectedQualification.baseDuration || 15,
-        maxStudents: selectedQualification.maxStudents || 4,
+        duration: qualification.baseDuration || 15, // Start with base duration
+        baseDuration: qualification.baseDuration || 15,
+        maxStudents: qualification.maxStudents || 4,
         sortOrder: nextSortOrder,
         timetableId,
       };
@@ -108,9 +158,11 @@ export default function AddSlotModal({
           } else {
             // Reset form for next slot but keep modal open
             form.reset({
-              qualificationId: "",
+              genre: "",
+              level: "",
               dayNumber: selectedDay,
             });
+            setSelectedQualification(null);
           }
         },
       });
@@ -130,26 +182,26 @@ export default function AddSlotModal({
           <div className="space-y-4" data-testid="form-add-slot">
             <FormField
               control={form.control}
-              name="qualificationId"
+              name="genre"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Qualification</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormLabel>Genre</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
-                      <SelectTrigger data-testid="select-slot-qualification">
-                        <SelectValue placeholder="Select a qualification" />
+                      <SelectTrigger data-testid="select-slot-genre">
+                        <SelectValue placeholder="Select a dance genre" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {qualifications.length > 0 ? (
-                        qualifications.map((qual) => (
-                          <SelectItem key={qual.id} value={qual.id} data-testid={`option-qualification-${qual.id}`}>
-                            {qual.level} - {qual.genre}
+                      {availableGenres.length > 0 ? (
+                        availableGenres.map((genre) => (
+                          <SelectItem key={genre} value={genre} data-testid={`option-genre-${genre.toLowerCase()}`}>
+                            {genre}
                           </SelectItem>
                         ))
                       ) : (
-                        <SelectItem value="no-qualifications" disabled>
-                          No qualifications available
+                        <SelectItem value="no-genres" disabled>
+                          No genres available
                         </SelectItem>
                       )}
                     </SelectContent>
@@ -158,6 +210,52 @@ export default function AddSlotModal({
                 </FormItem>
               )}
             />
+
+            <FormField
+              control={form.control}
+              name="level"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Level</FormLabel>
+                  <Select 
+                    onValueChange={field.onChange} 
+                    value={field.value}
+                    disabled={!selectedGenre}
+                  >
+                    <FormControl>
+                      <SelectTrigger data-testid="select-slot-level">
+                        <SelectValue placeholder={selectedGenre ? "Select a level" : "Select genre first"} />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {availableLevels.length > 0 ? (
+                        availableLevels.map((level) => (
+                          <SelectItem key={level} value={level} data-testid={`option-level-${level.toLowerCase()}`}>
+                            {level}
+                          </SelectItem>
+                        ))
+                      ) : (
+                        <SelectItem value="no-levels" disabled>
+                          {selectedGenre ? "No levels available for this genre" : "Select a genre first"}
+                        </SelectItem>
+                      )}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {selectedQualification && (
+              <div className="p-3 bg-gray-50 rounded-lg text-sm">
+                <div className="font-medium text-gray-900 mb-1">Qualification Details:</div>
+                <div className="text-gray-600">
+                  <div>Duration: {selectedQualification.baseDuration} minutes per student</div>
+                  <div>Max Students: {selectedQualification.maxStudents}</div>
+                  <div>Exam Fee: £{(selectedQualification.examFee / 100).toFixed(2)} per student</div>
+                </div>
+              </div>
+            )}
 
             <FormField
               control={form.control}
@@ -183,37 +281,7 @@ export default function AddSlotModal({
                 </FormItem>
               )}
             />
-            
-            {/* Show qualification details when selected */}
-            {form.watch("qualificationId") && (
-              <div className="bg-gray-50 rounded-lg p-4 space-y-2">
-                <h4 className="font-medium text-gray-900">Exam Slot Details</h4>
-                {(() => {
-                  const selectedQualification = qualifications.find(q => q.id === form.watch("qualificationId"));
-                  if (!selectedQualification) return null;
-                  
-                  return (
-                    <div className="grid grid-cols-2 gap-4 text-sm text-gray-600">
-                      <div>
-                        <span className="font-medium">Duration per student:</span> {selectedQualification.baseDuration} minutes
-                      </div>
-                      <div>
-                        <span className="font-medium">Max students:</span> {selectedQualification.maxStudents}
-                      </div>
-                      <div className="col-span-2">
-                        <span className="font-medium">Exam fee:</span> {new Intl.NumberFormat("en-GB", {
-                          style: "currency",
-                          currency: "GBP",
-                        }).format((selectedQualification.examFee || 0) / 100)} per student
-                      </div>
-                    </div>
-                  );
-                })()}
-                <p className="text-xs text-gray-500 mt-2">
-                  Start time will be automatically calculated based on the timetable sequence.
-                </p>
-              </div>
-            )}
+
             
             <div className="flex justify-between space-x-3 pt-4">
               <Button 
