@@ -39,13 +39,11 @@ export default function Navigation() {
             <div className="flex-shrink-0">
               <Link href="/">
                 <div className="flex items-center space-x-3" data-testid="link-logo">
-                  <div className="h-8 w-8 bg-primary-600 rounded-md flex items-center justify-center p-1">
-                    <img 
-                      src="https://static.wixstatic.com/media/5c0b29_a2d2fe99a13a40aea845bd88cdbd9599~mv2.png/v1/fill/w_32,h_32,al_c,lg_1,q_85,enc_avif,quality_auto/MediumSquareLogo.png"
-                      alt="The Dance School Company Logo"
-                      className="h-full w-full object-contain"
-                    />
-                  </div>
+                  <img 
+                    src="https://static.wixstatic.com/media/5c0b29_63f09144a3a24b0ba55f478679a203a8~mv2.png/v1/fill/w_32,h_32,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/Logo%20(1).png"
+                    alt="The Dance School Company Logo"
+                    className="h-8 w-8 object-contain"
+                  />
                   <div>
                     <h1 className="text-lg font-bold text-primary-700">
                       The Dance School Company
