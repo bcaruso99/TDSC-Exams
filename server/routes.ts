@@ -373,6 +373,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get student details with exam history
+  app.get('/api/students/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const studentId = req.params.id;
+      const student = await storage.getStudentWithExamHistory(studentId, userId);
+      
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+      
+      res.json(student);
+    } catch (error) {
+      console.error("Error fetching student details:", error);
+      res.status(500).json({ message: "Failed to fetch student details" });
+    }
+  });
+
   // Student qualification routes
   app.post('/api/students/:id/qualifications', isAuthenticated, async (req: any, res) => {
     try {

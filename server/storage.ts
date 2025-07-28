@@ -1161,6 +1161,89 @@ export class DatabaseStorage implements IStorage {
 
     return result;
   }
+
+  async getStudentWithExamHistory(studentId: string, userId: string): Promise<any> {
+    // First verify the user has access to this student
+    const user = await this.getUser(userId);
+    let school;
+    
+    if (user?.role === "system_admin") {
+      // System admin can view any student
+      school = null;
+    } else {
+      school = await this.getSchoolByOwnerId(userId);
+      if (!school) return null;
+    }
+
+    // Get student with school info
+    const [student] = await db
+      .select({
+        id: students.id,
+        studentId: students.studentId,
+        firstName: students.firstName,
+        lastName: students.lastName,
+        dateOfBirth: students.dateOfBirth,
+        email: students.email,
+        phone: students.phone,
+        isActive: students.isActive,
+        school: {
+          name: schools.name,
+        },
+      })
+      .from(students)
+      .leftJoin(schools, eq(students.schoolId, schools.id))
+      .where(
+        and(
+          eq(students.id, studentId),
+          // If not system admin, restrict to their school
+          school ? eq(students.schoolId, school.id) : sql`true`
+        )
+      );
+
+    if (!student) return null;
+
+    // Get student qualifications
+    const qualifications = await db
+      .select({
+        level: studentQualifications.level,
+        genre: studentQualifications.genre,
+      })
+      .from(studentQualifications)
+      .where(eq(studentQualifications.studentId, studentId));
+
+    // Get exam history from slot assignments
+    const examHistory = await db
+      .select({
+        id: slotAssignments.id,
+        qualificationLevel: qualifications.level,
+        qualificationGenre: qualifications.genre,
+        examDate: timetables.startDate,
+        dayNumber: timeSlots.dayNumber,
+        examinerName: sql<string>`CONCAT(${examiners.firstName}, ' ', ${examiners.lastName})`,
+        schoolName: schools.name,
+        status: sql<string>`
+          CASE 
+            WHEN ${timetables.status} = 'completed' THEN 'completed'
+            WHEN ${timetables.status} IN ('approved', 'examiner_assigned', 'assessed') THEN 'scheduled'
+            ELSE 'cancelled'
+          END
+        `,
+      })
+      .from(slotAssignments)
+      .innerJoin(timeSlots, eq(slotAssignments.slotId, timeSlots.id))
+      .innerJoin(timetables, eq(timeSlots.timetableId, timetables.id))
+      .innerJoin(qualifications, eq(slotAssignments.qualificationId, qualifications.id))
+      .innerJoin(schools, eq(timetables.schoolId, schools.id))
+      .leftJoin(examiners, eq(timetables.examinerId, examiners.id))
+      .where(eq(slotAssignments.studentId, studentId))
+      .orderBy(desc(timetables.startDate));
+
+    return {
+      ...student,
+      qualifications,
+      examHistory,
+    };
+  }
 }
 
 export const storage = new DatabaseStorage();

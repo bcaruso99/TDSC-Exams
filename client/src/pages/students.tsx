@@ -9,6 +9,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -545,7 +546,11 @@ export default function Students() {
                     </TableCell>
                     <TableCell>
                       <div className="font-medium">
-                        {student.firstName} {student.lastName}
+                        <Link href={`/students/${student.id}`}>
+                          <button className="text-left hover:text-blue-600 hover:underline transition-colors" data-testid={`link-student-${student.id}`}>
+                            {student.firstName} {student.lastName}
+                          </button>
+                        </Link>
                       </div>
                     </TableCell>
                     <TableCell>
