@@ -235,6 +235,7 @@ export class DatabaseStorage implements IStorage {
             slotId: slotAssignments.slotId,
             studentId: slotAssignments.studentId,
             qualificationId: slotAssignments.qualificationId,
+            sequenceOrder: slotAssignments.sequenceOrder,
             assignedAt: slotAssignments.assignedAt,
             student: students,
             qualification: qualifications,
@@ -242,7 +243,8 @@ export class DatabaseStorage implements IStorage {
           .from(slotAssignments)
           .innerJoin(students, eq(slotAssignments.studentId, students.id))
           .innerJoin(qualifications, eq(slotAssignments.qualificationId, qualifications.id))
-          .where(eq(slotAssignments.slotId, slot.id));
+          .where(eq(slotAssignments.slotId, slot.id))
+          .orderBy(asc(slotAssignments.sequenceOrder));
         
         return {
           ...slot,
@@ -271,7 +273,29 @@ export class DatabaseStorage implements IStorage {
 
   // Slot assignment operations
   async createSlotAssignment(assignment: InsertSlotAssignment): Promise<SlotAssignment> {
-    const [newAssignment] = await db.insert(slotAssignments).values(assignment).returning();
+    // Check if student is already assigned to this slot
+    const existingAssignment = await db
+      .select()
+      .from(slotAssignments)
+      .where(and(eq(slotAssignments.slotId, assignment.slotId), eq(slotAssignments.studentId, assignment.studentId)))
+      .limit(1);
+    
+    if (existingAssignment.length > 0) {
+      throw new Error("Student is already assigned to this slot");
+    }
+    
+    // Get the next sequence order for this slot
+    const maxSequence = await db
+      .select({ maxOrder: sql<number>`COALESCE(MAX(sequence_order), -1)` })
+      .from(slotAssignments)
+      .where(eq(slotAssignments.slotId, assignment.slotId));
+    
+    const nextSequenceOrder = (maxSequence[0]?.maxOrder ?? -1) + 1;
+    
+    const [newAssignment] = await db.insert(slotAssignments).values({
+      ...assignment,
+      sequenceOrder: nextSequenceOrder,
+    }).returning();
     
     // Recalculate timetable durations and start times after assignment
     await this.recalculateTimetableTimings(assignment.slotId);
@@ -289,6 +313,16 @@ export class DatabaseStorage implements IStorage {
     
     // Recalculate timetable durations and start times after removal
     await this.recalculateTimetableTimings(slotId);
+  }
+
+  async reorderStudentsInSlot(slotId: string, studentSequences: { studentId: string; sequenceOrder: number }[]): Promise<void> {
+    // Update sequence orders for all students in the slot
+    for (const { studentId, sequenceOrder } of studentSequences) {
+      await db
+        .update(slotAssignments)
+        .set({ sequenceOrder })
+        .where(and(eq(slotAssignments.slotId, slotId), eq(slotAssignments.studentId, studentId)));
+    }
   }
 
   async getUnassignedStudentsByTimetable(schoolId: string, timetableId: string): Promise<(Student & { qualifications: StudentQualification[] })[]> {

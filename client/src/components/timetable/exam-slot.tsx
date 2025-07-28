@@ -48,6 +48,40 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
     },
   });
 
+  const reorderMutation = useMutation({
+    mutationFn: async (studentSequences: { studentId: string; sequenceOrder: number }[]) => {
+      const res = await apiRequest("PATCH", `/api/slots/${slot.id}/reorder`, {
+        studentSequences,
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId] });
+      toast({
+        title: "Success",
+        description: "Students reordered successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to reorder students",
+        variant: "destructive",
+      });
+    },
+  });
+
   const addAssignmentMutation = useMutation({
     mutationFn: async ({ studentId, qualificationId }: { studentId: string; qualificationId: string }) => {
       const res = await apiRequest("POST", `/api/slots/${slot.id}/assignments`, {
@@ -76,11 +110,21 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
         }, 500);
         return;
       }
-      toast({
-        title: "Error",
-        description: "Failed to assign student",
-        variant: "destructive",
-      });
+      
+      const errorMessage = error.message || "Failed to assign student";
+      if (errorMessage.includes("already assigned")) {
+        toast({
+          title: "Error",
+          description: "Student is already assigned to this slot",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Error",
+          description: errorMessage,
+          variant: "destructive",
+        });
+      }
     },
   });
 
@@ -115,6 +159,17 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
   const qualification = qualifications.find(q => q.id === slot.qualificationId);
 
   const handleStudentDrop = (studentData: any) => {
+    // Check if student is already assigned to this slot
+    const isAlreadyAssigned = assignments.some(assignment => assignment.studentId === studentData.id);
+    if (isAlreadyAssigned) {
+      toast({
+        title: "Error",
+        description: "Student is already assigned to this slot",
+        variant: "destructive",
+      });
+      return;
+    }
+
     // Find a matching qualification for the student
     const matchingQual = studentData.qualifications.find((qual: any) => 
       qual.qualificationId === slot.qualificationId
@@ -165,13 +220,49 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
         </div>
 
         <div className="space-y-2">
-          {assignments.map((assignment: any) => (
+          {assignments
+            .sort((a: any, b: any) => (a.sequenceOrder || 0) - (b.sequenceOrder || 0))
+            .map((assignment: any, index: number) => (
             <div 
               key={assignment.id} 
-              className="bg-white border border-gray-200 rounded p-2 flex items-center justify-between"
+              className="bg-white border border-gray-200 rounded p-2 flex items-center justify-between cursor-move hover:shadow-md transition-shadow"
               data-testid={`assignment-${assignment.id}`}
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData('text/plain', JSON.stringify({
+                  type: 'reorder',
+                  slotId: slot.id,
+                  studentId: assignment.studentId,
+                  currentIndex: index
+                }));
+              }}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+                if (data.type === 'reorder' && data.slotId === slot.id) {
+                  const fromIndex = data.currentIndex;
+                  const toIndex = index;
+                  
+                  if (fromIndex !== toIndex) {
+                    const reorderedAssignments = [...assignments.sort((a: any, b: any) => (a.sequenceOrder || 0) - (b.sequenceOrder || 0))];
+                    const [moved] = reorderedAssignments.splice(fromIndex, 1);
+                    reorderedAssignments.splice(toIndex, 0, moved);
+                    
+                    const studentSequences = reorderedAssignments.map((a: any, idx: number) => ({
+                      studentId: a.studentId,
+                      sequenceOrder: idx
+                    }));
+                    
+                    reorderMutation.mutate(studentSequences);
+                  }
+                }
+              }}
             >
               <div className="flex items-center space-x-2">
+                <div className="text-xs text-gray-400 font-mono w-6">
+                  {(assignment.sequenceOrder || 0) + 1}
+                </div>
                 <div className="font-medium text-sm">
                   {assignment.student.firstName} {assignment.student.lastName}
                 </div>

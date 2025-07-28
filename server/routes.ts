@@ -366,7 +366,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(assignment);
     } catch (error) {
       console.error("Error creating slot assignment:", error);
-      res.status(400).json({ message: "Failed to create slot assignment" });
+      if (error instanceof Error && error.message === "Student is already assigned to this slot") {
+        res.status(409).json({ message: "Student is already assigned to this slot" });
+      } else {
+        res.status(400).json({ message: "Failed to create slot assignment" });
+      }
     }
   });
 
@@ -377,6 +381,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error removing slot assignment:", error);
       res.status(500).json({ message: "Failed to remove slot assignment" });
+    }
+  });
+
+  // Reorder students within a slot  
+  app.patch('/api/slots/:slotId/reorder', isAuthenticated, async (req: any, res) => {
+    try {
+      const { slotId } = req.params;
+      const { studentSequences } = req.body;
+      
+      if (!Array.isArray(studentSequences)) {
+        return res.status(400).json({ message: "studentSequences must be an array" });
+      }
+      
+      await storage.reorderStudentsInSlot(slotId, studentSequences);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error reordering students in slot:", error);
+      res.status(500).json({ message: "Failed to reorder students" });
     }
   });
 

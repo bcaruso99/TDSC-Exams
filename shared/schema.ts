@@ -11,6 +11,7 @@ import {
   time,
   date,
   pgEnum,
+  unique,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -136,8 +137,12 @@ export const slotAssignments = pgTable("slot_assignments", {
   slotId: varchar("slot_id").references(() => timeSlots.id).notNull(),
   studentId: varchar("student_id").references(() => students.id).notNull(),
   qualificationId: varchar("qualification_id").references(() => qualifications.id).notNull(),
+  sequenceOrder: integer("sequence_order").notNull().default(0), // order within the slot
   assignedAt: timestamp("assigned_at").defaultNow(),
-});
+}, (table) => ({
+  // Unique constraint to prevent duplicate student assignments in same slot
+  uniqueSlotStudent: unique().on(table.slotId, table.studentId),
+}));
 
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
