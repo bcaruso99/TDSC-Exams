@@ -154,6 +154,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Timetable preview and PDF routes
+  app.get('/api/timetables/:id/preview', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      const timetable = await storage.getTimetableWithDetails(req.params.id);
+      if (!timetable) {
+        return res.status(404).json({ message: "Timetable not found" });
+      }
+
+      // Check authorization
+      if (user?.role !== "system_admin" && timetable.school.ownerId !== userId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      res.json(timetable);
+    } catch (error) {
+      console.error("Error fetching timetable preview:", error);
+      res.status(500).json({ message: "Failed to fetch timetable preview" });
+    }
+  });
+
+  app.get('/api/timetables/:id/pdf', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      const timetable = await storage.getTimetableWithDetails(req.params.id);
+      if (!timetable) {
+        return res.status(404).json({ message: "Timetable not found" });
+      }
+
+      // Check authorization
+      if (user?.role !== "system_admin" && timetable.school.ownerId !== userId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const pdfBuffer = await storage.generateTimetablePDF(timetable);
+      
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${timetable.name.replace(/\s+/g, '_')}_Timetable.pdf"`);
+      res.send(pdfBuffer);
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      res.status(500).json({ message: "Failed to generate PDF" });
+    }
+  });
+
   // Venue routes
   app.get('/api/venues', isAuthenticated, async (req: any, res) => {
     try {

@@ -12,7 +12,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertTimetableSchema, type Timetable, type Venue, type School } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Calendar, Plus, Edit, Trash2, Clock, CheckCircle, XCircle, Filter, Building2 } from "lucide-react";
+import { Calendar, Plus, Edit, Trash2, Clock, CheckCircle, XCircle, Filter, Building2, Eye } from "lucide-react";
 import { Link } from "wouter";
 import { z } from "zod";
 import { isUnauthorizedError } from "@/lib/authUtils";
@@ -510,6 +510,11 @@ export default function Timetables() {
                     <Button variant="outline" size="sm" className="w-full" data-testid={`button-edit-${timetable.id}`}>
                       <Edit className="h-4 w-4 mr-2" />
                       Edit
+                    </Button>
+                  </Link>
+                  <Link href={`/timetables/${timetable.id}/preview`}>
+                    <Button variant="outline" size="sm" data-testid={`button-preview-${timetable.id}`}>
+                      <Eye className="h-4 w-4" />
                     </Button>
                   </Link>
                   {!isSystemAdmin && (

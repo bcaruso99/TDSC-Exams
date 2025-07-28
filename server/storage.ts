@@ -116,7 +116,7 @@ export class DatabaseStorage implements IStorage {
     return newSchool;
   }
 
-  async updateSchool(id: string, updates: Partial<InsertSchool>): Promise<School> {
+  async updateSchool(id: string, updates: any): Promise<School> {
     const [updatedSchool] = await db.update(schools).set(updates).where(eq(schools.id, id)).returning();
     return updatedSchool;
   }
@@ -175,6 +175,195 @@ export class DatabaseStorage implements IStorage {
     
     // Note: Actual password hashing and storage would be implemented here
     // This is a placeholder for the password change functionality
+  }
+
+  // Timetable preview and PDF operations
+  async getTimetableWithDetails(id: string): Promise<any> {
+    const timetableResult = await db
+      .select({
+        id: timetables.id,
+        name: timetables.name,
+        examDate: timetables.startDate,
+        days: timetables.numberOfDays,
+        status: timetables.status,
+        totalFee: timetables.totalFees,
+        venue: {
+          id: venues.id,
+          name: venues.name,
+          address: venues.address,
+        },
+        school: {
+          id: schools.id,
+          name: schools.name,
+          address: schools.address,
+          phone: schools.phone,
+          email: schools.email,
+          ownerId: schools.ownerId,
+        }
+      })
+      .from(timetables)
+      .leftJoin(venues, eq(timetables.venueId, venues.id))
+      .leftJoin(schools, eq(timetables.schoolId, schools.id))
+      .where(eq(timetables.id, id));
+
+    if (timetableResult.length === 0) {
+      return null;
+    }
+
+    const timetable = timetableResult[0];
+
+    // Get slots with students
+    const slotsResult = await db
+      .select({
+        id: timeSlots.id,
+        day: timeSlots.dayNumber,
+        startTime: timeSlots.startTime,
+        duration: timeSlots.duration,
+        qualification: {
+          level: qualifications.level,
+          genre: qualifications.genre,
+        }
+      })
+      .from(timeSlots)
+      .leftJoin(qualifications, eq(timeSlots.qualificationId, qualifications.id))
+      .where(eq(timeSlots.timetableId, id))
+      .orderBy(timeSlots.dayNumber, timeSlots.startTime);
+
+    // Get students for each slot
+    const slots = await Promise.all(
+      slotsResult.map(async (slot) => {
+        const studentsResult = await db
+          .select({
+            id: students.id,
+            firstName: students.firstName,
+            lastName: students.lastName,
+          })
+          .from(slotAssignments)
+          .leftJoin(students, eq(slotAssignments.studentId, students.id))
+          .where(eq(slotAssignments.slotId, slot.id));
+
+        return {
+          ...slot,
+          students: studentsResult,
+        };
+      })
+    );
+
+    return {
+      ...timetable,
+      slots,
+    };
+  }
+
+  async generateTimetablePDF(timetable: any): Promise<Buffer> {
+    // In a real implementation, you would use a PDF generation library like puppeteer or pdfkit
+    // For now, we'll return a simple text-based PDF placeholder
+    const pdfContent = this.generatePDFContent(timetable);
+    
+    // This is a placeholder - in production you'd use a proper PDF library
+    // For now, return the content as a Buffer (this won't be a valid PDF)
+    return Buffer.from(pdfContent, 'utf-8');
+  }
+
+  private generatePDFContent(timetable: any): string {
+    const formatDate = (dateString: string) => {
+      return new Date(dateString).toLocaleDateString('en-GB', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+    };
+
+    const formatCurrency = (cents: number) => {
+      return new Intl.NumberFormat("en-GB", {
+        style: "currency",
+        currency: "GBP",
+      }).format(cents / 100);
+    };
+
+    const formatTime = (timeString: string) => {
+      const [hours, minutes] = timeString.split(':');
+      const date = new Date();
+      date.setHours(parseInt(hours), parseInt(minutes));
+      return date.toLocaleTimeString('en-GB', { 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: false 
+      });
+    };
+
+    const formatDuration = (minutes: number) => {
+      const hours = Math.floor(minutes / 60);
+      const mins = minutes % 60;
+      if (hours > 0) {
+        return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+      }
+      return `${mins}m`;
+    };
+
+    let content = `
+THE DANCE SCHOOL COMPANY - EXAMINATION TIMETABLE
+
+${timetable.name}
+${formatDate(timetable.examDate)}
+
+VENUE DETAILS:
+${timetable.venue.name}
+${timetable.venue.address}
+
+SCHOOL DETAILS:
+${timetable.school.name}
+${timetable.school.address}
+Phone: ${timetable.school.phone}
+Email: ${timetable.school.email}
+
+EXAMINATION DETAILS:
+Duration: ${timetable.days} day${timetable.days !== 1 ? 's' : ''}
+Status: ${timetable.status.toUpperCase()}
+Total Fee: ${formatCurrency(timetable.totalFee)}
+
+SCHEDULE:
+`;
+
+    // Group slots by day
+    const slotsByDay: { [key: number]: any[] } = {};
+    timetable.slots.forEach((slot: any) => {
+      if (!slotsByDay[slot.day]) {
+        slotsByDay[slot.day] = [];
+      }
+      slotsByDay[slot.day].push(slot);
+    });
+
+    // Sort days and add to content
+    Object.entries(slotsByDay)
+      .sort(([a], [b]) => parseInt(a) - parseInt(b))
+      .forEach(([day, slots]) => {
+        content += `\nDAY ${day}:\n`;
+        content += '='.repeat(50) + '\n';
+        
+        slots
+          .sort((a, b) => a.startTime.localeCompare(b.startTime))
+          .forEach((slot) => {
+            content += `\n${formatTime(slot.startTime)} - ${slot.qualification.level} ${slot.qualification.genre}\n`;
+            content += `Duration: ${formatDuration(slot.duration)}\n`;
+            content += `Students (${slot.students.length}):\n`;
+            
+            if (slot.students.length > 0) {
+              slot.students.forEach((student: any, index: number) => {
+                content += `  ${index + 1}. ${student.firstName} ${student.lastName}\n`;
+              });
+            } else {
+              content += '  No students assigned\n';
+            }
+            content += '-'.repeat(30) + '\n';
+          });
+      });
+
+    content += `\nGenerated on: ${new Date().toLocaleString('en-GB')}\n`;
+    content += 'The Dance School Company - Exam Management System\n';
+
+    return content;
   }
 
   // Venue operations
