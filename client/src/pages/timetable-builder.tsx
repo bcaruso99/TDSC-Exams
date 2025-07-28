@@ -442,6 +442,33 @@ export default function TimetableBuilder() {
             const dayDate = new Date(timetableData?.startDate || '');
             dayDate.setDate(dayDate.getDate() + (dayNumber - 1));
             
+            // Calculate day's time range
+            const daySlots = timetableData?.timeSlots?.filter(slot => slot.dayNumber === dayNumber) || [];
+            const sortedDaySlots = daySlots.sort((a, b) => a.sortOrder - b.sortOrder);
+            
+            let dayTimeRange = "";
+            if (sortedDaySlots.length > 0) {
+              const firstSlot = sortedDaySlots[0];
+              const lastSlot = sortedDaySlots[sortedDaySlots.length - 1];
+              
+              // Calculate end time for last slot
+              const [lastHours, lastMinutes] = lastSlot.startTime.split(':').map(Number);
+              const lastEndMinutes = lastHours * 60 + lastMinutes + lastSlot.duration;
+              const lastEndHours = Math.floor(lastEndMinutes / 60);
+              const lastEndMins = lastEndMinutes % 60;
+              const lastEndTime = `${lastEndHours.toString().padStart(2, '0')}:${lastEndMins.toString().padStart(2, '0')}`;
+              
+              // Format times
+              const formatTime = (timeString: string) => {
+                const [hours, minutes] = timeString.split(':').map(Number);
+                const ampm = hours >= 12 ? 'PM' : 'AM';
+                const displayHour = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
+                return `${displayHour}:${minutes.toString().padStart(2, '0')} ${ampm}`;
+              };
+              
+              dayTimeRange = `${formatTime(firstSlot.startTime)} - ${formatTime(lastEndTime)}`;
+            }
+            
             return (
               <Card key={dayNumber} className="overflow-hidden">
                 <CardHeader 
@@ -459,14 +486,21 @@ export default function TimetableBuilder() {
                       <CardTitle className="text-lg">
                         Day {dayNumber}
                       </CardTitle>
-                      <span className="text-sm text-gray-600">
-                        {dayDate.toLocaleDateString('en-GB', { 
-                          weekday: 'long', 
-                          year: 'numeric', 
-                          month: 'long', 
-                          day: 'numeric' 
-                        })}
-                      </span>
+                      <div className="flex flex-col">
+                        <span className="text-sm text-gray-600">
+                          {dayDate.toLocaleDateString('en-GB', { 
+                            weekday: 'long', 
+                            year: 'numeric', 
+                            month: 'long', 
+                            day: 'numeric' 
+                          })}
+                        </span>
+                        {dayTimeRange && (
+                          <span className="text-xs text-gray-500 font-medium">
+                            {dayTimeRange}
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <div className="text-sm text-gray-500">
                       {isExpanded ? 'Click to collapse' : 'Click to expand'}
