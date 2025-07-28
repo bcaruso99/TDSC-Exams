@@ -98,8 +98,9 @@ export const studentQualifications = pgTable("student_qualifications", {
 // Timetable status enum
 export const timetableStatusEnum = pgEnum("timetable_status", [
   "draft",
-  "submitted", 
+  "pending_approval", 
   "approved",
+  "rejected",
   "examiner_assigned",
   "assessed",
   "completed"

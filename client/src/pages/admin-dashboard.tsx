@@ -54,6 +54,7 @@ export default function AdminDashboard() {
   const [schoolFilter, setSchoolFilter] = useState<string>("");
   const [selectedTimetable, setSelectedTimetable] = useState<TimetableWithDetails | null>(null);
   const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
+  const [selectedExaminerId, setSelectedExaminerId] = useState<string>("");
 
   // Redirect if not system admin
   useEffect(() => {
@@ -78,7 +79,7 @@ export default function AdminDashboard() {
 
   const assignExaminerMutation = useMutation({
     mutationFn: async ({ timetableId, examinerId }: { timetableId: string; examinerId: string }) => {
-      return apiRequest(`/api/timetables/${timetableId}/assign-examiner`, "POST", { examinerId });
+      return apiRequest("POST", `/api/timetables/${timetableId}/assign-examiner`, { examinerId });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/timetables"] });
@@ -247,8 +248,9 @@ export default function AdminDashboard() {
           <SelectContent>
             <SelectItem value="all">All Statuses</SelectItem>
             <SelectItem value="draft">Draft</SelectItem>
-            <SelectItem value="submitted">Submitted</SelectItem>
+            <SelectItem value="pending_approval">Pending Approval</SelectItem>
             <SelectItem value="approved">Approved</SelectItem>
+            <SelectItem value="rejected">Rejected</SelectItem>
             <SelectItem value="examiner_assigned">Examiner Assigned</SelectItem>
             <SelectItem value="assessed">Assessed</SelectItem>
             <SelectItem value="completed">Completed</SelectItem>
