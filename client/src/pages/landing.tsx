@@ -9,7 +9,7 @@ export default function Landing() {
         <div className="text-center mb-16">
           <div className="flex justify-center mb-8">
             <img 
-              src="https://static.wixstatic.com/media/5c0b29_466797e394f94b82a737a908892bd7b2~mv2.png/v1/fill/w_120,h_120,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/black%20white%20simple%20Talk%20Logo%20(7)%20(1)_edi.png"
+              src="https://static.wixstatic.com/media/5c0b29_a2d2fe99a13a40aea845bd88cdbd9599~mv2.png/v1/fill/w_96,h_96,al_c,lg_1,q_85,enc_avif,quality_auto/MediumSquareLogo.png"
               alt="The Dance School Company Logo"
               className="h-24 w-24"
             />
