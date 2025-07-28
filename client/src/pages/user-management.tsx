@@ -129,7 +129,7 @@ export default function UserManagement() {
     resolver: zodResolver(updateUserSchema),
     defaultValues: {
       role: "school_admin",
-      schoolId: "",
+      schoolId: "none",
       isActive: true,
     },
   });
@@ -146,7 +146,7 @@ export default function UserManagement() {
     setEditingUser(user);
     userForm.reset({
       role: user.role as "school_admin" | "dance_board" | "system_admin",
-      schoolId: user.school?.id || "",
+      schoolId: user.school?.id || "none",
       isActive: user.isActive !== false,
     });
     setIsEditDialogOpen(true);
@@ -160,7 +160,11 @@ export default function UserManagement() {
 
   const onSubmitUserUpdate = (data: UpdateUserForm) => {
     if (editingUser) {
-      updateUserMutation.mutate({ id: editingUser.id, data });
+      const submitData = {
+        ...data,
+        schoolId: data.schoolId === "none" ? undefined : data.schoolId,
+      };
+      updateUserMutation.mutate({ id: editingUser.id, data: submitData });
     }
   };
 
@@ -363,7 +367,7 @@ export default function UserManagement() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="">No school assigned</SelectItem>
+                        <SelectItem value="none">No school assigned</SelectItem>
                         {schools.map((school) => (
                           <SelectItem key={school.id} value={school.id}>
                             {school.name}
