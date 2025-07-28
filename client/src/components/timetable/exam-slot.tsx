@@ -263,7 +263,7 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
             >
               <div className="flex items-center space-x-2 flex-1">
                 <div className="text-xs text-gray-400 font-mono w-6">
-                  {assignment.sequenceOrder || 1}
+                  {assignment.sequenceOrder || index + 1}
                 </div>
                 <div className="flex-1">
                   <div className="font-medium text-sm">

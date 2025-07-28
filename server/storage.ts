@@ -805,13 +805,13 @@ export class DatabaseStorage implements IStorage {
       throw new Error("Student is already assigned to this slot");
     }
     
-    // Get the next sequence order for this slot
+    // Get the next sequence order for this slot (starting from 1)
     const maxSequence = await db
-      .select({ maxOrder: sql<number>`COALESCE(MAX(sequence_order), -1)` })
+      .select({ maxOrder: sql<number>`COALESCE(MAX(sequence_order), 0)` })
       .from(slotAssignments)
       .where(eq(slotAssignments.slotId, assignment.slotId));
     
-    const nextSequenceOrder = (maxSequence[0]?.maxOrder ?? -1) + 1;
+    const nextSequenceOrder = (maxSequence[0]?.maxOrder ?? 0) + 1;
     
     const [newAssignment] = await db.insert(slotAssignments).values({
       ...assignment,
