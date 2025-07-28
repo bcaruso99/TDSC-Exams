@@ -105,6 +105,7 @@ export const timetables = pgTable("timetables", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: varchar("name").notNull(),
   startDate: date("start_date").notNull(), // First day of examinations
+  startTime: time("start_time").notNull().default("09:00"), // Daily examination start time
   numberOfDays: integer("number_of_days").notNull().default(1), // How many days the examination spans
   venueId: varchar("venue_id").references(() => venues.id).notNull(),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),

@@ -287,8 +287,96 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createTimeSlot(timeSlot: InsertTimeSlot): Promise<TimeSlot> {
-    const [newSlot] = await db.insert(timeSlots).values(timeSlot).returning();
+    // Get the timetable to check start time
+    const [timetable] = await db.select().from(timetables).where(eq(timetables.id, timeSlot.timetableId));
+    if (!timetable) {
+      throw new Error("Timetable not found");
+    }
+
+    // Calculate the correct start time based on previous slots
+    const calculatedStartTime = await this.calculateSlotStartTime(timeSlot.timetableId, timeSlot.dayNumber || 1, timeSlot.sortOrder, timetable.startTime);
+    
+    const slotWithStartTime = {
+      ...timeSlot,
+      startTime: calculatedStartTime,
+    };
+
+    const [newSlot] = await db.insert(timeSlots).values(slotWithStartTime).returning();
+    
+    // Recalculate start times for all subsequent slots in this day
+    await this.recalculateSlotStartTimes(timeSlot.timetableId, timeSlot.dayNumber || 1);
+    
     return newSlot;
+  }
+
+  private async calculateSlotStartTime(timetableId: string, dayNumber: number, sortOrder: number, timetableStartTime: string): Promise<string> {
+    // Get all slots for this day that come before this sort order
+    const previousSlots = await db
+      .select()
+      .from(timeSlots)
+      .where(and(
+        eq(timeSlots.timetableId, timetableId),
+        eq(timeSlots.dayNumber, dayNumber),
+        sql`${timeSlots.sortOrder} < ${sortOrder}`
+      ))
+      .orderBy(asc(timeSlots.sortOrder));
+
+    if (previousSlots.length === 0) {
+      // This is the first slot of the day, use timetable start time
+      return timetableStartTime;
+    }
+
+    // Calculate start time based on previous slots
+    let currentTime = this.parseTime(timetableStartTime);
+    
+    for (const slot of previousSlots) {
+      currentTime += slot.duration;
+    }
+
+    return this.formatTime(currentTime);
+  }
+
+  private async recalculateSlotStartTimes(timetableId: string, dayNumber: number): Promise<void> {
+    // Get timetable start time
+    const [timetable] = await db.select().from(timetables).where(eq(timetables.id, timetableId));
+    if (!timetable) return;
+
+    // Get all slots for this day ordered by sort order
+    const daySlots = await db
+      .select()
+      .from(timeSlots)
+      .where(and(
+        eq(timeSlots.timetableId, timetableId),
+        eq(timeSlots.dayNumber, dayNumber)
+      ))
+      .orderBy(asc(timeSlots.sortOrder));
+
+    let currentTime = this.parseTime(timetable.startTime);
+
+    // Update start times for all slots
+    for (const slot of daySlots) {
+      const newStartTime = this.formatTime(currentTime);
+      
+      if (slot.startTime !== newStartTime) {
+        await db
+          .update(timeSlots)
+          .set({ startTime: newStartTime })
+          .where(eq(timeSlots.id, slot.id));
+      }
+      
+      currentTime += slot.duration;
+    }
+  }
+
+  private parseTime(timeString: string): number {
+    const [hours, minutes] = timeString.split(':').map(Number);
+    return hours * 60 + minutes;
+  }
+
+  private formatTime(minutes: number): string {
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
   }
 
   async updateTimeSlot(id: string, timeSlot: Partial<InsertTimeSlot>): Promise<TimeSlot> {
