@@ -50,7 +50,7 @@ export default function ExaminerManagement() {
 
   const createMutation = useMutation({
     mutationFn: async (data: InsertExaminer) => {
-      return apiRequest("/api/examiners", "POST", data);
+      return apiRequest("POST", "/api/examiners", data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/examiners"] });
@@ -72,7 +72,7 @@ export default function ExaminerManagement() {
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<InsertExaminer> }) => {
-      return apiRequest(`/api/examiners/${id}`, "PATCH", data);
+      return apiRequest("PATCH", `/api/examiners/${id}`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/examiners"] });
@@ -95,7 +95,7 @@ export default function ExaminerManagement() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      return apiRequest(`/api/examiners/${id}`, "DELETE");
+      return apiRequest("DELETE", `/api/examiners/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/examiners"] });
