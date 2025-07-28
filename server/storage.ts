@@ -210,11 +210,19 @@ export class DatabaseStorage implements IStorage {
           phone: schools.phone,
           email: schools.email,
           ownerId: schools.ownerId,
+        },
+        examiner: {
+          id: examiners.id,
+          firstName: examiners.firstName,
+          lastName: examiners.lastName,
+          email: examiners.email,
+          phone: examiners.phone,
         }
       })
       .from(timetables)
       .leftJoin(venues, eq(timetables.venueId, venues.id))
       .leftJoin(schools, eq(timetables.schoolId, schools.id))
+      .leftJoin(examiners, eq(timetables.examinerId, examiners.id))
       .where(eq(timetables.id, id));
 
     if (timetableResult.length === 0) {

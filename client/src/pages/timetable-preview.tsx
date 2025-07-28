@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Calendar, Clock, Users, MapPin, Download, Eye, ArrowLeft } from "lucide-react";
+import { Calendar, Clock, Users, MapPin, Download, Eye, ArrowLeft, UserCheck } from "lucide-react";
 import { Link } from "wouter";
 import { format, parseISO } from "date-fns";
 
@@ -24,6 +24,13 @@ interface TimetablePreview {
     address: string;
     phone: string;
     email: string;
+  };
+  examiner?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
   };
   days: number;
   status: string;
@@ -184,7 +191,7 @@ export default function TimetablePreview() {
       </div>
 
       {/* Timetable Information */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-6">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center">
@@ -252,6 +259,28 @@ export default function TimetablePreview() {
             </div>
           </CardContent>
         </Card>
+
+        {timetable.examiner && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <UserCheck className="h-5 w-5 mr-2" />
+                Examiner
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div>
+                <span className="text-sm font-medium text-gray-500">Name:</span>
+                <p className="font-medium">{timetable.examiner.firstName} {timetable.examiner.lastName}</p>
+              </div>
+              <div>
+                <span className="text-sm font-medium text-gray-500">Contact:</span>
+                <p className="font-medium">{timetable.examiner.phone}</p>
+                <p className="text-sm text-gray-600">{timetable.examiner.email}</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       {/* Examination Schedule */}
