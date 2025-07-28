@@ -27,32 +27,10 @@ export default function StudentList({ students, isLoading, timetableId }: Studen
   const [searchTerm, setSearchTerm] = useState("");
 
   const filteredStudents = students.filter(student =>
-    `${student.firstName} ${student.lastName}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    student.qualifications.some(qual => 
-      qual.level.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      qual.genre.toLowerCase().includes(searchTerm.toLowerCase())
-    )
+    `${student.firstName} ${student.lastName}`.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const getLevelBadgeClass = (level: string) => {
-    const lowerLevel = level.toLowerCase();
-    if (lowerLevel.includes("1")) return "level-grade-1";
-    if (lowerLevel.includes("2")) return "level-grade-2";
-    if (lowerLevel.includes("3")) return "level-grade-3";
-    if (lowerLevel.includes("4")) return "level-grade-4";
-    if (lowerLevel.includes("5")) return "level-grade-5";
-    return "bg-gray-100 text-gray-800";
-  };
 
-  const getGenreBadgeClass = (genre: string) => {
-    const lowerGenre = genre.toLowerCase();
-    if (lowerGenre.includes("ballet")) return "genre-ballet";
-    if (lowerGenre.includes("tap")) return "genre-tap";
-    if (lowerGenre.includes("modern")) return "genre-modern";
-    if (lowerGenre.includes("jazz")) return "genre-jazz";
-    if (lowerGenre.includes("contemporary")) return "genre-contemporary";
-    return "bg-gray-100 text-gray-800";
-  };
 
   return (
     <Card>
@@ -103,18 +81,7 @@ export default function StudentList({ students, isLoading, timetableId }: Studen
                           </Badge>
                         )}
                       </div>
-                      <div className="flex flex-wrap gap-1 mt-2">
-                        {student.qualifications.map(qual => (
-                          <div key={qual.id} className="flex gap-1">
-                            <Badge className={`text-xs ${getLevelBadgeClass(qual.level)}`}>
-                              {qual.level}
-                            </Badge>
-                            <Badge className={`text-xs ${getGenreBadgeClass(qual.genre)}`}>
-                              {qual.genre}
-                            </Badge>
-                          </div>
-                        ))}
-                      </div>
+
                     </div>
                     <GripVertical className="h-4 w-4 text-gray-400 ml-2" />
                   </div>
