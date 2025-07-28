@@ -1209,9 +1209,34 @@ export class DatabaseStorage implements IStorage {
       .from(studentQualifications)
       .where(eq(studentQualifications.studentId, studentId));
 
-    // For now, return empty exam history since the query is complex
-    // This will be populated once students are assigned to exam slots
-    const examHistory: any[] = [];
+    // Get exam history from slot assignments - import qualifications table properly
+    const { qualifications: qualTable } = await import('@shared/schema');
+    const examHistory = await db
+      .select({
+        id: slotAssignments.id,
+        qualificationLevel: qualTable.level,
+        qualificationGenre: qualTable.genre,
+        examDate: timetables.startDate,
+        dayNumber: timeSlots.dayNumber,
+        examinerName: sql<string>`COALESCE(CONCAT(${examiners.firstName}, ' ', ${examiners.lastName}), 'Not assigned')`,
+        timetableName: timetables.name,
+        schoolName: schools.name,
+        status: sql<string>`
+          CASE 
+            WHEN ${timetables.status} = 'completed' THEN 'completed'
+            WHEN ${timetables.status} IN ('approved', 'examiner_assigned', 'assessed') THEN 'scheduled'
+            ELSE 'cancelled'
+          END
+        `,
+      })
+      .from(slotAssignments)
+      .innerJoin(timeSlots, eq(slotAssignments.slotId, timeSlots.id))
+      .innerJoin(timetables, eq(timeSlots.timetableId, timetables.id))
+      .innerJoin(qualTable, eq(slotAssignments.qualificationId, qualTable.id))
+      .innerJoin(schools, eq(timetables.schoolId, schools.id))
+      .leftJoin(examiners, eq(timetables.examinerId, examiners.id))
+      .where(eq(slotAssignments.studentId, studentId))
+      .orderBy(desc(timetables.startDate));
 
     return {
       ...student,

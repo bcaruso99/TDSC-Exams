@@ -18,6 +18,7 @@ interface StudentExamHistory {
   qualificationGenre: string;
   examDate: string;
   examinerName: string;
+  timetableName: string;
   schoolName: string;
   status: 'completed' | 'scheduled' | 'cancelled';
   dayNumber?: number;
