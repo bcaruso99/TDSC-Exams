@@ -483,27 +483,69 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createStudent(student: InsertStudent): Promise<Student> {
-    // Generate next student ID
-    const lastStudent = await db
+    // Generate next student ID by finding the highest existing ID for this school
+    const existingStudents = await db
       .select({ studentId: students.studentId })
       .from(students)
       .where(eq(students.schoolId, student.schoolId))
-      .orderBy(desc(students.studentId))
-      .limit(1);
+      .orderBy(desc(students.studentId));
 
     let nextStudentId = 'A0001';
-    if (lastStudent.length > 0 && lastStudent[0].studentId) {
-      const lastId = lastStudent[0].studentId;
-      const letter = lastId.charAt(0);
-      const number = parseInt(lastId.slice(1));
+    
+    if (existingStudents.length > 0) {
+      // Sort by the numeric part to find the true highest ID
+      const sortedIds = existingStudents
+        .map(s => s.studentId)
+        .filter(id => id && id.match(/^[A-Z]\d{4}$/))
+        .sort((a, b) => {
+          const letterA = a.charAt(0);
+          const letterB = b.charAt(0);
+          if (letterA !== letterB) {
+            return letterA.localeCompare(letterB);
+          }
+          return parseInt(a.slice(1)) - parseInt(b.slice(1));
+        });
+
+      if (sortedIds.length > 0) {
+        const lastId = sortedIds[sortedIds.length - 1];
+        const letter = lastId.charAt(0);
+        const number = parseInt(lastId.slice(1));
+        
+        if (number < 9999) {
+          nextStudentId = letter + (number + 1).toString().padStart(4, '0');
+        } else {
+          // Move to next letter
+          const nextLetter = String.fromCharCode(letter.charCodeAt(0) + 1);
+          nextStudentId = nextLetter + '0001';
+        }
+      }
+    }
+
+    // Double-check for uniqueness and retry if needed
+    let attempts = 0;
+    while (attempts < 100) {
+      const existing = await db
+        .select({ studentId: students.studentId })
+        .from(students)
+        .where(and(eq(students.schoolId, student.schoolId), eq(students.studentId, nextStudentId)))
+        .limit(1);
+
+      if (existing.length === 0) {
+        break; // ID is unique, we can use it
+      }
+
+      // If ID exists, increment and try again
+      const letter = nextStudentId.charAt(0);
+      const number = parseInt(nextStudentId.slice(1));
       
       if (number < 9999) {
         nextStudentId = letter + (number + 1).toString().padStart(4, '0');
       } else {
-        // Move to next letter
         const nextLetter = String.fromCharCode(letter.charCodeAt(0) + 1);
         nextStudentId = nextLetter + '0001';
       }
+      
+      attempts++;
     }
 
     const [newStudent] = await db.insert(students).values({
