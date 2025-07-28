@@ -1,17 +1,60 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Coffee, Utensils, Clock, CheckCircle, AlertTriangle, XCircle } from "lucide-react";
 import ExamSlot from "./exam-slot";
+import { SortableSlot } from "@/components/ui/sortable-slot";
 
 interface TimetableGridProps {
   timetableData: any;
   timetableId: string;
   qualifications: any[];
+  onReorderSlots: (slotOrders: { slotId: string; sortOrder: number }[]) => void;
 }
 
-export default function TimetableGrid({ timetableData, timetableId, qualifications }: TimetableGridProps) {
+export default function TimetableGrid({ timetableData, timetableId, qualifications, onReorderSlots }: TimetableGridProps) {
+  const [draggedSlotIndex, setDraggedSlotIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const timeSlots = timetableData?.timeSlots || [];
 
   const sortedTimeSlots = [...timeSlots].sort((a, b) => a.sortOrder - b.sortOrder);
+
+  const handleSlotDragStart = (index: number) => {
+    setDraggedSlotIndex(index);
+  };
+
+  const handleSlotDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    setDragOverIndex(index);
+  };
+
+  const handleSlotDrop = (e: React.DragEvent, dropIndex: number) => {
+    e.preventDefault();
+    
+    if (draggedSlotIndex === null || draggedSlotIndex === dropIndex) {
+      setDraggedSlotIndex(null);
+      setDragOverIndex(null);
+      return;
+    }
+
+    // Create new order array
+    const reorderedSlots = [...sortedTimeSlots];
+    const [draggedSlot] = reorderedSlots.splice(draggedSlotIndex, 1);
+    reorderedSlots.splice(dropIndex, 0, draggedSlot);
+
+    // Generate new slot orders
+    const slotOrders = reorderedSlots.map((slot, index) => ({
+      slotId: slot.id,
+      sortOrder: index + 1,
+    }));
+
+    onReorderSlots(slotOrders);
+    setDraggedSlotIndex(null);
+    setDragOverIndex(null);
+  };
+
+  const handleSlotDragEnd = () => {
+    setDraggedSlotIndex(null);
+    setDragOverIndex(null);
+  };
 
   const formatTime = (timeString: string) => {
     const [hours, minutes] = timeString.split(':');
@@ -65,36 +108,48 @@ export default function TimetableGrid({ timetableData, timetableId, qualificatio
         {sortedTimeSlots.length > 0 ? (
           <div className="space-y-4">
             {sortedTimeSlots.map((slot, index) => (
-              <div key={slot.id} className="flex items-start space-x-4" data-testid={`time-slot-${slot.id}`}>
-                <div className="w-20 text-sm font-medium text-gray-600 pt-4">
-                  {formatTime(slot.startTime)}
-                </div>
-                <div className="flex-1">
-                  {slot.type === "exam" ? (
-                    <ExamSlot
-                      slot={slot}
-                      timetableId={timetableId}
-                      qualifications={qualifications}
-                    />
-                  ) : (
-                    <div className={`border rounded-lg p-4 flex items-center justify-between ${getSlotBackgroundClass(slot.type)}`}>
-                      <div className="flex items-center">
-                        {getSlotIcon(slot.type)}
-                        <div className="ml-3">
-                          <h4 className="font-medium text-gray-900">{slot.title}</h4>
-                          <div className="text-sm text-gray-600">{slot.duration} minutes</div>
+              <SortableSlot
+                key={slot.id}
+                slot={slot}
+                index={index}
+                onDragStart={handleSlotDragStart}
+                onDragOver={handleSlotDragOver}
+                onDrop={handleSlotDrop}
+                onDragEnd={handleSlotDragEnd}
+                isDragging={draggedSlotIndex === index}
+                isOver={dragOverIndex === index}
+              >
+                <div className="flex items-start space-x-4" data-testid={`time-slot-${slot.id}`}>
+                  <div className="w-20 text-sm font-medium text-gray-600 pt-4">
+                    {formatTime(slot.startTime)}
+                  </div>
+                  <div className="flex-1">
+                    {slot.type === "exam" ? (
+                      <ExamSlot
+                        slot={slot}
+                        timetableId={timetableId}
+                        qualifications={qualifications}
+                      />
+                    ) : (
+                      <div className={`border rounded-lg p-4 flex items-center justify-between ${getSlotBackgroundClass(slot.type)}`}>
+                        <div className="flex items-center">
+                          {getSlotIcon(slot.type)}
+                          <div className="ml-3">
+                            <h4 className="font-medium text-gray-900">{slot.title}</h4>
+                            <div className="text-sm text-gray-600">{slot.duration} minutes</div>
+                          </div>
                         </div>
+                        <button 
+                          className="text-gray-400 hover:text-red-600 transition-colors"
+                          data-testid={`button-delete-slot-${slot.id}`}
+                        >
+                          <XCircle className="h-4 w-4" />
+                        </button>
                       </div>
-                      <button 
-                        className="text-gray-400 hover:text-red-600 transition-colors"
-                        data-testid={`button-delete-slot-${slot.id}`}
-                      >
-                        <XCircle className="h-4 w-4" />
-                      </button>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
-              </div>
+              </SortableSlot>
             ))}
           </div>
         ) : (

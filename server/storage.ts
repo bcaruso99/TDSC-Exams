@@ -64,6 +64,7 @@ export interface IStorage {
   createTimetable(timetable: InsertTimetable): Promise<Timetable>;
   updateTimetable(id: string, timetable: Partial<InsertTimetable>): Promise<Timetable>;
   deleteTimetable(id: string): Promise<void>;
+  reorderTimetableSlots(timetableId: string, slotOrders: { slotId: string; sortOrder: number }[]): Promise<void>;
   
   // Time slot operations
   getTimeSlotsByTimetableId(timetableId: string): Promise<(TimeSlot & { assignments: (SlotAssignment & { student: Student; qualification: Qualification })[] })[]>;
@@ -357,6 +358,23 @@ export class DatabaseStorage implements IStorage {
         .update(slotAssignments)
         .set({ sequenceOrder })
         .where(and(eq(slotAssignments.slotId, slotId), eq(slotAssignments.studentId, studentId)));
+    }
+  }
+
+  async reorderTimetableSlots(timetableId: string, slotOrders: { slotId: string; sortOrder: number }[]): Promise<void> {
+    // Use a transaction to update all slot orders atomically
+    await db.transaction(async (tx) => {
+      for (const { slotId, sortOrder } of slotOrders) {
+        await tx
+          .update(timeSlots)
+          .set({ sortOrder })
+          .where(eq(timeSlots.id, slotId));
+      }
+    });
+
+    // Recalculate timetable timings after reordering
+    if (slotOrders.length > 0) {
+      await this.recalculateTimetableTimings(slotOrders[0].slotId);
     }
   }
 

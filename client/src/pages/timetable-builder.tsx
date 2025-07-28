@@ -10,6 +10,7 @@ import { Calendar, Save, Send, Coffee, Utensils, Clock, Plus } from "lucide-reac
 import StudentList from "@/components/timetable/student-list";
 import TimetableGrid from "@/components/timetable/timetable-grid";
 import AddSlotModal from "@/components/timetable/add-slot-modal";
+import { SortableSlot } from "@/components/ui/sortable-slot";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import type { Timetable, Student, Qualification, TimeSlot, SlotAssignment } from "@shared/schema";
 
@@ -23,6 +24,8 @@ export default function TimetableBuilder() {
   const [, params] = useRoute("/timetables/:id/builder");
   const [isAddSlotModalOpen, setIsAddSlotModalOpen] = useState(false);
   const [timetableName, setTimetableName] = useState("");
+  const [draggedSlotIndex, setDraggedSlotIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const { toast } = useToast();
 
   const timetableId = params?.id;
@@ -156,6 +159,40 @@ export default function TimetableBuilder() {
       toast({
         title: "Error",
         description: "Failed to add lunch break",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const reorderSlotsMutation = useMutation({
+    mutationFn: async (slotOrders: { slotId: string; sortOrder: number }[]) => {
+      const res = await apiRequest("PATCH", `/api/timetables/${timetableId}/reorder-slots`, {
+        slotOrders,
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId] });
+      toast({
+        title: "Success",
+        description: "Slots reordered successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to reorder slots",
         variant: "destructive",
       });
     },
@@ -334,6 +371,7 @@ export default function TimetableBuilder() {
             timetableData={timetableData}
             timetableId={timetableId!}
             qualifications={qualifications}
+            onReorderSlots={(slotOrders) => reorderSlotsMutation.mutate(slotOrders)}
           />
         </div>
       </div>

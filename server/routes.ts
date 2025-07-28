@@ -437,6 +437,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch('/api/timetables/:id/reorder-slots', isAuthenticated, async (req: any, res) => {
+    try {
+      const { slotOrders } = z.object({
+        slotOrders: z.array(z.object({
+          slotId: z.string(),
+          sortOrder: z.number(),
+        })),
+      }).parse(req.body);
+
+      await storage.reorderTimetableSlots(req.params.id, slotOrders);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error reordering timetable slots:", error);
+      res.status(500).json({ message: "Failed to reorder timetable slots" });
+    }
+  });
+
   // Reorder students within a slot  
   app.patch('/api/slots/:slotId/reorder', isAuthenticated, async (req: any, res) => {
     try {
