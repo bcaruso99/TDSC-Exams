@@ -72,21 +72,8 @@ export default function AddSlotModal({
       const res = await apiRequest("POST", `/api/timetables/${timetableId}/slots`, slotData);
       return res.json();
     },
-    onSuccess: (data, variables, context: any) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId] });
-      
-      const shouldClose = context?.shouldClose !== false;
-      
-      if (shouldClose) {
-        onClose();
-      }
-      
-      // Reset form for next slot
-      form.reset({
-        qualificationId: "",
-        dayNumber: selectedDay,
-      });
-      
       toast({
         title: "Success",
         description: "Exam slot added successfully",
@@ -112,27 +99,22 @@ export default function AddSlotModal({
     },
   });
 
-  const onSubmit = (data: AddSlotForm, shouldClose: boolean = true) => {
-    addSlotMutation.mutate(data, {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId] });
-        
-        if (shouldClose) {
-          onClose();
-        }
-        
-        // Reset form for next slot
-        form.reset({
-          qualificationId: "",
-          dayNumber: selectedDay,
-        });
-        
-        toast({
-          title: "Success",
-          description: "Exam slot added successfully",
-        });
-      },
-    });
+  const handleSubmit = (shouldClose: boolean = true) => {
+    form.handleSubmit((data) => {
+      addSlotMutation.mutate(data, {
+        onSuccess: () => {
+          if (shouldClose) {
+            onClose();
+          } else {
+            // Reset form for next slot but keep modal open
+            form.reset({
+              qualificationId: "",
+              dayNumber: selectedDay,
+            });
+          }
+        },
+      });
+    })();
   };
 
 
@@ -246,7 +228,7 @@ export default function AddSlotModal({
                 <Button 
                   type="button"
                   variant="outline"
-                  onClick={() => onSubmit(form.getValues(), false)}
+                  onClick={() => handleSubmit(false)}
                   disabled={addSlotMutation.isPending || !form.formState.isValid}
                   data-testid="button-save-add-another"
                 >
@@ -254,7 +236,7 @@ export default function AddSlotModal({
                 </Button>
                 <Button 
                   type="button"
-                  onClick={() => onSubmit(form.getValues(), true)}
+                  onClick={() => handleSubmit(true)}
                   disabled={addSlotMutation.isPending || !form.formState.isValid}
                   data-testid="button-save-close"
                 >
