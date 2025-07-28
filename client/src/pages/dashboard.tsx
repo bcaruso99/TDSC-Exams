@@ -7,11 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Calendar, Users, MapPin, Clock, Plus } from "lucide-react";
 import { Link } from "wouter";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import SchoolOnboarding from "@/components/school-onboarding";
 import type { Timetable, Student, Venue } from "@shared/schema";
 
 export default function Dashboard() {
   const { toast } = useToast();
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, hasSchool } = useAuth();
 
   const { data: timetables = [], isLoading: timetablesLoading } = useQuery<Timetable[]>({
     queryKey: ["/api/timetables"],
@@ -48,6 +49,11 @@ export default function Dashboard() {
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
       </div>
     );
+  }
+
+  // Show school onboarding if user doesn't have a school yet
+  if (isAuthenticated && !hasSchool) {
+    return <SchoolOnboarding />;
   }
 
   const getStatusBadgeClass = (status: string) => {
@@ -176,9 +182,9 @@ export default function Dashboard() {
                       </div>
                     </div>
                     <div className="flex items-center space-x-2">
-                      <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium border ${getStatusBadgeClass(timetable.status)}`}>
-                        {getStatusIcon(timetable.status)}
-                        <span className="ml-1 capitalize">{timetable.status.replace('_', ' ')}</span>
+                      <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium border ${getStatusBadgeClass(timetable.status || "draft")}`}>
+                        {getStatusIcon(timetable.status || "draft")}
+                        <span className="ml-1 capitalize">{(timetable.status || "draft").replace('_', ' ')}</span>
                       </span>
                       <Link href={`/timetables/${timetable.id}/builder`}>
                         <Button variant="ghost" size="sm" data-testid={`button-edit-timetable-${timetable.id}`}>

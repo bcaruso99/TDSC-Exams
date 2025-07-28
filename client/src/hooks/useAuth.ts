@@ -1,8 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import type { User } from "@shared/schema";
+import type { User, School } from "@shared/schema";
+
+interface UserWithSchool extends User {
+  school?: School | null;
+}
 
 export function useAuth() {
-  const { data: user, isLoading } = useQuery<User | null>({
+  const { data: user, isLoading } = useQuery<UserWithSchool | null>({
     queryKey: ["/api/auth/user"],
     retry: false,
   });
@@ -11,5 +15,6 @@ export function useAuth() {
     user,
     isLoading,
     isAuthenticated: !!user,
+    hasSchool: !!user?.school,
   };
 }

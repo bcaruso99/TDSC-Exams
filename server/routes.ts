@@ -61,7 +61,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!user) return res.status(404).json({ message: "User not found" });
       
       const school = await storage.getSchoolByOwnerId(userId);
-      if (!school) return res.status(404).json({ message: "School not found" });
+      if (!school) return res.json([]); // Return empty array if no school yet
       
       const venues = await storage.getVenuesBySchoolId(school.id);
       res.json(venues);
@@ -139,7 +139,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const school = await storage.getSchoolByOwnerId(userId);
-      if (!school) return res.status(404).json({ message: "School not found" });
+      if (!school) return res.json([]); // Return empty array if no school yet
       
       const students = await storage.getStudentsBySchoolId(school.id);
       res.json(students);
@@ -221,7 +221,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         timetables = await storage.getTimetablesPendingApproval();
       } else {
         const school = await storage.getSchoolByOwnerId(userId);
-        if (!school) return res.status(404).json({ message: "School not found" });
+        if (!school) return res.json([]); // Return empty array if no school yet
         timetables = await storage.getTimetablesBySchoolId(school.id);
       }
       
