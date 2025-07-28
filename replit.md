@@ -146,3 +146,5 @@ The application follows a monorepo structure with clear separation between clien
 - **Enhanced Multi-Slot Assignment**: Students can now be assigned to multiple timetable slots, allowing for comprehensive examination scheduling across different qualifications
 - **Fee Management System**: Comprehensive fee system with qualification-level pricing, automatic calculation, and system admin management interface
 - **Real-time Fee Calculation**: Timetable slots automatically calculate fees as students are added/removed with live totals displayed
+- **Multi-Day Examination Support**: Timetables now support examinations spanning multiple days (1-7 days), with day-specific slot management and filtering
+- **Simplified Exam Slot Creation**: Users only select qualification; start time, duration, and max students automatically populated from qualification settings
