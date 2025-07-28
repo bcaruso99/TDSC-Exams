@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -400,123 +401,148 @@ export default function Students() {
       </div>
 
       {studentsLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[...Array(6)].map((_, i) => (
-            <Card key={i} className="animate-pulse">
-              <CardHeader>
-                <div className="h-6 bg-gray-200 rounded w-3/4"></div>
-                <div className="h-4 bg-gray-200 rounded w-1/2"></div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <div className="h-4 bg-gray-200 rounded"></div>
-                  <div className="h-4 bg-gray-200 rounded w-2/3"></div>
+        <Card>
+          <CardContent className="p-6">
+            <div className="space-y-4">
+              {[...Array(6)].map((_, i) => (
+                <div key={i} className="animate-pulse flex items-center space-x-4">
+                  <div className="h-4 bg-gray-200 rounded w-8"></div>
+                  <div className="h-4 bg-gray-200 rounded w-32"></div>
+                  <div className="h-4 bg-gray-200 rounded w-48"></div>
+                  <div className="h-4 bg-gray-200 rounded w-24"></div>
+                  <div className="h-4 bg-gray-200 rounded w-16"></div>
                 </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       ) : students.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {students.map((student) => (
-            <Card key={student.id} className="hover:shadow-lg transition-shadow" data-testid={`card-student-${student.id}`}>
-              <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <CardTitle className="text-lg mb-2">
-                      {student.firstName} {student.lastName}
-                    </CardTitle>
-                    {student.email && (
-                      <p className="text-sm text-gray-600">{student.email}</p>
-                    )}
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {student.phone && (
-                    <div className="text-sm text-gray-600">
-                      Phone: {student.phone}
-                    </div>
-                  )}
-
-                  {student.dateOfBirth && (
-                    <div className="text-sm text-gray-600">
-                      Born: {new Date(student.dateOfBirth).toLocaleDateString()}
-                    </div>
-                  )}
-
-                  {/* Qualifications */}
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <h4 className="text-sm font-medium text-gray-700">Qualifications</h4>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          setSelectedStudent(student);
-                          setIsAddQualificationDialogOpen(true);
-                        }}
-                        data-testid={`button-add-qualification-${student.id}`}
-                      >
-                        <Plus className="h-3 w-3" />
-                      </Button>
-                    </div>
-                    <div className="flex flex-wrap gap-1">
-                      {student.qualifications && student.qualifications.length > 0 ? (
-                        student.qualifications.map((qual: any) => (
-                          <div key={qual.id} className="flex items-center">
-                            <Badge className={`text-xs mr-1 ${getLevelBadgeClass(qual.level)}`}>
-                              {qual.level}
-                            </Badge>
-                            <Badge className={`text-xs ${getGenreBadgeClass(qual.genre)}`}>
-                              {qual.genre}
-                            </Badge>
+        <Card>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-16">ID</TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Contact</TableHead>
+                  <TableHead>Date of Birth</TableHead>
+                  <TableHead>Qualifications</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {students.map((student) => (
+                  <TableRow key={student.id} data-testid={`row-student-${student.id}`}>
+                    <TableCell className="font-mono text-xs text-gray-500">
+                      {student.studentId}
+                    </TableCell>
+                    <TableCell>
+                      <div className="font-medium">
+                        {student.firstName} {student.lastName}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="space-y-1">
+                        {student.email && (
+                          <div className="text-sm text-gray-600">{student.email}</div>
+                        )}
+                        {student.phone && (
+                          <div className="text-sm text-gray-600">{student.phone}</div>
+                        )}
+                        {!student.email && !student.phone && (
+                          <span className="text-sm text-gray-400">No contact info</span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {student.dateOfBirth ? (
+                        <span className="text-sm">
+                          {new Date(student.dateOfBirth).toLocaleDateString()}
+                        </span>
+                      ) : (
+                        <span className="text-sm text-gray-400">Not set</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1 items-center">
+                        {student.qualifications && student.qualifications.length > 0 ? (
+                          <>
+                            {student.qualifications.map((qual: any) => (
+                              <div key={qual.id} className="flex items-center gap-1">
+                                <Badge className={`text-xs ${getLevelBadgeClass(qual.level)}`}>
+                                  {qual.level}
+                                </Badge>
+                                <Badge className={`text-xs ${getGenreBadgeClass(qual.genre)}`}>
+                                  {qual.genre}
+                                </Badge>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-4 w-4 p-0"
+                                  onClick={() => removeQualificationMutation.mutate({
+                                    studentId: student.id,
+                                    qualificationId: qual.qualificationId
+                                  })}
+                                  data-testid={`button-remove-qualification-${qual.id}`}
+                                >
+                                  ×
+                                </Button>
+                              </div>
+                            ))}
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-4 w-4 p-0 ml-1"
-                              onClick={() => removeQualificationMutation.mutate({
-                                studentId: student.id,
-                                qualificationId: qual.qualificationId
-                              })}
-                              data-testid={`button-remove-qualification-${qual.id}`}
+                              onClick={() => {
+                                setSelectedStudent(student);
+                                setIsAddQualificationDialogOpen(true);
+                              }}
+                              data-testid={`button-add-qualification-${student.id}`}
                             >
-                              ×
+                              <Plus className="h-3 w-3" />
                             </Button>
-                          </div>
-                        ))
-                      ) : (
-                        <span className="text-xs text-gray-500">No qualifications yet</span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center space-x-2 pt-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="flex-1"
-                      data-testid={`button-edit-${student.id}`}
-                    >
-                      <Edit className="h-4 w-4 mr-2" />
-                      Edit
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => deleteStudentMutation.mutate(student.id)}
-                      disabled={deleteStudentMutation.isPending}
-                      data-testid={`button-delete-${student.id}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                          </>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setSelectedStudent(student);
+                              setIsAddQualificationDialogOpen(true);
+                            }}
+                            data-testid={`button-add-qualification-${student.id}`}
+                          >
+                            <Plus className="h-4 w-4 mr-1" />
+                            Add qualification
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end space-x-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          data-testid={`button-edit-${student.id}`}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => deleteStudentMutation.mutate(student.id)}
+                          disabled={deleteStudentMutation.isPending}
+                          data-testid={`button-delete-${student.id}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       ) : (
         <Card>
           <CardContent className="text-center py-12">
