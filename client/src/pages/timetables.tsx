@@ -55,9 +55,7 @@ export default function Timetables() {
 
   const createTimetableMutation = useMutation({
     mutationFn: async (data: CreateTimetableForm) => {
-      console.log("Making timetable API request with data:", data);
       const res = await apiRequest("POST", "/api/timetables", data);
-      console.log("Timetable API response:", res);
       return res.json();
     },
     onSuccess: () => {
@@ -122,10 +120,6 @@ export default function Timetables() {
   });
 
   const onSubmit = (data: CreateTimetableForm) => {
-    console.log("=== TIMETABLE FORM SUBMISSION ===");
-    console.log("Submitting timetable data:", data);
-    console.log("Form errors:", form.formState.errors);
-    console.log("Form valid:", form.formState.isValid);
     createTimetableMutation.mutate(data);
   };
 
@@ -289,9 +283,9 @@ export default function Timetables() {
                   <div className="flex-1">
                     <CardTitle className="text-lg mb-2">{timetable.name}</CardTitle>
                     <div className="flex items-center space-x-2">
-                      <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium border ${getStatusBadgeClass(timetable.status)}`}>
-                        {getStatusIcon(timetable.status)}
-                        <span className="ml-1 capitalize">{timetable.status.replace('_', ' ')}</span>
+                      <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium border ${getStatusBadgeClass(timetable.status || 'draft')}`}>
+                        {getStatusIcon(timetable.status || 'draft')}
+                        <span className="ml-1 capitalize">{(timetable.status || 'draft').replace('_', ' ')}</span>
                       </span>
                     </div>
                   </div>
@@ -305,7 +299,7 @@ export default function Timetables() {
                   </div>
                   <div className="flex items-center">
                     <Clock className="h-4 w-4 mr-2" />
-                    Total Duration: {Math.floor(timetable.totalDuration / 60)}h {timetable.totalDuration % 60}m
+                    Total Duration: {Math.floor((timetable.totalDuration || 0) / 60)}h {(timetable.totalDuration || 0) % 60}m
                   </div>
                 </div>
 

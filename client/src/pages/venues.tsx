@@ -44,9 +44,7 @@ export default function Venues() {
 
   const createVenueMutation = useMutation({
     mutationFn: async (data: CreateVenueForm) => {
-      console.log("Making API request with data:", data);
       const res = await apiRequest("POST", "/api/venues", data);
-      console.log("API response:", res);
       return res.json();
     },
     onSuccess: () => {
@@ -145,17 +143,9 @@ export default function Venues() {
   });
 
   const onSubmit = (data: CreateVenueForm) => {
-    console.log("=== VENUE FORM SUBMISSION ===");
-    console.log("Submitting venue data:", data);
-    console.log("Form errors:", form.formState.errors);
-    console.log("Form valid:", form.formState.isValid);
-    console.log("Editing venue:", editingVenue);
-    
     if (editingVenue) {
-      console.log("Updating venue...");
       updateVenueMutation.mutate({ id: editingVenue.id, data });
     } else {
-      console.log("Creating new venue...");
       createVenueMutation.mutate(data);
     }
   };
