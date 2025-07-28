@@ -134,7 +134,7 @@ export default function Students() {
 
   const addQualificationMutation = useMutation({
     mutationFn: async (data: any) => {
-      const res = await apiRequest("POST", `/api/students/${selectedStudent.id}/qualifications`, data);
+      const res = await apiRequest("POST", `/api/students/${selectedStudent!.id}/qualifications`, data);
       return res.json();
     },
     onSuccess: () => {
