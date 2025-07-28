@@ -429,22 +429,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/slots/:slotId/reorder', isAuthenticated, async (req: any, res) => {
-    try {
-      const { studentSequences } = z.object({
-        studentSequences: z.array(z.object({
-          studentId: z.string(),
-          sequenceOrder: z.number(),
-        })),
-      }).parse(req.body);
 
-      await storage.reorderStudentsInSlot(req.params.slotId, studentSequences);
-      res.json({ success: true });
-    } catch (error) {
-      console.error("Error reordering slot assignments:", error);
-      res.status(500).json({ message: "Failed to reorder slot assignments" });
-    }
-  });
 
   app.patch('/api/timetables/:id/reorder-slots', isAuthenticated, async (req: any, res) => {
     try {
@@ -467,11 +452,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch('/api/slots/:slotId/reorder', isAuthenticated, async (req: any, res) => {
     try {
       const { slotId } = req.params;
-      const { studentSequences } = req.body;
-      
-      if (!Array.isArray(studentSequences)) {
-        return res.status(400).json({ message: "studentSequences must be an array" });
-      }
+      const { studentSequences } = z.object({
+        studentSequences: z.array(z.object({
+          studentId: z.string(),
+          sequenceOrder: z.number(),
+        })),
+      }).parse(req.body);
       
       await storage.reorderStudentsInSlot(slotId, studentSequences);
       res.json({ success: true });

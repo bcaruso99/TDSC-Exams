@@ -259,7 +259,7 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
                     
                     const studentSequences = reorderedAssignments.map((a: any, idx: number) => ({
                       studentId: a.studentId,
-                      sequenceOrder: idx
+                      sequenceOrder: idx + 1
                     }));
                     
                     reorderMutation.mutate(studentSequences);
