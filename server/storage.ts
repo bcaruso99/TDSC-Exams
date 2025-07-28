@@ -58,6 +58,7 @@ export interface IStorage {
   createStudent(student: InsertStudent): Promise<Student>;
   updateStudent(id: string, student: Partial<InsertStudent>): Promise<Student>;
   deleteStudent(id: string): Promise<void>;
+  checkDuplicateStudent(firstName: string, lastName: string, dateOfBirth: string, schoolId: string): Promise<Student | null>;
   addStudentQualification(studentQualification: InsertStudentQualification): Promise<StudentQualification>;
   removeStudentQualification(studentId: string, qualificationId: string): Promise<void>;
   
@@ -484,6 +485,21 @@ export class DatabaseStorage implements IStorage {
     );
     
     return studentsWithQualifications;
+  }
+
+  async checkDuplicateStudent(firstName: string, lastName: string, dateOfBirth: string, schoolId: string): Promise<Student | null> {
+    const [existingStudent] = await db
+      .select()
+      .from(students)
+      .where(
+        and(
+          eq(students.firstName, firstName),
+          eq(students.lastName, lastName),
+          eq(students.dateOfBirth, dateOfBirth),
+          eq(students.schoolId, schoolId)
+        )
+      );
+    return existingStudent || null;
   }
 
   async createStudent(student: InsertStudent): Promise<Student> {

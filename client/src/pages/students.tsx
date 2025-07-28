@@ -5,6 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +16,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertStudentSchema, insertStudentQualificationSchema, type Student, type Qualification, type StudentQualification } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Users, Plus, Edit, Trash2, Award, CheckCircle, XCircle } from "lucide-react";
+import { Users, Plus, Edit, Trash2, Award, CheckCircle, XCircle, AlertTriangle } from "lucide-react";
 import { z } from "zod";
 import { isUnauthorizedError } from "@/lib/authUtils";
 
@@ -36,6 +37,11 @@ export default function Students() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState<StudentWithQualifications | null>(null);
   const [isAddQualificationDialogOpen, setIsAddQualificationDialogOpen] = useState(false);
+  const [duplicateData, setDuplicateData] = useState<{
+    existingStudent: any;
+    formData: CreateStudentForm;
+  } | null>(null);
+  const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
   const { toast } = useToast();
 
   const { data: students = [], isLoading: studentsLoading } = useQuery<StudentWithQualifications[]>({
@@ -86,18 +92,22 @@ export default function Students() {
   });
 
   const createStudentMutation = useMutation({
-    mutationFn: async (data: CreateStudentForm) => {
+    mutationFn: async (data: CreateStudentForm & { confirmDuplicate?: boolean }) => {
       const res = await apiRequest("POST", "/api/students", data);
       return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/students"] });
+      setIsCreateDialogOpen(false);
+      form.reset();
+      setDuplicateData(null);
+      setShowDuplicateDialog(false);
       toast({
         title: "Success",
         description: "Student created successfully",
       });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Student creation error:", error);
       if (isUnauthorizedError(error)) {
         toast({
@@ -110,6 +120,22 @@ export default function Students() {
         }, 500);
         return;
       }
+      
+      // Handle duplicate student error (409 status)
+      if (error.message.includes('409:') && error.message.includes('Duplicate student found')) {
+        try {
+          const errorData = JSON.parse(error.message.split(':: ')[1]);
+          setDuplicateData({
+            existingStudent: errorData.existingStudent,
+            formData: form.getValues()
+          });
+          setShowDuplicateDialog(true);
+          return;
+        } catch (parseError) {
+          console.error("Error parsing duplicate response:", parseError);
+        }
+      }
+      
       toast({
         title: "Error",
         description: error.message || "Failed to create student",
@@ -281,30 +307,16 @@ export default function Students() {
   });
 
   const onSubmit = (data: CreateStudentForm, shouldClose: boolean = true) => {
-    createStudentMutation.mutate(data, {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["/api/students"] });
-        
-        if (shouldClose) {
-          setIsCreateDialogOpen(false);
-        }
-        
-        // Reset form for next student
-        form.reset({
-          firstName: "",
-          lastName: "",
-          dateOfBirth: "",
-          email: "",
-          phone: "",
-          isActive: true,
-        });
-        
-        toast({
-          title: "Success",
-          description: "Student created successfully",
-        });
-      },
-    });
+    createStudentMutation.mutate(data);
+  };
+
+  const handleConfirmDuplicate = () => {
+    if (duplicateData) {
+      createStudentMutation.mutate({
+        ...duplicateData.formData,
+        confirmDuplicate: true
+      });
+    }
   };
 
   const onAddQualification = (data: any) => {
@@ -974,6 +986,56 @@ export default function Students() {
           </Form>
         </DialogContent>
       </Dialog>
+
+      {/* Duplicate Student Confirmation Dialog */}
+      <AlertDialog open={showDuplicateDialog} onOpenChange={setShowDuplicateDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center">
+              <AlertTriangle className="h-5 w-5 text-orange-500 mr-2" />
+              Possible Duplicate Student
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              A student with the same name and date of birth already exists in your school:
+              <div className="mt-4 p-4 bg-orange-50 rounded-lg border border-orange-200">
+                <div className="font-medium text-orange-900">
+                  {duplicateData?.existingStudent?.firstName} {duplicateData?.existingStudent?.lastName}
+                </div>
+                <div className="text-sm text-orange-700 mt-1">
+                  Student ID: {duplicateData?.existingStudent?.studentId}
+                </div>
+                <div className="text-sm text-orange-700">
+                  Date of Birth: {duplicateData?.existingStudent?.dateOfBirth ? 
+                    new Date(duplicateData.existingStudent.dateOfBirth).toLocaleDateString() : 'Not set'}
+                </div>
+                <div className="text-sm text-orange-700">
+                  Email: {duplicateData?.existingStudent?.email || 'Not set'}
+                </div>
+                <div className="text-sm text-orange-700">
+                  Status: {duplicateData?.existingStudent?.isActive ? 'Active' : 'Inactive'}
+                </div>
+              </div>
+              <p className="mt-4">
+                Do you want to create this student anyway? This will result in duplicate students in your school.
+              </p>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => {
+              setShowDuplicateDialog(false);
+              setDuplicateData(null);
+            }}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDuplicate}
+              className="bg-orange-600 hover:bg-orange-700"
+            >
+              Create Duplicate Student
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

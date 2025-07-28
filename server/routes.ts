@@ -317,6 +317,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Check for duplicate student before creating
+  app.post('/api/students/check-duplicate', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const school = await storage.getSchoolByOwnerId(userId);
+      if (!school) return res.status(404).json({ message: "School not found" });
+      
+      const { firstName, lastName, dateOfBirth } = req.body;
+      
+      if (!firstName || !lastName || !dateOfBirth) {
+        return res.status(400).json({ message: "First name, last name, and date of birth are required" });
+      }
+      
+      const existingStudent = await storage.checkDuplicateStudent(firstName, lastName, dateOfBirth, school.id);
+      
+      if (existingStudent) {
+        res.json({
+          isDuplicate: true,
+          existingStudent: {
+            id: existingStudent.id,
+            studentId: existingStudent.studentId,
+            firstName: existingStudent.firstName,
+            lastName: existingStudent.lastName,
+            dateOfBirth: existingStudent.dateOfBirth,
+            email: existingStudent.email,
+            isActive: existingStudent.isActive
+          }
+        });
+      } else {
+        res.json({ isDuplicate: false });
+      }
+    } catch (error) {
+      console.error("Error checking duplicate student:", error);
+      res.status(500).json({ message: "Failed to check for duplicate student" });
+    }
+  });
+
   app.post('/api/students', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
@@ -333,6 +370,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...processedBody,
         schoolId: school.id,
       });
+
+      // Check for duplicates unless explicitly confirmed
+      if (!req.body.confirmDuplicate && studentData.dateOfBirth) {
+        const existingStudent = await storage.checkDuplicateStudent(
+          studentData.firstName, 
+          studentData.lastName, 
+          studentData.dateOfBirth, 
+          school.id
+        );
+        
+        if (existingStudent) {
+          return res.status(409).json({ 
+            message: "Duplicate student found",
+            existingStudent: {
+              id: existingStudent.id,
+              studentId: existingStudent.studentId,
+              firstName: existingStudent.firstName,
+              lastName: existingStudent.lastName,
+              dateOfBirth: existingStudent.dateOfBirth,
+              email: existingStudent.email,
+              isActive: existingStudent.isActive
+            }
+          });
+        }
+      }
+
       const student = await storage.createStudent(studentData);
       res.json(student);
     } catch (error) {
