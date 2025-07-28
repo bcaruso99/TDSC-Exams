@@ -57,6 +57,7 @@ export default function Venues() {
       });
     },
     onError: (error) => {
+      console.error("Venue creation error:", error);
       if (isUnauthorizedError(error)) {
         toast({
           title: "Unauthorized",
@@ -70,7 +71,7 @@ export default function Venues() {
       }
       toast({
         title: "Error",
-        description: "Failed to create venue",
+        description: error.message || "Failed to create venue",
         variant: "destructive",
       });
     },
@@ -142,6 +143,8 @@ export default function Venues() {
   });
 
   const onSubmit = (data: CreateVenueForm) => {
+    console.log("Submitting venue data:", data);
+    console.log("Form errors:", form.formState.errors);
     if (editingVenue) {
       updateVenueMutation.mutate({ id: editingVenue.id, data });
     } else {

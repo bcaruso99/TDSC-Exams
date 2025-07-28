@@ -82,6 +82,7 @@ export default function Students() {
       });
     },
     onError: (error) => {
+      console.error("Student creation error:", error);
       if (isUnauthorizedError(error)) {
         toast({
           title: "Unauthorized",
@@ -95,7 +96,7 @@ export default function Students() {
       }
       toast({
         title: "Error",
-        description: "Failed to create student",
+        description: error.message || "Failed to create student",
         variant: "destructive",
       });
     },
