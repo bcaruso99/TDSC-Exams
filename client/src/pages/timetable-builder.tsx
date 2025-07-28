@@ -307,7 +307,7 @@ export default function TimetableBuilder() {
         </p>
       </div>
 
-      {/* Timetable Controls */}
+      {/* Timetable Controls - Non-sticky header */}
       <Card className="mb-6">
         <CardContent className="p-6">
           <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
@@ -354,8 +354,31 @@ export default function TimetableBuilder() {
             </div>
           </div>
 
+          <div className="text-sm text-gray-600 flex gap-6">
+            <div>
+              Total Duration:{" "}
+              <span className="font-medium" data-testid="text-total-duration">
+                {Math.floor((timetableData?.totalDuration || 0) / 60)}h {(timetableData?.totalDuration || 0) % 60}m
+              </span>
+            </div>
+            {(timetableData?.totalFees || 0) > 0 && (
+              <div>
+                Total Fees:{" "}
+                <span className="font-medium text-green-700" data-testid="text-total-fees">
+                  {new Intl.NumberFormat("en-GB", {
+                    style: "currency",
+                    currency: "GBP",
+                  }).format((timetableData?.totalFees || 0) / 100)}
+                </span>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
-          
+      {/* Sticky Controls Bar */}
+      <div className="sticky top-0 z-10 bg-white border-b border-gray-200 shadow-sm mb-6">
+        <div className="bg-white p-4">
           <div className="flex items-center space-x-4">
             <div className="flex space-x-2">
               <div
@@ -400,28 +423,18 @@ export default function TimetableBuilder() {
               <Clock className="h-4 w-4 mr-2" />
               Add Exam Slot
             </Button>
-            <div className="text-sm text-gray-600 ml-auto flex gap-6">
-              <div>
-                Total Duration:{" "}
-                <span className="font-medium" data-testid="text-total-duration">
-                  {Math.floor((timetableData?.totalDuration || 0) / 60)}h {(timetableData?.totalDuration || 0) % 60}m
-                </span>
-              </div>
-              {(timetableData?.totalFees || 0) > 0 && (
-                <div>
-                  Total Fees:{" "}
-                  <span className="font-medium text-green-700" data-testid="text-total-fees">
-                    {new Intl.NumberFormat("en-GB", {
-                      style: "currency",
-                      currency: "GBP",
-                    }).format((timetableData?.totalFees || 0) / 100)}
-                  </span>
-                </div>
-              )}
+            
+            <div className="flex items-center space-x-2 ml-auto">
+              <Link href={`/timetables/${timetableId}/preview`}>
+                <Button variant="outline" size="sm" data-testid="button-preview-timetable">
+                  <Eye className="h-4 w-4 mr-2" />
+                  Preview
+                </Button>
+              </Link>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* Student List - Sticky */}
