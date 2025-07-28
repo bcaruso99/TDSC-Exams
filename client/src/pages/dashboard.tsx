@@ -177,7 +177,7 @@ export default function Dashboard() {
                       <div>
                         <h4 className="font-medium text-gray-900">{timetable.name}</h4>
                         <p className="text-sm text-gray-600">
-                          {new Date(timetable.date).toLocaleDateString()}
+                          {timetable.startDate ? new Date(timetable.startDate).toLocaleDateString() : 'No date set'}
                         </p>
                       </div>
                     </div>

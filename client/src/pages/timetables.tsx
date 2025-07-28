@@ -337,7 +337,7 @@ export default function Timetables() {
                 <div className="space-y-2 text-sm text-gray-600 mb-4">
                   <div className="flex items-center">
                     <Calendar className="h-4 w-4 mr-2" />
-                    {new Date(timetable.date).toLocaleDateString()}
+                    {timetable.startDate ? new Date(timetable.startDate).toLocaleDateString() : 'No date set'}
                   </div>
                   <div className="flex items-center">
                     <Clock className="h-4 w-4 mr-2" />
