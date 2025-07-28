@@ -1,328 +1,417 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CheckCircle, XCircle, Building2, Calendar, Users, AlertCircle } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { isUnauthorizedError } from "@/lib/authUtils";
+import { apiRequest } from "@/lib/queryClient";
+import { Calendar, Building2, Users, DollarSign, Filter, UserCheck, Eye } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { Link } from "wouter";
 
-interface School {
+type TimetableWithDetails = {
   id: string;
   name: string;
-  address: string;
-  contactEmail: string;
-  contactPhone: string;
-  createdAt: string;
-}
-
-interface Timetable {
-  id: string;
-  title: string;
-  examDate: string;
+  startDate: string;
+  startTime: string;
+  numberOfDays: number;
   status: string;
-  submittedAt?: string;
-  approvedAt?: string;
-  rejectedAt?: string;
-  rejectionReason?: string;
-  school: School;
-  venue: {
-    id: string;
-    name: string;
-    capacity: number;
-  };
-}
+  paymentStatus: string;
+  paymentDueDate: string;
+  totalFees: number;
+  examinerCost: number;
+  createdAt: string;
+  schoolName: string;
+  schoolOwner: string;
+  venueName: string;
+  examinerName: string | null;
+};
+
+type Examiner = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  dailyRate: number;
+  isActive: boolean;
+};
 
 export default function AdminDashboard() {
+  const { user } = useAuth();
   const { toast } = useToast();
-  const [selectedTab, setSelectedTab] = useState("timetables");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [examinerFilter, setExaminerFilter] = useState<string>("all");
+  const [schoolFilter, setSchoolFilter] = useState<string>("");
+  const [selectedTimetable, setSelectedTimetable] = useState<TimetableWithDetails | null>(null);
+  const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
 
-  const { data: timetables = [], isLoading: isLoadingTimetables } = useQuery<Timetable[]>({
-    queryKey: ["/api/timetables"],
-    retry: false,
-  });
-
-  const { data: schools = [], isLoading: isLoadingSchools } = useQuery<School[]>({
-    queryKey: ["/api/schools"],
-    retry: false,
-  });
-
-  const approveMutation = useMutation({
-    mutationFn: async (timetableId: string) => {
-      const res = await apiRequest("POST", `/api/timetables/${timetableId}/approve`, {});
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/timetables"] });
+  // Redirect if not system admin
+  useEffect(() => {
+    if (user && user.role !== 'system_admin') {
       toast({
-        title: "Success",
-        description: "Timetable approved successfully",
-      });
-    },
-    onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-        return;
-      }
-      toast({
-        title: "Error",
-        description: "Failed to approve timetable",
+        title: "Unauthorized",
+        description: "You don't have permission to access this page.",
         variant: "destructive",
       });
-    },
-  });
-
-  const rejectMutation = useMutation({
-    mutationFn: async ({ timetableId, reason }: { timetableId: string; reason: string }) => {
-      const res = await apiRequest("POST", `/api/timetables/${timetableId}/reject`, {
-        rejectionReason: reason,
-      });
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/timetables"] });
-      toast({
-        title: "Success",
-        description: "Timetable rejected",
-      });
-    },
-    onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-        return;
-      }
-      toast({
-        title: "Error",
-        description: "Failed to reject timetable",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const handleReject = (timetableId: string) => {
-    const reason = prompt("Please provide a reason for rejection:");
-    if (reason) {
-      rejectMutation.mutate({ timetableId, reason });
     }
+  }, [user, toast]);
+
+  const { data: timetables = [], isLoading: timetablesLoading } = useQuery({
+    queryKey: ["/api/admin/timetables"],
+    enabled: user?.role === 'system_admin',
+  });
+
+  const { data: examiners = [], isLoading: examinersLoading } = useQuery({
+    queryKey: ["/api/examiners"],
+    enabled: user?.role === 'system_admin',
+  });
+
+  const assignExaminerMutation = useMutation({
+    mutationFn: async ({ timetableId, examinerId }: { timetableId: string; examinerId: string }) => {
+      return apiRequest(`/api/timetables/${timetableId}/assign-examiner`, "POST", { examinerId });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/timetables"] });
+      setIsAssignDialogOpen(false);
+      setSelectedTimetable(null);
+      toast({
+        title: "Success",
+        description: "Examiner assigned successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to assign examiner",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleAssignExaminer = (timetable: TimetableWithDetails) => {
+    setSelectedTimetable(timetable);
+    setIsAssignDialogOpen(true);
   };
 
-  const getStatusBadge = (status: string) => {
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-GB', {
+      style: 'currency',
+      currency: 'GBP',
+    }).format(amount / 100);
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+  };
+
+  const getStatusBadgeVariant = (status: string) => {
     switch (status) {
-      case "draft":
-        return <Badge variant="secondary">Draft</Badge>;
-      case "pending_approval":
-        return <Badge variant="outline" className="border-yellow-500 text-yellow-700">Pending</Badge>;
-      case "approved":
-        return <Badge variant="default" className="bg-green-600">Approved</Badge>;
-      case "rejected":
-        return <Badge variant="destructive">Rejected</Badge>;
-      default:
-        return <Badge variant="secondary">{status}</Badge>;
+      case 'draft': return 'secondary';
+      case 'submitted': return 'default';
+      case 'approved': return 'default';
+      case 'examiner_assigned': return 'default';
+      case 'assessed': return 'default';
+      case 'completed': return 'default';
+      default: return 'secondary';
     }
   };
 
-  const pendingTimetables = (timetables as Timetable[]).filter((t: Timetable) => t.status === "pending_approval");
-  const approvedTimetables = (timetables as Timetable[]).filter((t: Timetable) => t.status === "approved");
-  const rejectedTimetables = (timetables as Timetable[]).filter((t: Timetable) => t.status === "rejected");
+  const getPaymentStatusBadgeVariant = (status: string) => {
+    switch (status) {
+      case 'due': return 'default';
+      case 'overdue': return 'destructive';
+      case 'paid': return 'default';
+      default: return 'secondary';
+    }
+  };
+
+  // Filter timetables
+  const filteredTimetables = (timetables as TimetableWithDetails[]).filter((timetable: TimetableWithDetails) => {
+    if (statusFilter !== "all" && timetable.status !== statusFilter) return false;
+    if (examinerFilter === "assigned" && !timetable.examinerName) return false;
+    if (examinerFilter === "unassigned" && timetable.examinerName) return false;
+    if (examinerFilter !== "all" && examinerFilter !== "assigned" && examinerFilter !== "unassigned") {
+      const examiner = (examiners as Examiner[]).find((e: Examiner) => e.id === examinerFilter);
+      if (examiner && timetable.examinerName !== `${examiner.firstName} ${examiner.lastName}`) return false;
+    }
+    if (schoolFilter && !timetable.schoolName.toLowerCase().includes(schoolFilter.toLowerCase())) return false;
+    return true;
+  });
+
+  // Calculate totals
+  const totalExamCosts = filteredTimetables.reduce((sum: number, t: TimetableWithDetails) => sum + (t.examinerCost || 0), 0);
+  const totalExamFees = filteredTimetables.reduce((sum: number, t: TimetableWithDetails) => sum + (t.totalFees || 0), 0);
+
+  if (user?.role !== 'system_admin') {
+    return (
+      <div className="container mx-auto py-6">
+        <div className="text-center py-12">
+          <h1 className="text-2xl font-bold text-destructive">Access Denied</h1>
+          <p className="text-muted-foreground mt-2">You don't have permission to access this page.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (timetablesLoading || examinersLoading) {
+    return (
+      <div className="container mx-auto py-6">
+        <div className="flex items-center justify-center h-64">
+          <div className="text-lg">Loading admin dashboard...</div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-6 space-y-6" data-testid="admin-dashboard">
-      <div className="flex items-center justify-between">
+    <div className="container mx-auto py-6">
+      <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">TDSC System Admin Dashboard</h1>
-          <p className="text-gray-600 mt-1">Manage all dance schools and TDSC timetable approvals</p>
+          <h1 className="text-3xl font-bold">System Administration</h1>
+          <p className="text-muted-foreground">Manage all school timetables and examiner assignments</p>
+        </div>
+        <div className="flex gap-2">
+          <Link to="/examiner-management">
+            <Button variant="outline" data-testid="button-manage-examiners">
+              <UserCheck className="mr-2 h-4 w-4" />
+              Manage Examiners
+            </Button>
+          </Link>
         </div>
       </div>
 
-      {/* Stats Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Schools</CardTitle>
-            <Building2 className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{(schools as School[]).length}</div>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending Approvals</CardTitle>
-            <AlertCircle className="h-4 w-4 text-yellow-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">{pendingTimetables.length}</div>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Approved Timetables</CardTitle>
-            <CheckCircle className="h-4 w-4 text-green-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-600">{approvedTimetables.length}</div>
-          </CardContent>
-        </Card>
-        
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Timetables</CardTitle>
             <Calendar className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{(timetables as Timetable[]).length}</div>
+            <div className="text-2xl font-bold" data-testid="text-total-timetables">{filteredTimetables.length}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Exam Fees</CardTitle>
+            <DollarSign className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold" data-testid="text-total-fees">{formatCurrency(totalExamFees)}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Examiner Costs</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold" data-testid="text-total-examiner-costs">{formatCurrency(totalExamCosts)}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Net Revenue</CardTitle>
+            <Building2 className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold" data-testid="text-net-revenue">{formatCurrency(totalExamFees - totalExamCosts)}</div>
           </CardContent>
         </Card>
       </div>
 
-      <Tabs value={selectedTab} onValueChange={setSelectedTab}>
-        <TabsList>
-          <TabsTrigger value="timetables">Timetables</TabsTrigger>
-          <TabsTrigger value="schools">Schools</TabsTrigger>
-        </TabsList>
+      {/* Filters */}
+      <div className="flex flex-wrap gap-4 mb-6 p-4 bg-muted/50 rounded-lg">
+        <div className="flex items-center gap-2">
+          <Filter className="h-4 w-4" />
+          <span className="text-sm font-medium">Filters:</span>
+        </div>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-48" data-testid="select-status-filter">
+            <SelectValue placeholder="Filter by status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Statuses</SelectItem>
+            <SelectItem value="draft">Draft</SelectItem>
+            <SelectItem value="submitted">Submitted</SelectItem>
+            <SelectItem value="approved">Approved</SelectItem>
+            <SelectItem value="examiner_assigned">Examiner Assigned</SelectItem>
+            <SelectItem value="assessed">Assessed</SelectItem>
+            <SelectItem value="completed">Completed</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={examinerFilter} onValueChange={setExaminerFilter}>
+          <SelectTrigger className="w-48" data-testid="select-examiner-filter">
+            <SelectValue placeholder="Filter by examiner" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Examiners</SelectItem>
+            <SelectItem value="assigned">Has Examiner</SelectItem>
+            <SelectItem value="unassigned">No Examiner</SelectItem>
+            {(examiners as Examiner[]).map((examiner: Examiner) => (
+              <SelectItem key={examiner.id} value={examiner.id}>
+                {examiner.firstName} {examiner.lastName}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Input
+          placeholder="Filter by school name..."
+          value={schoolFilter}
+          onChange={(e) => setSchoolFilter(e.target.value)}
+          className="w-64"
+          data-testid="input-school-filter"
+        />
+      </div>
 
-        <TabsContent value="timetables" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Timetable Management</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {isLoadingTimetables ? (
-                <div className="text-center py-8">Loading timetables...</div>
-              ) : (timetables as Timetable[]).length === 0 ? (
-                <div className="text-center py-8 text-gray-500">No timetables found</div>
-              ) : (
-                <div className="space-y-4">
-                  {(timetables as Timetable[]).map((timetable: Timetable) => (
-                    <div
-                      key={timetable.id}
-                      className="border rounded-lg p-4 hover:shadow-md transition-shadow"
-                      data-testid={`timetable-${timetable.id}`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-3 mb-2">
-                            <h3 className="font-semibold text-lg">{timetable.title}</h3>
-                            {getStatusBadge(timetable.status)}
-                          </div>
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-gray-600">
-                            <div>
-                              <span className="font-medium">School:</span> {timetable.school.name}
-                            </div>
-                            <div>
-                              <span className="font-medium">Venue:</span> {timetable.venue.name}
-                            </div>
-                            <div>
-                              <span className="font-medium">Exam Date:</span>{" "}
-                              {new Date(timetable.examDate).toLocaleDateString()}
-                            </div>
-                            <div>
-                              <span className="font-medium">Submitted:</span>{" "}
-                              {timetable.submittedAt 
-                                ? new Date(timetable.submittedAt).toLocaleDateString()
-                                : "Not submitted"
-                              }
-                            </div>
-                          </div>
-                          {timetable.rejectionReason && (
-                            <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded text-sm">
-                              <span className="font-medium text-red-800">Rejection Reason:</span>{" "}
-                              <span className="text-red-700">{timetable.rejectionReason}</span>
-                            </div>
+      {/* Timetables Table */}
+      <div className="space-y-4">
+        {filteredTimetables.length === 0 ? (
+          <div className="text-center py-12">
+            <Calendar className="mx-auto h-12 w-12 text-muted-foreground" />
+            <h3 className="mt-4 text-lg font-semibold">No timetables found</h3>
+            <p className="text-muted-foreground">No timetables match your current filters.</p>
+          </div>
+        ) : (
+          filteredTimetables.map((timetable: TimetableWithDetails) => (
+            <Card key={timetable.id} data-testid={`card-timetable-${timetable.id}`}>
+              <CardContent className="p-6">
+                <div className="flex justify-between items-start">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-2">
+                      <h3 className="font-semibold text-lg">{timetable.name}</h3>
+                      <Badge variant={getStatusBadgeVariant(timetable.status)}>
+                        {timetable.status.replace('_', ' ')}
+                      </Badge>
+                      {timetable.paymentStatus && (
+                        <Badge variant={getPaymentStatusBadgeVariant(timetable.paymentStatus)}>
+                          {timetable.paymentStatus}
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                      <div>
+                        <span className="text-muted-foreground">School:</span>
+                        <p className="font-medium">{timetable.schoolName}</p>
+                        <p className="text-xs text-muted-foreground">{timetable.schoolOwner}</p>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">Venue:</span>
+                        <p className="font-medium">{timetable.venueName}</p>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">Date:</span>
+                        <p className="font-medium">{formatDate(timetable.startDate)}</p>
+                        <p className="text-xs text-muted-foreground">{timetable.numberOfDays} day(s)</p>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">Examiner:</span>
+                        <p className="font-medium">
+                          {timetable.examinerName || (
+                            <span className="text-muted-foreground">Not assigned</span>
                           )}
-                        </div>
-                        {timetable.status === "pending_approval" && (
-                          <div className="flex gap-2 ml-4">
-                            <Button
-                              size="sm"
-                              onClick={() => approveMutation.mutate(timetable.id)}
-                              disabled={approveMutation.isPending}
-                              data-testid={`button-approve-${timetable.id}`}
-                            >
-                              <CheckCircle className="h-4 w-4 mr-1" />
-                              Approve
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="destructive"
-                              onClick={() => handleReject(timetable.id)}
-                              disabled={rejectMutation.isPending}
-                              data-testid={`button-reject-${timetable.id}`}
-                            >
-                              <XCircle className="h-4 w-4 mr-1" />
-                              Reject
-                            </Button>
-                          </div>
-                        )}
+                        </p>
                       </div>
                     </div>
-                  ))}
+                    <div className="flex gap-6 mt-4 text-sm">
+                      <div>
+                        <span className="text-muted-foreground">Exam Fees:</span>
+                        <span className="ml-2 font-semibold">{formatCurrency(timetable.totalFees)}</span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">Examiner Cost:</span>
+                        <span className="ml-2 font-semibold">{formatCurrency(timetable.examinerCost || 0)}</span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">Net:</span>
+                        <span className="ml-2 font-semibold">{formatCurrency(timetable.totalFees - (timetable.examinerCost || 0))}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Link to={`/timetables/${timetable.id}/preview`}>
+                      <Button variant="outline" size="sm" data-testid={`button-view-${timetable.id}`}>
+                        <Eye className="h-4 w-4" />
+                      </Button>
+                    </Link>
+                    {!timetable.examinerName && timetable.status === 'approved' && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleAssignExaminer(timetable)}
+                        data-testid={`button-assign-examiner-${timetable.id}`}
+                      >
+                        <UserCheck className="mr-2 h-4 w-4" />
+                        Assign Examiner
+                      </Button>
+                    )}
+                  </div>
                 </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
+              </CardContent>
+            </Card>
+          ))
+        )}
+      </div>
 
-        <TabsContent value="schools" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Schools Management</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {isLoadingSchools ? (
-                <div className="text-center py-8">Loading schools...</div>
-              ) : (schools as School[]).length === 0 ? (
-                <div className="text-center py-8 text-gray-500">No schools found</div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {(schools as School[]).map((school: School) => (
-                    <Card key={school.id} data-testid={`school-${school.id}`}>
-                      <CardHeader>
-                        <CardTitle className="text-lg">{school.name}</CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="space-y-2 text-sm">
-                          <div>
-                            <span className="font-medium">Address:</span> {school.address}
-                          </div>
-                          <div>
-                            <span className="font-medium">Email:</span> {school.contactEmail}
-                          </div>
-                          <div>
-                            <span className="font-medium">Phone:</span> {school.contactPhone}
-                          </div>
-                          <div>
-                            <span className="font-medium">Created:</span>{" "}
-                            {new Date(school.createdAt).toLocaleDateString()}
-                          </div>
+      {/* Assign Examiner Dialog */}
+      <Dialog open={isAssignDialogOpen} onOpenChange={setIsAssignDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Assign Examiner</DialogTitle>
+          </DialogHeader>
+          {selectedTimetable && (
+            <div className="space-y-4">
+              <div>
+                <h4 className="font-medium">Timetable: {selectedTimetable.name}</h4>
+                <p className="text-sm text-muted-foreground">
+                  {selectedTimetable.schoolName} • {formatDate(selectedTimetable.startDate)} • {selectedTimetable.numberOfDays} day(s)
+                </p>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Select Examiner:</label>
+                <Select
+                  onValueChange={(examinerId) => {
+                    assignExaminerMutation.mutate({
+                      timetableId: selectedTimetable.id,
+                      examinerId,
+                    });
+                  }}
+                >
+                  <SelectTrigger data-testid="select-examiner">
+                    <SelectValue placeholder="Choose an examiner..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(examiners as Examiner[]).map((examiner: Examiner) => (
+                      <SelectItem key={examiner.id} value={examiner.id}>
+                        <div className="flex justify-between items-center w-full">
+                          <span>{examiner.firstName} {examiner.lastName}</span>
+                          <span className="text-xs text-muted-foreground ml-4">
+                            {formatCurrency(examiner.dailyRate)}/day
+                          </span>
                         </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

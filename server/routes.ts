@@ -11,6 +11,7 @@ import {
   insertTimetableSchema,
   insertTimeSlotSchema,
   insertSlotAssignmentSchema,
+  insertExaminerSchema,
 } from "@shared/schema";
 import { z } from "zod";
 
@@ -645,6 +646,122 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching unassigned students:", error);
       res.status(500).json({ message: "Failed to fetch unassigned students" });
+    }
+  });
+
+  // Examiner routes (system admin only)
+  app.get('/api/examiners', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+      
+      const examiners = await storage.getAllExaminers();
+      res.json(examiners);
+    } catch (error) {
+      console.error("Error fetching examiners:", error);
+      res.status(500).json({ message: "Failed to fetch examiners" });
+    }
+  });
+
+  app.post('/api/examiners', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+      
+      const examinerData = insertExaminerSchema.parse(req.body);
+      const examiner = await storage.createExaminer(examinerData);
+      res.json(examiner);
+    } catch (error) {
+      console.error("Error creating examiner:", error);
+      res.status(400).json({ message: "Failed to create examiner" });
+    }
+  });
+
+  app.patch('/api/examiners/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+      
+      const examinerData = insertExaminerSchema.partial().parse(req.body);
+      const examiner = await storage.updateExaminer(req.params.id, examinerData);
+      res.json(examiner);
+    } catch (error) {
+      console.error("Error updating examiner:", error);
+      res.status(400).json({ message: "Failed to update examiner" });
+    }
+  });
+
+  app.delete('/api/examiners/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+      
+      await storage.deleteExaminer(req.params.id);
+      res.json({ message: "Examiner deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting examiner:", error);
+      res.status(400).json({ message: "Failed to delete examiner" });
+    }
+  });
+
+  // Assign examiner to timetable
+  app.post('/api/timetables/:id/assign-examiner', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+      
+      const { examinerId } = req.body;
+      const timetableId = req.params.id;
+      
+      // Get timetable to find number of days
+      const timetable = await storage.getTimetableById(timetableId);
+      if (!timetable) {
+        return res.status(404).json({ message: "Timetable not found" });
+      }
+      
+      const updatedTimetable = await storage.assignExaminerToTimetable(timetableId, examinerId, timetable.numberOfDays);
+      res.json(updatedTimetable);
+    } catch (error) {
+      console.error("Error assigning examiner:", error);
+      res.status(400).json({ message: "Failed to assign examiner" });
+    }
+  });
+
+  // Get all timetables with details (system admin only)
+  app.get('/api/admin/timetables', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+      
+      const timetables = await storage.getAllTimetablesWithDetails();
+      res.json(timetables);
+    } catch (error) {
+      console.error("Error fetching admin timetables:", error);
+      res.status(500).json({ message: "Failed to fetch timetables" });
     }
   });
 

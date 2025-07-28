@@ -126,6 +126,8 @@ export const timetables = pgTable("timetables", {
   paymentDueDate: date("payment_due_date"), // Calculated when timetable is approved
   createdById: varchar("created_by_id").references(() => users.id).notNull(),
   approvedById: varchar("approved_by_id").references(() => users.id),
+  examinerId: varchar("examiner_id").references(() => examiners.id),
+  examinerCost: integer("examiner_cost").default(0), // Total examiner cost in cents
   rejectionReason: text("rejection_reason"),
   totalDuration: integer("total_duration").default(0), // in minutes
   totalFees: integer("total_fees").default(0), // total fees in cents
@@ -149,6 +151,20 @@ export const timeSlots = pgTable("time_slots", {
   qualificationId: varchar("qualification_id").references(() => qualifications.id),
   title: varchar("title"),
   sortOrder: integer("sort_order").notNull(),
+});
+
+// Examiners table
+export const examiners = pgTable("examiners", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  firstName: varchar("first_name").notNull(),
+  lastName: varchar("last_name").notNull(),
+  email: varchar("email").unique().notNull(),
+  phone: varchar("phone"),
+  specializations: text("specializations").array(), // Array of qualification genres they can examine
+  dailyRate: integer("daily_rate").notNull().default(30000), // Daily rate in cents (£300 default)
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 // Student assignments to exam slots
@@ -205,7 +221,12 @@ export const timetablesRelations = relations(timetables, ({ one, many }) => ({
   school: one(schools, { fields: [timetables.schoolId], references: [schools.id] }),
   createdBy: one(users, { fields: [timetables.createdById], references: [users.id], relationName: "createdTimetables" }),
   approvedBy: one(users, { fields: [timetables.approvedById], references: [users.id], relationName: "approvedTimetables" }),
+  examiner: one(examiners, { fields: [timetables.examinerId], references: [examiners.id] }),
   timeSlots: many(timeSlots),
+}));
+
+export const examinersRelations = relations(examiners, ({ many }) => ({
+  timetables: many(timetables),
 }));
 
 export const timeSlotsRelations = relations(timeSlots, ({ one, many }) => ({
@@ -230,9 +251,14 @@ export const insertStudentQualificationSchema = createInsertSchema(studentQualif
 export const insertTimetableSchema = createInsertSchema(timetables).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertTimeSlotSchema = createInsertSchema(timeSlots).omit({ id: true });
 export const insertSlotAssignmentSchema = createInsertSchema(slotAssignments).omit({ id: true, assignedAt: true });
+export const insertExaminerSchema = createInsertSchema(examiners).omit({ id: true, createdAt: true, updatedAt: true });
 
 // Types
 export type UpsertUser = typeof users.$inferInsert;
+
+// Examiner types
+export type Examiner = typeof examiners.$inferSelect;
+export type InsertExaminer = typeof examiners.$inferInsert;
 export type User = typeof users.$inferSelect;
 export type InsertSchool = z.infer<typeof insertSchoolSchema>;
 export type School = typeof schools.$inferSelect;

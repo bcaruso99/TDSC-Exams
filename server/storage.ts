@@ -8,6 +8,7 @@ import {
   timetables,
   timeSlots,
   slotAssignments,
+  examiners,
   type User,
   type UpsertUser,
   type School,
@@ -26,6 +27,8 @@ import {
   type InsertTimeSlot,
   type SlotAssignment,
   type InsertSlotAssignment,
+  type Examiner,
+  type InsertExaminer,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, sql } from "drizzle-orm";
@@ -81,6 +84,14 @@ export interface IStorage {
   getTimetablesPendingApproval(): Promise<Timetable[]>;
   approveTimetable(id: string, approvedById: string): Promise<Timetable>;
   rejectTimetable(id: string, rejectionReason: string): Promise<Timetable>;
+  
+  // Examiner operations
+  getAllExaminers(): Promise<Examiner[]>;
+  createExaminer(examiner: InsertExaminer): Promise<Examiner>;
+  updateExaminer(id: string, examiner: Partial<InsertExaminer>): Promise<Examiner>;
+  deleteExaminer(id: string): Promise<void>;
+  assignExaminerToTimetable(timetableId: string, examinerId: string, numberOfDays: number): Promise<Timetable>;
+  getAllTimetablesWithDetails(): Promise<any[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -971,6 +982,80 @@ export class DatabaseStorage implements IStorage {
       updatedAt: new Date(),
     }).where(eq(timetables.id, id)).returning();
     return updatedTimetable;
+  }
+
+  // Examiner operations
+  async getAllExaminers(): Promise<Examiner[]> {
+    return await db.select().from(examiners).where(eq(examiners.isActive, true)).orderBy(asc(examiners.lastName), asc(examiners.firstName));
+  }
+
+  async createExaminer(examiner: InsertExaminer): Promise<Examiner> {
+    const [newExaminer] = await db.insert(examiners).values(examiner).returning();
+    return newExaminer;
+  }
+
+  async updateExaminer(id: string, examiner: Partial<InsertExaminer>): Promise<Examiner> {
+    const [updated] = await db
+      .update(examiners)
+      .set({ ...examiner, updatedAt: new Date() })
+      .where(eq(examiners.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteExaminer(id: string): Promise<void> {
+    await db.update(examiners).set({ isActive: false, updatedAt: new Date() }).where(eq(examiners.id, id));
+  }
+
+  async assignExaminerToTimetable(timetableId: string, examinerId: string, numberOfDays: number): Promise<Timetable> {
+    // Get examiner daily rate
+    const [examiner] = await db.select().from(examiners).where(eq(examiners.id, examinerId));
+    if (!examiner) {
+      throw new Error('Examiner not found');
+    }
+
+    const examinerCost = examiner.dailyRate * numberOfDays;
+
+    const [updated] = await db
+      .update(timetables)
+      .set({ 
+        examinerId, 
+        examinerCost,
+        status: 'examiner_assigned',
+        updatedAt: new Date() 
+      })
+      .where(eq(timetables.id, timetableId))
+      .returning();
+    return updated;
+  }
+
+  async getAllTimetablesWithDetails(): Promise<any[]> {
+    const result = await db
+      .select({
+        id: timetables.id,
+        name: timetables.name,
+        startDate: timetables.startDate,
+        startTime: timetables.startTime,
+        numberOfDays: timetables.numberOfDays,
+        status: timetables.status,
+        paymentStatus: timetables.paymentStatus,
+        paymentDueDate: timetables.paymentDueDate,
+        totalFees: timetables.totalFees,
+        examinerCost: timetables.examinerCost,
+        createdAt: timetables.createdAt,
+        schoolName: schools.name,
+        schoolOwner: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
+        venueName: venues.name,
+        examinerName: sql<string>`${examiners.firstName} || ' ' || ${examiners.lastName}`,
+      })
+      .from(timetables)
+      .leftJoin(schools, eq(timetables.schoolId, schools.id))
+      .leftJoin(users, eq(schools.ownerId, users.id))
+      .leftJoin(venues, eq(timetables.venueId, venues.id))
+      .leftJoin(examiners, eq(timetables.examinerId, examiners.id))
+      .orderBy(desc(timetables.createdAt));
+
+    return result;
   }
 }
 

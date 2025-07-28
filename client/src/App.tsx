@@ -11,6 +11,7 @@ import AdminDashboard from "@/pages/admin-dashboard";
 import QualificationManagement from "@/pages/fee-management";
 import SchoolManagement from "@/pages/school-management";
 import UserManagement from "@/pages/user-management";
+import ExaminerManagement from "@/pages/examiner-management";
 import Timetables from "@/pages/timetables";
 import TimetableBuilder from "@/pages/timetable-builder";
 import TimetablePreview from "@/pages/timetable-preview";
@@ -42,6 +43,7 @@ function Router() {
               <Route path="/qualifications" component={QualificationManagement} />
               <Route path="/schools" component={SchoolManagement} />
               <Route path="/users" component={UserManagement} />
+              <Route path="/examiner-management" component={ExaminerManagement} />
               <Route path="/timetables" component={Timetables} />
               <Route path="/timetables/:id/builder" component={TimetableBuilder} />
               <Route path="/timetables/:id/preview" component={TimetablePreview} />
