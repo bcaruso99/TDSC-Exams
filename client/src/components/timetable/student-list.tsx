@@ -71,7 +71,7 @@ export default function StudentList({ students, isLoading, timetableId }: Studen
         </div>
       </CardHeader>
       
-      <CardContent className="p-4 max-h-96 overflow-y-auto">
+      <CardContent className="p-4 max-h-[calc(100vh-12rem)] overflow-y-auto">
         {isLoading ? (
           <div className="space-y-3">
             {[...Array(4)].map((_, i) => (

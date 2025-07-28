@@ -424,16 +424,18 @@ export default function TimetableBuilder() {
       </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        {/* Student List */}
+        {/* Student List - Sticky */}
         <div className="lg:col-span-1">
-          <StudentList
-            students={allStudents}
-            isLoading={studentsLoading}
-            timetableId={timetableId!}
-          />
+          <div className="sticky top-4">
+            <StudentList
+              students={allStudents}
+              isLoading={studentsLoading}
+              timetableId={timetableId!}
+            />
+          </div>
         </div>
 
-        {/* Multi-Day Timetable */}
+        {/* Multi-Day Timetable - Scrollable */}
         <div className="lg:col-span-3 space-y-4">
           {Array.from({ length: timetableData?.numberOfDays || 1 }, (_, i) => i + 1).map((dayNumber) => {
             const isExpanded = expandedDays.has(dayNumber);
