@@ -9,6 +9,7 @@ interface Student {
   id: string;
   firstName: string;
   lastName: string;
+  assignmentCount: number;
   qualifications: Array<{
     id: string;
     level: string;
@@ -88,8 +89,19 @@ export default function StudentList({ students, isLoading, timetableId }: Studen
                 <div className="student-card bg-gray-50 border border-gray-200 rounded-lg p-3 cursor-move hover:bg-gray-100 transition-colors">
                   <div className="flex items-center justify-between">
                     <div className="flex-1">
-                      <div className="font-medium text-sm text-gray-900">
-                        {student.firstName} {student.lastName}
+                      <div className="flex items-center justify-between">
+                        <div className="font-medium text-sm text-gray-900">
+                          {student.firstName} {student.lastName}
+                        </div>
+                        {student.assignmentCount > 0 && (
+                          <Badge 
+                            variant="secondary" 
+                            className="ml-2 text-xs bg-blue-100 text-blue-800 border-blue-200"
+                            data-testid={`assignment-count-${student.id}`}
+                          >
+                            {student.assignmentCount} slot{student.assignmentCount !== 1 ? 's' : ''}
+                          </Badge>
+                        )}
                       </div>
                       <div className="flex flex-wrap gap-1 mt-2">
                         {student.qualifications.map(qual => (

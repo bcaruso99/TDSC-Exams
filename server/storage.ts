@@ -378,10 +378,32 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getUnassignedStudentsByTimetable(schoolId: string, timetableId: string): Promise<(Student & { qualifications: StudentQualification[] })[]> {
+  async getUnassignedStudentsByTimetable(schoolId: string, timetableId: string): Promise<(Student & { qualifications: StudentQualification[]; assignmentCount: number })[]> {
     // Get all students for the school - students can be assigned to multiple slots
     // so we return all students, allowing them to be assigned to multiple exams
-    return await this.getStudentsBySchoolId(schoolId);
+    const studentsWithQuals = await this.getStudentsBySchoolId(schoolId);
+    
+    // Get assignment counts for all students in this timetable
+    const assignmentCounts = await db
+      .select({
+        studentId: slotAssignments.studentId,
+        assignmentCount: sql<number>`count(*)`.as('assignmentCount')
+      })
+      .from(slotAssignments)
+      .innerJoin(timeSlots, eq(slotAssignments.slotId, timeSlots.id))
+      .where(eq(timeSlots.timetableId, timetableId))
+      .groupBy(slotAssignments.studentId);
+
+    const assignmentCountMap = new Map();
+    assignmentCounts.forEach(row => {
+      assignmentCountMap.set(row.studentId, row.assignmentCount);
+    });
+
+    // Add assignment counts to student data
+    return studentsWithQuals.map(student => ({
+      ...student,
+      assignmentCount: assignmentCountMap.get(student.id) || 0
+    }));
   }
 
   // Dynamic fee recalculation
