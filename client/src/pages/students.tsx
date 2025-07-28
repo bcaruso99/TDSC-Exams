@@ -72,10 +72,18 @@ export default function Students() {
       const res = await apiRequest("POST", "/api/students", data);
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data, variables, context: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/students"] });
-      setIsCreateDialogOpen(false);
+      
+      const shouldClose = context?.shouldClose !== false;
+      
+      if (shouldClose) {
+        setIsCreateDialogOpen(false);
+      }
+      
+      // Reset form for next student
       form.reset();
+      
       toast({
         title: "Success",
         description: "Student created successfully",
@@ -199,8 +207,24 @@ export default function Students() {
     },
   });
 
-  const onSubmit = (data: CreateStudentForm) => {
-    createStudentMutation.mutate(data);
+  const onSubmit = (data: CreateStudentForm, shouldClose: boolean = true) => {
+    createStudentMutation.mutate(data, {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["/api/students"] });
+        
+        if (shouldClose) {
+          setIsCreateDialogOpen(false);
+        }
+        
+        // Reset form for next student
+        form.reset();
+        
+        toast({
+          title: "Success",
+          description: "Student created successfully",
+        });
+      },
+    });
   };
 
   const onAddQualification = (data: any) => {
@@ -250,7 +274,7 @@ export default function Students() {
               <DialogTitle>Add New Student</DialogTitle>
             </DialogHeader>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" data-testid="form-create-student">
+              <div className="space-y-4" data-testid="form-create-student">
                 <div className="grid grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
@@ -344,7 +368,7 @@ export default function Students() {
                   )}
                 />
 
-                <div className="flex justify-end space-x-2 pt-4">
+                <div className="flex justify-between space-x-3 pt-4">
                   <Button 
                     type="button" 
                     variant="outline" 
@@ -353,15 +377,27 @@ export default function Students() {
                   >
                     Cancel
                   </Button>
-                  <Button 
-                    type="submit" 
-                    disabled={createStudentMutation.isPending}
-                    data-testid="button-submit-create"
-                  >
-                    {createStudentMutation.isPending ? "Adding..." : "Add Student"}
-                  </Button>
+                  <div className="flex space-x-2">
+                    <Button 
+                      type="button"
+                      variant="outline"
+                      onClick={() => onSubmit(form.getValues(), false)}
+                      disabled={createStudentMutation.isPending || !form.formState.isValid}
+                      data-testid="button-save-add-another-student"
+                    >
+                      {createStudentMutation.isPending ? "Saving..." : "Save & Add Another"}
+                    </Button>
+                    <Button 
+                      type="button"
+                      onClick={() => onSubmit(form.getValues(), true)}
+                      disabled={createStudentMutation.isPending || !form.formState.isValid}
+                      data-testid="button-save-close-student"
+                    >
+                      {createStudentMutation.isPending ? "Saving..." : "Save & Close"}
+                    </Button>
+                  </div>
                 </div>
-              </form>
+              </div>
             </Form>
           </DialogContent>
         </Dialog>
