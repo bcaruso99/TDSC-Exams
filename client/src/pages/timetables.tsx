@@ -24,6 +24,7 @@ const createTimetableSchema = insertTimetableSchema.omit({
   name: z.string().min(1, "Name is required"),
   startDate: z.string().min(1, "Start date is required"),
   numberOfDays: z.coerce.number().int().min(1, "Must be at least 1 day").max(7, "Cannot exceed 7 days"),
+  startTime: z.string().min(1, "Start time is required"),
   venueId: z.string().min(1, "Venue is required"),
 });
 
@@ -49,9 +50,8 @@ export default function Timetables() {
       name: "",
       startDate: "",
       numberOfDays: 1,
+      startTime: "09:00",
       venueId: "",
-      status: "draft",
-      totalDuration: 0,
     },
   });
 
@@ -226,6 +226,24 @@ export default function Timetables() {
                     )}
                   />
                 </div>
+
+                <FormField
+                  control={form.control}
+                  name="startTime"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Start Time</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="time" 
+                          {...field} 
+                          data-testid="input-timetable-start-time"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
                 <FormField
                   control={form.control}

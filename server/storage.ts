@@ -451,12 +451,22 @@ export class DatabaseStorage implements IStorage {
     const [slot] = await db.select().from(timeSlots).where(eq(timeSlots.id, slotId));
     if (!slot) return;
 
-    // Get all slots for this timetable ordered by sortOrder
+    // Get the timetable to use its start time
+    const [timetable] = await db.select().from(timetables).where(eq(timetables.id, slot.timetableId));
+    if (!timetable) return;
+
+    // Get all slots for this timetable and day ordered by sortOrder
     const allSlots = await db.select().from(timeSlots)
-      .where(eq(timeSlots.timetableId, slot.timetableId))
+      .where(and(
+        eq(timeSlots.timetableId, slot.timetableId),
+        eq(timeSlots.dayNumber, slot.dayNumber)
+      ))
       .orderBy(asc(timeSlots.sortOrder));
 
-    let currentTime = allSlots[0]?.startTime || "09:00";
+    if (allSlots.length === 0) return;
+
+    // Start with timetable's start time for the first slot of each day
+    let currentTime = timetable.startTime || "09:00";
     let totalDuration = 0;
 
     // Recalculate each slot's duration and start time
