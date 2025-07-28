@@ -170,23 +170,11 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
       return;
     }
 
-    // Find a matching qualification for the student
-    const matchingQual = studentData.qualifications.find((qual: any) => 
-      qual.qualificationId === slot.qualificationId
-    );
-    
-    if (matchingQual) {
-      addAssignmentMutation.mutate({
-        studentId: studentData.id,
-        qualificationId: slot.qualificationId,
-      });
-    } else {
-      toast({
-        title: "Error",
-        description: "Student doesn't have the required qualification for this slot",
-        variant: "destructive",
-      });
-    }
+    // Assign student to the slot with the slot's qualification
+    addAssignmentMutation.mutate({
+      studentId: studentData.id,
+      qualificationId: slot.qualificationId,
+    });
   };
 
   return (
