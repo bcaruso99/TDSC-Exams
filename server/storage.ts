@@ -219,6 +219,8 @@ export class DatabaseStorage implements IStorage {
         day: timeSlots.dayNumber,
         startTime: timeSlots.startTime,
         duration: timeSlots.duration,
+        type: timeSlots.type,
+        title: timeSlots.title,
         qualificationLevel: qualifications.level,
         qualificationGenre: qualifications.genre,
       })
@@ -240,12 +242,23 @@ export class DatabaseStorage implements IStorage {
           .leftJoin(students, eq(slotAssignments.studentId, students.id))
           .where(eq(slotAssignments.slotId, slot.id));
 
+        // Handle different slot types
+        let qualification;
+        if (slot.type === 'break' || slot.type === 'lunch') {
+          qualification = {
+            level: slot.title || (slot.type === 'break' ? 'Break' : 'Lunch'),
+            genre: `${slot.duration} minutes`
+          };
+        } else {
+          qualification = {
+            level: slot.qualificationLevel || 'Exam',
+            genre: slot.qualificationGenre || 'TBD',
+          };
+        }
+
         return {
           ...slot,
-          qualification: {
-            level: slot.qualificationLevel || 'Unknown',
-            genre: slot.qualificationGenre || 'Unknown',
-          },
+          qualification,
           students: studentsResult,
         };
       })
@@ -351,7 +364,7 @@ export class DatabaseStorage implements IStorage {
             <tr>
               <td style="padding: 8px;">${formatTime(slot.startTime)}</td>
               <td style="padding: 8px;">${formatDuration(slot.duration)}</td>
-              <td style="padding: 8px;">${slot.qualification.level} ${slot.qualification.genre}</td>
+              <td style="padding: 8px;">${slot.qualification.level}${slot.qualification.genre !== `${slot.duration} minutes` ? ' ' + slot.qualification.genre : ''}</td>
               <td style="padding: 8px;">${slot.students.map((s: any) => s.firstName + ' ' + s.lastName).join(', ') || 'No students'}</td>
             </tr>
           `).join('')}
