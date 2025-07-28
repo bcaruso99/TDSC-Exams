@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -413,6 +414,9 @@ export default function AdminDashboard() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Assign Examiner</DialogTitle>
+            <DialogDescription>
+              Select an examiner to assign to this timetable. The examiner cost will be automatically calculated.
+            </DialogDescription>
           </DialogHeader>
           {selectedTimetable && (
             <div className="space-y-4">
@@ -459,6 +463,9 @@ export default function AdminDashboard() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Approve Timetable</DialogTitle>
+            <DialogDescription>
+              Review and approve this timetable submission. This will set payment terms and enable examiner assignment.
+            </DialogDescription>
           </DialogHeader>
           {selectedTimetable && (
             <div className="space-y-4">
