@@ -12,7 +12,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertTimetableSchema, type Timetable, type Venue, type School } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Calendar, Plus, Edit, Trash2, Clock, CheckCircle, XCircle, Filter, Building2, Eye, CreditCard } from "lucide-react";
+import { Calendar, Plus, Edit, Trash2, Clock, CheckCircle, XCircle, Filter, Building2, Eye, CreditCard, DollarSign } from "lucide-react";
 import { Link } from "wouter";
 import { z } from "zod";
 import { isUnauthorizedError } from "@/lib/authUtils";
@@ -63,6 +63,68 @@ export default function Timetables() {
     queryKey: ["/api/venues"],
     retry: false,
   });
+
+  // Utility function to format currency
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-GB", {
+      style: "currency",
+      currency: "GBP",
+    }).format(amount / 100);
+  };
+
+  // Custom hook to fetch balance data for a timetable
+  const useTimetableBalance = (timetableId: string) => {
+    return useQuery<{
+      totalFees: number;
+      totalPaid: number;
+      balance: number;
+    }>({
+      queryKey: [`/api/timetables/${timetableId}/balance`],
+      retry: false,
+      enabled: !!timetableId,
+    });
+  };
+
+  // Component to display payment information for a timetable
+  const TimetablePaymentInfo = ({ timetableId }: { timetableId: string }) => {
+    const { data: balance, isLoading } = useTimetableBalance(timetableId);
+
+    if (isLoading) {
+      return (
+        <div className="flex items-center space-x-4 text-sm text-gray-600">
+          <div className="animate-pulse">
+            <div className="h-4 bg-gray-200 rounded w-20"></div>
+          </div>
+        </div>
+      );
+    }
+
+    if (!balance) return null;
+
+    return (
+      <div className="border-t pt-3 mt-3">
+        <div className="flex items-center justify-between text-sm">
+          <div className="flex items-center space-x-4">
+            <div className="flex items-center">
+              <DollarSign className="h-4 w-4 mr-1 text-gray-500" />
+              <span className="text-gray-600">Total: </span>
+              <span className="font-medium">{formatCurrency(balance.totalFees)}</span>
+            </div>
+            <div className="flex items-center">
+              <span className="text-gray-600">Paid: </span>
+              <span className="font-medium text-green-600">{formatCurrency(balance.totalPaid)}</span>
+            </div>
+            <div className="flex items-center">
+              <span className="text-gray-600">Due: </span>
+              <span className={`font-medium ${balance.balance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                {formatCurrency(balance.balance)}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const form = useForm<CreateTimetableForm>({
     resolver: zodResolver(createTimetableSchema),
@@ -505,7 +567,10 @@ export default function Timetables() {
                   </div>
                 </div>
 
-                <div className="flex items-center space-x-2">
+                {/* Payment Information */}
+                <TimetablePaymentInfo timetableId={timetable.id} />
+
+                <div className="flex items-center space-x-2 mt-4">
                   <Link href={`/timetables/${timetable.id}/builder`} className="flex-1">
                     <Button variant="outline" size="sm" className="w-full" data-testid={`button-edit-${timetable.id}`}>
                       <Edit className="h-4 w-4 mr-2" />

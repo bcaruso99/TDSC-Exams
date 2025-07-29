@@ -4,7 +4,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Calendar, Users, MapPin, Clock, Plus } from "lucide-react";
+import { Calendar, Users, MapPin, Clock, Plus, DollarSign } from "lucide-react";
 import { Link } from "wouter";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import SchoolOnboarding from "@/components/school-onboarding";
@@ -28,6 +28,68 @@ export default function Dashboard() {
     queryKey: ["/api/venues"],
     retry: false,
   });
+
+  // Utility function to format currency
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-GB", {
+      style: "currency",
+      currency: "GBP",
+    }).format(amount / 100);
+  };
+
+  // Custom hook to fetch balance data for a timetable
+  const useTimetableBalance = (timetableId: string) => {
+    return useQuery<{
+      totalFees: number;
+      totalPaid: number;
+      balance: number;
+    }>({
+      queryKey: [`/api/timetables/${timetableId}/balance`],
+      retry: false,
+      enabled: !!timetableId,
+    });
+  };
+
+  // Component to display payment information for a timetable
+  const TimetablePaymentInfo = ({ timetableId }: { timetableId: string }) => {
+    const { data: balance, isLoading } = useTimetableBalance(timetableId);
+
+    if (isLoading) {
+      return (
+        <div className="flex items-center space-x-4 text-sm text-gray-600">
+          <div className="animate-pulse">
+            <div className="h-4 bg-gray-200 rounded w-20"></div>
+          </div>
+        </div>
+      );
+    }
+
+    if (!balance) return null;
+
+    return (
+      <div className="border-t pt-3 mt-3">
+        <div className="flex items-center justify-between text-sm">
+          <div className="flex items-center space-x-4">
+            <div className="flex items-center">
+              <DollarSign className="h-4 w-4 mr-1 text-gray-500" />
+              <span className="text-gray-600">Total: </span>
+              <span className="font-medium">{formatCurrency(balance.totalFees)}</span>
+            </div>
+            <div className="flex items-center">
+              <span className="text-gray-600">Paid: </span>
+              <span className="font-medium text-green-600">{formatCurrency(balance.totalPaid)}</span>
+            </div>
+            <div className="flex items-center">
+              <span className="text-gray-600">Due: </span>
+              <span className={`font-medium ${balance.balance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                {formatCurrency(balance.balance)}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -175,26 +237,30 @@ export default function Dashboard() {
             ) : timetables.length > 0 ? (
               <div className="space-y-4">
                 {timetables.slice(0, 5).map((timetable) => (
-                  <div key={timetable.id} className="flex items-center justify-between p-3 rounded-lg border" data-testid={`card-timetable-${timetable.id}`}>
-                    <div className="flex items-center space-x-3">
-                      <div>
-                        <h4 className="font-medium text-gray-900">{timetable.name}</h4>
-                        <p className="text-sm text-gray-600">
-                          {timetable.startDate ? new Date(timetable.startDate).toLocaleDateString() : 'No date set'}
-                        </p>
+                  <div key={timetable.id} className="p-4 rounded-lg border" data-testid={`card-timetable-${timetable.id}`}>
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center space-x-3">
+                        <div>
+                          <h4 className="font-medium text-gray-900">{timetable.name}</h4>
+                          <p className="text-sm text-gray-600">
+                            {timetable.startDate ? new Date(timetable.startDate).toLocaleDateString() : 'No date set'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium border ${getStatusBadgeClass(timetable.status || "draft")}`}>
+                          {getStatusIcon(timetable.status || "draft")}
+                          <span className="ml-1 capitalize">{(timetable.status || "draft").replace('_', ' ')}</span>
+                        </span>
+                        <Link href={`/timetables/${timetable.id}/builder`}>
+                          <Button variant="ghost" size="sm" data-testid={`button-edit-timetable-${timetable.id}`}>
+                            Edit
+                          </Button>
+                        </Link>
                       </div>
                     </div>
-                    <div className="flex items-center space-x-2">
-                      <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium border ${getStatusBadgeClass(timetable.status || "draft")}`}>
-                        {getStatusIcon(timetable.status || "draft")}
-                        <span className="ml-1 capitalize">{(timetable.status || "draft").replace('_', ' ')}</span>
-                      </span>
-                      <Link href={`/timetables/${timetable.id}/builder`}>
-                        <Button variant="ghost" size="sm" data-testid={`button-edit-timetable-${timetable.id}`}>
-                          Edit
-                        </Button>
-                      </Link>
-                    </div>
+                    {/* Payment Information */}
+                    <TimetablePaymentInfo timetableId={timetable.id} />
                   </div>
                 ))}
               </div>
