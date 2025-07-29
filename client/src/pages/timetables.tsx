@@ -515,7 +515,7 @@ export default function Timetables() {
       )}
 
       {timetablesLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {[...Array(6)].map((_, i) => (
             <Card key={i} className="animate-pulse">
               <CardHeader>
@@ -532,7 +532,7 @@ export default function Timetables() {
           ))}
         </div>
       ) : filteredTimetables.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {filteredTimetables.map((timetable) => (
             <Card key={timetable.id} className="hover:shadow-lg transition-shadow" data-testid={`card-timetable-${timetable.id}`}>
               <CardHeader>
