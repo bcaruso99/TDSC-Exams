@@ -164,3 +164,4 @@ The application follows a monorepo structure with clear separation between clien
 - **Transfer Status Management**: Rejected transfers maintain student as inactive at current school, approved transfers complete the transfer process
 - **Transfer History Display**: Student preview pages now show complete transfer history with transfer codes, dates, schools involved, status, and response notes
 - **Smart Transfer Status Display**: Only pending transfers show in student lists; approved/rejected transfers are cleared from the main view but preserved in history
+- **System Administrator Transfer Monitoring**: Comprehensive dashboard for system admins to monitor all student transfer activity across all schools with filtering by status

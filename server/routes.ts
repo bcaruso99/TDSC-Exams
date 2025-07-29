@@ -866,6 +866,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin Student Transfer monitoring route
+  app.get('/api/admin/student-transfers', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+      
+      const transfers = await storage.getAllStudentTransfers();
+      res.json(transfers);
+    } catch (error) {
+      console.error("Error fetching admin transfers:", error);
+      res.status(500).json({ message: "Failed to fetch transfers" });
+    }
+  });
+
   // Student Transfer routes
   app.post('/api/student-transfers', isAuthenticated, async (req: any, res) => {
     try {

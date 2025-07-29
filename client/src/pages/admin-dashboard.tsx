@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   Dialog,
   DialogContent,
@@ -16,7 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Calendar, Building2, Users, DollarSign, Filter, UserCheck, Eye, CheckCircle, XCircle } from "lucide-react";
+import { Calendar, Building2, Users, DollarSign, Filter, UserCheck, Eye, CheckCircle, XCircle, ArrowRightLeft } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Link } from "wouter";
 
@@ -47,6 +48,29 @@ type Examiner = {
   isActive: boolean;
 };
 
+type StudentTransfer = {
+  id: string;
+  transferCode: string;
+  status: 'pending' | 'approved' | 'rejected';
+  requestDate: string;
+  responseDate?: string;
+  notes?: string;
+  student: {
+    id: string;
+    studentId: string;
+    firstName: string;
+    lastName: string;
+  };
+  fromSchool: {
+    id: string;
+    name: string;
+  };
+  toSchool?: {
+    id: string;
+    name: string;
+  };
+};
+
 export default function AdminDashboard() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -57,6 +81,7 @@ export default function AdminDashboard() {
   const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
   const [selectedExaminerId, setSelectedExaminerId] = useState<string>("");
   const [isApprovalDialogOpen, setIsApprovalDialogOpen] = useState(false);
+  const [transferStatusFilter, setTransferStatusFilter] = useState<string>("all");
 
   // Redirect if not system admin
   useEffect(() => {
@@ -71,6 +96,11 @@ export default function AdminDashboard() {
 
   const { data: timetables = [], isLoading: timetablesLoading } = useQuery({
     queryKey: ["/api/admin/timetables"],
+    enabled: user?.role === 'system_admin',
+  });
+
+  const { data: transfers = [], isLoading: transfersLoading } = useQuery({
+    queryKey: ["/api/admin/student-transfers"],
     enabled: user?.role === 'system_admin',
   });
 
@@ -186,6 +216,12 @@ export default function AdminDashboard() {
   const totalExamCosts = filteredTimetables.reduce((sum: number, t: TimetableWithDetails) => sum + (t.examinerCost || 0), 0);
   const totalExamFees = filteredTimetables.reduce((sum: number, t: TimetableWithDetails) => sum + (t.totalFees || 0), 0);
 
+  // Filter transfers
+  const filteredTransfers = (transfers as StudentTransfer[]).filter((transfer: StudentTransfer) => {
+    if (transferStatusFilter !== "all" && transfer.status !== transferStatusFilter) return false;
+    return true;
+  });
+
   if (user?.role !== 'system_admin') {
     return (
       <div className="container mx-auto py-6">
@@ -197,7 +233,7 @@ export default function AdminDashboard() {
     );
   }
 
-  if (timetablesLoading || examinersLoading) {
+  if (timetablesLoading || examinersLoading || transfersLoading) {
     return (
       <div className="container mx-auto py-6">
         <div className="flex items-center justify-center h-64">
@@ -505,6 +541,106 @@ export default function AdminDashboard() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Student Transfer Activity Section */}
+      <Card className="mt-6">
+        <CardHeader>
+          <div className="flex justify-between items-center">
+            <div className="flex items-center">
+              <ArrowRightLeft className="h-5 w-5 mr-2" />
+              <div>
+                <CardTitle>Student Transfer Activity</CardTitle>
+                <p className="text-sm text-muted-foreground">Monitor all inter-school student transfers</p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Select value={transferStatusFilter} onValueChange={setTransferStatusFilter}>
+                <SelectTrigger className="w-40" data-testid="select-transfer-status-filter">
+                  <SelectValue placeholder="All Statuses" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="approved">Approved</SelectItem>
+                  <SelectItem value="rejected">Rejected</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {filteredTransfers.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              <ArrowRightLeft className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <p>No student transfers found</p>
+              <p className="text-sm">Transfer requests will appear here when schools initiate them</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b">
+                    <th className="text-left p-2 font-medium">Transfer Code</th>
+                    <th className="text-left p-2 font-medium">Student</th>
+                    <th className="text-left p-2 font-medium">From School</th>
+                    <th className="text-left p-2 font-medium">To School</th>
+                    <th className="text-left p-2 font-medium">Request Date</th>
+                    <th className="text-left p-2 font-medium">Status</th>
+                    <th className="text-left p-2 font-medium">Response Date</th>
+                    <th className="text-left p-2 font-medium">Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredTransfers.map((transfer: StudentTransfer) => (
+                    <tr key={transfer.id} className="border-b hover:bg-muted/50" data-testid={`row-admin-transfer-${transfer.id}`}>
+                      <td className="p-2" data-testid={`text-admin-transfer-code-${transfer.id}`}>
+                        <span className="font-mono text-sm bg-gray-100 px-2 py-1 rounded">
+                          {transfer.transferCode}
+                        </span>
+                      </td>
+                      <td className="p-2" data-testid={`text-admin-student-${transfer.id}`}>
+                        <div>
+                          <p className="font-medium">{transfer.student.firstName} {transfer.student.lastName}</p>
+                          <p className="text-xs text-muted-foreground">ID: {transfer.student.studentId}</p>
+                        </div>
+                      </td>
+                      <td className="p-2" data-testid={`text-admin-from-school-${transfer.id}`}>
+                        {transfer.fromSchool.name}
+                      </td>
+                      <td className="p-2" data-testid={`text-admin-to-school-${transfer.id}`}>
+                        {transfer.toSchool?.name || 'Pending assignment'}
+                      </td>
+                      <td className="p-2" data-testid={`text-admin-request-date-${transfer.id}`}>
+                        {formatDate(transfer.requestDate)}
+                      </td>
+                      <td className="p-2" data-testid={`badge-admin-transfer-status-${transfer.id}`}>
+                        <Badge 
+                          variant={
+                            transfer.status === 'pending' ? 'secondary' :
+                            transfer.status === 'approved' ? 'default' : 'destructive'
+                          }
+                        >
+                          {transfer.status}
+                        </Badge>
+                      </td>
+                      <td className="p-2" data-testid={`text-admin-response-date-${transfer.id}`}>
+                        {transfer.responseDate ? formatDate(transfer.responseDate) : '-'}
+                      </td>
+                      <td className="p-2" data-testid={`text-admin-transfer-notes-${transfer.id}`}>
+                        {transfer.notes ? (
+                          <div className="max-w-xs truncate" title={transfer.notes}>
+                            {transfer.notes}
+                          </div>
+                        ) : '-'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
