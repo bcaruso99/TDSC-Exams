@@ -8,15 +8,20 @@ import memoize from "memoizee";
 import connectPg from "connect-pg-simple";
 import { storage } from "./storage";
 
-if (!process.env.REPLIT_DOMAINS) {
-  throw new Error("Environment variable REPLIT_DOMAINS not provided");
+// REPLIT_DOMAINS is only required if REPL_ID is available (for Replit deployments)
+if (process.env.REPL_ID && !process.env.REPLIT_DOMAINS) {
+  throw new Error("Environment variable REPLIT_DOMAINS not provided when REPL_ID is set");
 }
 
 const getOidcConfig = memoize(
   async () => {
+    // Skip OIDC config if REPL_ID is not available (for non-Replit deployments)
+    if (!process.env.REPL_ID) {
+      return null;
+    }
     return await client.discovery(
       new URL(process.env.ISSUER_URL ?? "https://replit.com/oidc"),
-      process.env.REPL_ID!
+      process.env.REPL_ID
     );
   },
   { maxAge: 3600 * 1000 }
@@ -75,6 +80,12 @@ export async function setupAuth(app: Express) {
 
   const config = await getOidcConfig();
 
+  // Skip Replit auth setup if REPL_ID is not available (for non-Replit deployments)
+  if (!config || !process.env.REPL_ID || !process.env.REPLIT_DOMAINS) {
+    console.log("⚠ REPL_ID or REPLIT_DOMAINS not available, skipping Replit authentication setup");
+    return;
+  }
+
   const verify: VerifyFunction = async (
     tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers,
     verified: passport.AuthenticateCallback
@@ -118,12 +129,17 @@ export async function setupAuth(app: Express) {
 
   app.get("/api/logout", (req, res) => {
     req.logout(() => {
-      res.redirect(
-        client.buildEndSessionUrl(config, {
-          client_id: process.env.REPL_ID!,
-          post_logout_redirect_uri: `${req.protocol}://${req.hostname}`,
-        }).href
-      );
+      if (config && process.env.REPL_ID) {
+        res.redirect(
+          client.buildEndSessionUrl(config, {
+            client_id: process.env.REPL_ID,
+            post_logout_redirect_uri: `${req.protocol}://${req.hostname}`,
+          }).href
+        );
+      } else {
+        // Simple logout redirect for non-Replit deployments
+        res.redirect('/');
+      }
     });
   });
 }
@@ -148,6 +164,9 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
 
   try {
     const config = await getOidcConfig();
+    if (!config) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
     const tokenResponse = await client.refreshTokenGrant(config, refreshToken);
     updateUserSession(user, tokenResponse);
     return next();

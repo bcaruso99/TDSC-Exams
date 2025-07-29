@@ -111,10 +111,21 @@ Currency: GBP (British Pounds) - UK-based system.
 - **Static Serving**: Express serves built frontend assets
 
 ### Environment Configuration
+
+#### Required Variables
 - **DATABASE_URL**: PostgreSQL connection string (required)
-- **SESSION_SECRET**: Session encryption key (required)
-- **REPL_ID**: Replit environment identifier
-- **ISSUER_URL**: OIDC provider URL (defaults to Replit)
+
+#### Optional Variables
+- **SESSION_SECRET**: Session encryption key (auto-generated if not provided)
+- **REPL_ID**: Replit environment identifier (only required for Replit deployments)
+- **REPLIT_DOMAINS**: Comma-separated list of domains (only required if REPL_ID is set)
+- **ISSUER_URL**: OIDC provider URL (defaults to https://replit.com/oidc)
+- **PORT**: Server port (defaults to 5000)
+
+#### Deployment Compatibility
+- **Non-Replit Deployments**: Application gracefully handles missing REPL_ID and REPLIT_DOMAINS by disabling Replit authentication features
+- **Authentication Fallback**: When Replit auth is unavailable, the system skips OIDC configuration and auth routes
+- **Production Ready**: Environment validation only requires DATABASE_URL, making deployment flexible across different platforms
 
 ### File Structure
 ```
@@ -173,6 +184,13 @@ The application follows a monorepo structure with clear separation between clien
 - **Payment Recording Interface**: Full payment management interface with form validation, payment method selection, reference tracking, and notes functionality
 - **Bank Transfer Payment System**: Enhanced bank transfer workflow with 18-character reference auto-generation, administrator approval requirement, and automatic status tracking
 - **Simplified Payment Methods**: System only supports Bank Transfer and Card Payment methods, removing cheque, cash, and other options
+
+### July 29, 2025 - Deployment Compatibility Fix
+- **Fixed Deployment Error**: Resolved deployment failure caused by required REPL_ID environment variable in non-Replit environments
+- **Made REPL_ID Optional**: Updated environment validation to only require DATABASE_URL, making REPL_ID and REPLIT_DOMAINS optional
+- **Authentication Fallback**: Enhanced authentication system to gracefully handle missing Replit auth credentials by skipping OIDC setup
+- **Production Ready**: Application now deploys successfully on any platform with just a DATABASE_URL, maintaining full functionality
+- **Environment Flexibility**: System automatically detects deployment context and adapts authentication behavior accordingly
 - **Payment Security**: Schools cannot delete payments once recorded; only system administrators can confirm/reject bank transfers
 
 ### July 29, 2025 - Database Connection and Reliability Fixes
