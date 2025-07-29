@@ -86,14 +86,18 @@ export default function TimetablePayments() {
     },
   });
 
-  // Auto-populate only the payment method when bank transfer dialog opens
+  // Auto-populate reference when bank transfer dialog opens
   useEffect(() => {
-    if (isCreateDialogOpen) {
+    // Update reference field when bank transfer dialog is opened
+    if (isCreateDialogOpen && timetable && id) {
+      // Create 18-character max reference: shortened name + ID suffix
+      let shortName = timetable.name ? timetable.name.substring(0, 10) : "TT";
+      const idSuffix = id.slice(-6);
+      const friendlyRef = `${shortName}-${idSuffix}`.substring(0, 18);
+      form.setValue("paymentReference", friendlyRef);
       form.setValue("paymentMethod", "bank_transfer");
-      // Clear the payment reference field to let user enter their own
-      form.setValue("paymentReference", "");
     }
-  }, [isCreateDialogOpen, form]);
+  }, [isCreateDialogOpen, timetable, id, form]);
 
   // Update default amount when balance changes
   useEffect(() => {
@@ -312,7 +316,7 @@ export default function TimetablePayments() {
                         <div className="flex justify-between">
                           <span className="text-blue-800 font-medium">Payment Reference:</span>
                           <span className="text-blue-900 font-mono" data-testid="payment-reference-display">
-                            {form.watch("paymentReference") || "Enter reference below"}
+                            {form.watch("paymentReference") || "Will be auto-generated"}
                           </span>
                         </div>
                       </div>
@@ -355,29 +359,7 @@ export default function TimetablePayments() {
                         </FormItem>
                       )}
                     />
-                    <FormField
-                      control={form.control}
-                      name="paymentReference"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>
-                            Payment Reference <span className="text-red-500 ml-1">*</span>
-                          </FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="Enter your bank transfer reference"
-                              {...field}
-                              data-testid="input-payment-reference"
-                              maxLength={18}
-                            />
-                          </FormControl>
-                          <p className="text-sm text-blue-600">
-                            Enter the reference you used when making the bank transfer. Bank transfers require administrator approval before appearing in balance calculations (max 18 characters).
-                          </p>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+
                     <FormField
                       control={form.control}
                       name="paymentDate"
