@@ -81,22 +81,18 @@ export default function TimetablePayments() {
     },
   });
 
-  // Auto-populate reference when payment method changes to bank_transfer
-  const watchPaymentMethod = form.watch("paymentMethod");
-  
+  // Auto-populate reference when bank transfer dialog opens
   useEffect(() => {
-    // Update reference field when bank transfer is selected
-    if (watchPaymentMethod === "bank_transfer" && timetable && id) {
+    // Update reference field when bank transfer dialog is opened
+    if (isCreateDialogOpen && timetable && id) {
       // Create 18-character max reference: shortened name + ID suffix
       let shortName = timetable.name ? timetable.name.substring(0, 10) : "TT";
       const idSuffix = id.slice(-6);
       const friendlyRef = `${shortName}-${idSuffix}`.substring(0, 18);
       form.setValue("paymentReference", friendlyRef);
-    } else if (watchPaymentMethod !== "bank_transfer") {
-      // Clear reference if switching away from bank transfer
-      form.setValue("paymentReference", "");
+      form.setValue("paymentMethod", "bank_transfer");
     }
-  }, [watchPaymentMethod, timetable, id, form]);
+  }, [isCreateDialogOpen, timetable, id, form]);
 
   // Update default amount when balance changes
   useEffect(() => {
