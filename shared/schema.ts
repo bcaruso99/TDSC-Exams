@@ -190,6 +190,7 @@ export const studentTransfers = pgTable("student_transfers", {
   fromSchoolId: varchar("from_school_id").notNull().references(() => schools.id),
   toSchoolId: varchar("to_school_id").references(() => schools.id),
   transferCode: varchar("transfer_code", { length: 8 }).notNull().unique(),
+  reason: text("reason").notNull(),
   status: varchar("status", { enum: ["pending", "approved", "rejected"] }).notNull().default("pending"),
   requestDate: timestamp("request_date").defaultNow(),
   responseDate: timestamp("response_date"),

@@ -51,6 +51,7 @@ type Examiner = {
 type StudentTransfer = {
   id: string;
   transferCode: string;
+  reason: string;
   status: 'pending' | 'approved' | 'rejected';
   requestDate: string;
   responseDate?: string;
@@ -584,6 +585,7 @@ export default function AdminDashboard() {
                     <th className="text-left p-2 font-medium">Student</th>
                     <th className="text-left p-2 font-medium">From School</th>
                     <th className="text-left p-2 font-medium">To School</th>
+                    <th className="text-left p-2 font-medium">Reason</th>
                     <th className="text-left p-2 font-medium">Request Date</th>
                     <th className="text-left p-2 font-medium">Status</th>
                     <th className="text-left p-2 font-medium">Response Date</th>
@@ -609,6 +611,11 @@ export default function AdminDashboard() {
                       </td>
                       <td className="p-2" data-testid={`text-admin-to-school-${transfer.id}`}>
                         {transfer.toSchool?.name || 'Pending assignment'}
+                      </td>
+                      <td className="p-2" data-testid={`text-admin-reason-${transfer.id}`}>
+                        <div className="max-w-xs truncate" title={transfer.reason}>
+                          {transfer.reason}
+                        </div>
                       </td>
                       <td className="p-2" data-testid={`text-admin-request-date-${transfer.id}`}>
                         {formatDate(transfer.requestDate)}

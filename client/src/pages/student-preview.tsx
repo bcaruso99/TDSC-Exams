@@ -373,6 +373,7 @@ export default function StudentPreview() {
                     <TableHead>Transfer Code</TableHead>
                     <TableHead>From School</TableHead>
                     <TableHead>To School</TableHead>
+                    <TableHead>Reason</TableHead>
                     <TableHead>Request Date</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Response Date</TableHead>
@@ -392,6 +393,11 @@ export default function StudentPreview() {
                       </TableCell>
                       <TableCell data-testid={`text-to-school-${transfer.id}`}>
                         {transfer.toSchoolName || 'Not specified'}
+                      </TableCell>
+                      <TableCell data-testid={`text-reason-${transfer.id}`}>
+                        <div className="max-w-xs truncate" title={transfer.reason}>
+                          {transfer.reason}
+                        </div>
                       </TableCell>
                       <TableCell data-testid={`text-request-date-${transfer.id}`}>
                         {formatDate(transfer.requestDate)}
