@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, User, Calendar, Mail, Phone, Award, CheckCircle, XCircle } from "lucide-react";
+import { ArrowLeft, User, Calendar, Mail, Phone, Award, CheckCircle, XCircle, ArrowRightLeft } from "lucide-react";
 import { format } from "date-fns";
 import type { Student } from "@shared/schema";
 import { useAuth } from "@/hooks/useAuth";
@@ -24,6 +24,18 @@ interface StudentExamHistory {
   dayNumber?: number;
 }
 
+interface StudentTransferHistory {
+  id: string;
+  transferCode: string;
+  status: 'pending' | 'approved' | 'rejected';
+  requestDate: string;
+  responseDate?: string;
+  notes?: string;
+  fromSchoolName: string;
+  toSchoolName?: string;
+  respondedByName?: string;
+}
+
 interface StudentPreviewData {
   id: string;
   studentId: string;
@@ -34,6 +46,7 @@ interface StudentPreviewData {
   phone?: string;
   isActive: boolean;
   examHistory: StudentExamHistory[];
+  transferHistory: StudentTransferHistory[];
   qualifications: Array<{
     level: string;
     genre: string;
@@ -342,6 +355,75 @@ export default function StudentPreview() {
           )}
         </CardContent>
       </Card>
+
+      {/* Transfer History */}
+      {student.transferHistory && student.transferHistory.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <ArrowRightLeft className="h-5 w-5 mr-2" />
+              Transfer History ({student.transferHistory.length} transfers)
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Transfer Code</TableHead>
+                    <TableHead>From School</TableHead>
+                    <TableHead>To School</TableHead>
+                    <TableHead>Request Date</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Response Date</TableHead>
+                    <TableHead>Notes</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {student.transferHistory.map((transfer) => (
+                    <TableRow key={transfer.id} data-testid={`row-transfer-${transfer.id}`}>
+                      <TableCell data-testid={`text-transfer-code-${transfer.id}`}>
+                        <span className="font-mono text-sm bg-gray-100 px-2 py-1 rounded">
+                          {transfer.transferCode}
+                        </span>
+                      </TableCell>
+                      <TableCell data-testid={`text-from-school-${transfer.id}`}>
+                        {transfer.fromSchoolName}
+                      </TableCell>
+                      <TableCell data-testid={`text-to-school-${transfer.id}`}>
+                        {transfer.toSchoolName || 'Not specified'}
+                      </TableCell>
+                      <TableCell data-testid={`text-request-date-${transfer.id}`}>
+                        {formatDate(transfer.requestDate)}
+                      </TableCell>
+                      <TableCell data-testid={`badge-transfer-status-${transfer.id}`}>
+                        <Badge 
+                          variant={
+                            transfer.status === 'pending' ? 'secondary' :
+                            transfer.status === 'approved' ? 'default' : 'destructive'
+                          }
+                        >
+                          {transfer.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell data-testid={`text-response-date-${transfer.id}`}>
+                        {transfer.responseDate ? formatDate(transfer.responseDate) : '-'}
+                      </TableCell>
+                      <TableCell data-testid={`text-transfer-notes-${transfer.id}`}>
+                        {transfer.notes ? (
+                          <div className="max-w-xs truncate" title={transfer.notes}>
+                            {transfer.notes}
+                          </div>
+                        ) : '-'}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

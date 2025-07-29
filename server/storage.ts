@@ -1278,6 +1278,26 @@ export class DatabaseStorage implements IStorage {
       .where(eq(slotAssignments.studentId, studentId))
       .orderBy(desc(timetables.startDate));
 
+    // Get transfer history for this student
+    const transferHistory = await db
+      .select({
+        id: studentTransfers.id,
+        transferCode: studentTransfers.transferCode,
+        status: studentTransfers.status,
+        requestDate: studentTransfers.requestDate,
+        responseDate: studentTransfers.responseDate,
+        notes: studentTransfers.notes,
+        fromSchoolName: sql<string>`from_schools.name`,
+        toSchoolName: sql<string>`to_schools.name`,
+        respondedByName: sql<string>`COALESCE(CONCAT(${users.firstName}, ' ', ${users.lastName}), 'System')`,
+      })
+      .from(studentTransfers)
+      .leftJoin(sql`schools as from_schools`, sql`${studentTransfers.fromSchoolId} = from_schools.id`)
+      .leftJoin(sql`schools as to_schools`, sql`${studentTransfers.toSchoolId} = to_schools.id`)
+      .leftJoin(users, eq(studentTransfers.respondedBy, users.id))
+      .where(eq(studentTransfers.studentId, studentId))
+      .orderBy(desc(studentTransfers.requestDate));
+
     return {
       ...student,
       school: {
@@ -1285,6 +1305,7 @@ export class DatabaseStorage implements IStorage {
       },
       qualifications,
       examHistory,
+      transferHistory,
     };
   }
 
