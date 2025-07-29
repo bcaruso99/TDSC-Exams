@@ -52,6 +52,18 @@ export function DroppableExamSlot({ onDrop, disabled = false, children }: Droppa
   const handleDragOver = (e: React.DragEvent) => {
     if (disabled) return;
     
+    try {
+      const dragDataStr = e.dataTransfer.getData('text/plain');
+      const dragData = JSON.parse(dragDataStr);
+      
+      // Don't handle reorder events - let them bubble to the assignment components
+      if (dragData.type === 'reorder') {
+        return;
+      }
+    } catch (error) {
+      // If we can't parse, continue with normal handling
+    }
+    
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     setIsDragOver(true);
@@ -73,18 +85,25 @@ export function DroppableExamSlot({ onDrop, disabled = false, children }: Droppa
   const handleDrop = (e: React.DragEvent) => {
     if (disabled) return;
     
-    e.preventDefault();
-    setIsDragOver(false);
-    
     try {
       const dragDataStr = e.dataTransfer.getData('text/plain');
       const dragData: DragData = JSON.parse(dragDataStr);
+      
+      // Don't handle reorder events - let them bubble to the assignment components
+      if (dragData.type === 'reorder') {
+        return;
+      }
+      
+      e.preventDefault();
+      setIsDragOver(false);
       
       if (dragData.type === 'student') {
         onDrop(dragData.data);
       }
     } catch (error) {
       console.error('Failed to parse drag data:', error);
+      e.preventDefault();
+      setIsDragOver(false);
     }
   };
 
