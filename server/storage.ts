@@ -488,8 +488,8 @@ export class DatabaseStorage implements IStorage {
       studentsData.map(async (student) => {
         const quals = await db.select().from(studentQualifications).where(eq(studentQualifications.studentId, student.id));
         
-        // Get active transfer for this student (if any)
-        const [activeTransfer] = await db.select()
+        // Get pending transfer for this student (if any)
+        const [pendingTransfer] = await db.select()
           .from(studentTransfers)
           .where(
             and(
@@ -503,7 +503,7 @@ export class DatabaseStorage implements IStorage {
         return {
           ...student,
           qualifications: quals,
-          transfer: activeTransfer || null,
+          transfer: pendingTransfer || null,
         };
       })
     );
