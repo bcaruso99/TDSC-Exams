@@ -102,28 +102,25 @@ export default function AddSlotModal({
     fetchDefaultDurations();
   }, [qualifications]);
 
-  // Update available levels and assessment types when genre changes
+  // Cascading filter system: Genre → Level → Assessment Type
   const selectedSlotType = form.watch("slotType");
   const selectedGenre = form.watch("genre");
   const selectedLevel = form.watch("level");
   const selectedAssessmentType = form.watch("assessmentType");
 
+  // Update available levels when genre changes
   useEffect(() => {
     if (selectedGenre) {
       const qualificationsForGenre = qualifications.filter(q => q.genre === selectedGenre);
-      
       const uniqueLevels = Array.from(new Set(qualificationsForGenre.map(q => q.level))).sort();
-      const uniqueAssessmentTypes = Array.from(new Set(qualificationsForGenre.map(q => q.assessmentType))).sort();
       
       setAvailableLevels(uniqueLevels);
-      setAvailableAssessmentTypes(uniqueAssessmentTypes);
       
-      // Reset level and assessment type if current selections are not available for this genre
+      // Reset level and assessment type if current level is not available for this genre
       if (selectedLevel && !uniqueLevels.includes(selectedLevel)) {
         form.setValue("level", "");
-      }
-      if (selectedAssessmentType && !uniqueAssessmentTypes.includes(selectedAssessmentType)) {
         form.setValue("assessmentType", "");
+        setAvailableAssessmentTypes([]);
       }
       setSelectedQualification(null);
     } else {
@@ -133,7 +130,29 @@ export default function AddSlotModal({
       form.setValue("assessmentType", "");
       setSelectedQualification(null);
     }
-  }, [selectedGenre, form, qualifications, selectedLevel, selectedAssessmentType]);
+  }, [selectedGenre, form, qualifications]);
+
+  // Update available assessment types when genre + level changes
+  useEffect(() => {
+    if (selectedGenre && selectedLevel) {
+      const qualificationsForGenreAndLevel = qualifications.filter(q => 
+        q.genre === selectedGenre && q.level === selectedLevel
+      );
+      const uniqueAssessmentTypes = Array.from(new Set(qualificationsForGenreAndLevel.map(q => q.assessmentType))).sort();
+      
+      setAvailableAssessmentTypes(uniqueAssessmentTypes);
+      
+      // Reset assessment type if current selection is not available for this genre + level combination
+      if (selectedAssessmentType && !uniqueAssessmentTypes.includes(selectedAssessmentType)) {
+        form.setValue("assessmentType", "");
+      }
+      setSelectedQualification(null);
+    } else {
+      setAvailableAssessmentTypes([]);
+      form.setValue("assessmentType", "");
+      setSelectedQualification(null);
+    }
+  }, [selectedGenre, selectedLevel, form, qualifications]);
 
   // Find the qualification when genre, level, and assessment type are selected
   useEffect(() => {
@@ -325,6 +344,16 @@ export default function AddSlotModal({
             {/* Exam Slot Fields */}
             {selectedSlotType === "exam" && (
               <>
+                <div className="text-sm text-gray-600 mb-2 p-3 bg-blue-50 rounded-lg">
+                  <div className="font-medium text-blue-900 mb-1">Select qualification details:</div>
+                  <div className="text-blue-700">
+                    1. First choose the dance genre (Ballet, Tap, Modern, etc.)
+                    <br />
+                    2. Then select the level (available levels will be filtered by genre)
+                    <br />
+                    3. Finally pick the assessment type (options filtered by genre + level)
+                  </div>
+                </div>
                 <FormField
                   control={form.control}
                   name="genre"
@@ -400,11 +429,15 @@ export default function AddSlotModal({
                       <Select 
                         onValueChange={field.onChange} 
                         value={field.value}
-                        disabled={!selectedGenre}
+                        disabled={!selectedGenre || !selectedLevel}
                       >
                         <FormControl>
                           <SelectTrigger data-testid="select-slot-assessment-type">
-                            <SelectValue placeholder={selectedGenre ? "Select assessment type" : "Select genre first"} />
+                            <SelectValue placeholder={
+                              !selectedGenre ? "Select genre first" :
+                              !selectedLevel ? "Select level first" :
+                              "Select assessment type"
+                            } />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -416,7 +449,9 @@ export default function AddSlotModal({
                             ))
                           ) : (
                             <SelectItem value="no-types" disabled>
-                              {selectedGenre ? "No assessment types available for this genre" : "Select a genre first"}
+                              {!selectedGenre ? "Select a genre first" :
+                               !selectedLevel ? "Select a level first" :
+                               "No assessment types available for this genre and level"}
                             </SelectItem>
                           )}
                         </SelectContent>
