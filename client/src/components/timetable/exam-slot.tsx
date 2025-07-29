@@ -306,7 +306,7 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
                       
                       reorderMutation.mutate(studentSequences);
                     }
-                  } else if (data.type === 'student') {
+                  } else if (data.type === 'student' && data.data) {
                     // Adding new student at specific position
                     // Check if student is already assigned to this slot
                     const isAlreadyAssigned = assignments.some((assignment: any) => assignment.studentId === data.data.id);

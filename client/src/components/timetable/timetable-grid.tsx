@@ -11,9 +11,10 @@ interface TimetableGridProps {
   selectedDay: number;
   onReorderSlots: (slotOrders: { slotId: string; sortOrder: number }[]) => void;
   onCreateBreakLunch?: (data: { type: string; title: string; duration: number; dayNumber: number; insertIndex: number }) => void;
+  onDeleteSlot?: (slotId: string) => void;
 }
 
-export default function TimetableGrid({ timetableData, timetableId, qualifications, selectedDay, onReorderSlots, onCreateBreakLunch }: TimetableGridProps) {
+export default function TimetableGrid({ timetableData, timetableId, qualifications, selectedDay, onReorderSlots, onCreateBreakLunch, onDeleteSlot }: TimetableGridProps) {
   const [draggedSlotIndex, setDraggedSlotIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const timeSlots = timetableData?.timeSlots || [];
@@ -163,12 +164,15 @@ export default function TimetableGrid({ timetableData, timetableId, qualificatio
                             <div className="text-sm text-gray-600">{slot.duration} minutes</div>
                           </div>
                         </div>
-                        <button 
-                          className="text-gray-400 hover:text-red-600 transition-colors"
-                          data-testid={`button-delete-slot-${slot.id}`}
-                        >
-                          <XCircle className="h-4 w-4" />
-                        </button>
+                        {onDeleteSlot && (
+                          <button 
+                            onClick={() => onDeleteSlot(slot.id)}
+                            className="text-gray-400 hover:text-red-600 transition-colors"
+                            data-testid={`button-delete-slot-${slot.id}`}
+                          >
+                            <XCircle className="h-4 w-4" />
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>

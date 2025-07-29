@@ -250,6 +250,38 @@ export default function TimetableBuilder() {
     },
   });
 
+  const deleteSlotMutation = useMutation({
+    mutationFn: async (slotId: string) => {
+      const res = await apiRequest("DELETE", `/api/slots/${slotId}`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/timetables", timetableId] });
+      toast({
+        title: "Success",
+        description: "Slot deleted successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to delete slot",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleSaveDraft = () => {
     updateTimetableMutation.mutate({ 
       name: timetableName,
@@ -531,6 +563,7 @@ export default function TimetableBuilder() {
                         selectedDay={dayNumber}
                         onReorderSlots={(slotOrders) => reorderSlotsMutation.mutate(slotOrders)}
                         onCreateBreakLunch={(data) => createBreakLunchMutation.mutate(data)}
+                        onDeleteSlot={(slotId) => deleteSlotMutation.mutate(slotId)}
                       />
                     </div>
                   </CardContent>
