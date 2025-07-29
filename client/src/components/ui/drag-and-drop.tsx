@@ -71,9 +71,7 @@ export function DroppableExamSlot({ onDrop, disabled = false, children }: Droppa
   };
 
   const handleDrop = (e: React.DragEvent) => {
-    console.log('DroppableExamSlot handleDrop:', { disabled });
     if (disabled) {
-      console.log('Drop disabled, returning early');
       return;
     }
     
@@ -107,6 +105,11 @@ export function DroppableExamSlot({ onDrop, disabled = false, children }: Droppa
     onDragLeave: handleDragLeave,
     onDrop: handleDrop,
     className: `${children.props.className || ''} ${isDragOver ? 'drag-over' : ''}`.trim(),
+    style: { 
+      ...children.props.style,
+      position: 'relative',
+      zIndex: 1
+    }
   });
 }
 

@@ -139,15 +139,7 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
   const qualification = qualifications.find(q => q.id === slot.qualificationId);
   const maxStudents = qualification?.maxStudents || 4;
   
-  // Debug logging
-  console.log('Slot validation:', {
-    slotId: slot.id,
-    qualificationId: slot.qualificationId,
-    qualificationFound: !!qualification,
-    maxStudents,
-    currentCount,
-    isFull: currentCount >= maxStudents
-  });
+
   
   const isNearlyFull = currentCount >= maxStudents * 0.8;
   const isFull = currentCount >= maxStudents;
@@ -175,14 +167,6 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
   };
 
   const handleStudentDrop = (studentData: any) => {
-    console.log('handleStudentDrop called:', {
-      studentData,
-      isFull,
-      maxStudents,
-      currentCount,
-      assignments: assignments.length
-    });
-    
     // Check if student is already assigned to this slot
     const isAlreadyAssigned = assignments.some((assignment: any) => assignment.studentId === studentData.id);
     if (isAlreadyAssigned) {
@@ -203,7 +187,7 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
 
   return (
     <DroppableExamSlot onDrop={handleStudentDrop} disabled={isFull}>
-      <div className={`exam-slot border-2 border-dashed rounded-lg p-4 min-h-32 transition-all ${getSlotStatusClass()}`} data-testid={`exam-slot-${slot.id}`}>
+      <div className={`exam-slot border-2 border-dashed rounded-lg p-4 min-h-32 transition-all ${getSlotStatusClass()}`} data-testid={`exam-slot-${slot.id}`} style={{ position: 'relative' }}>
         <div className="flex items-center justify-between mb-3">
           <div>
             <h4 className="font-medium text-gray-900">
