@@ -59,6 +59,7 @@ export default function QualificationManagement() {
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const [searchTerm, setSearchTerm] = useState('');
   const [genreFilter, setGenreFilter] = useState('all');
+  const [formKey, setFormKey] = useState(0); // Used to force form re-render
 
   const { data: qualifications = [], isLoading } = useQuery<Qualification[]>({
     queryKey: ["/api/qualifications"],
@@ -178,11 +179,33 @@ export default function QualificationManagement() {
         const form = document.getElementById('create-qualification-form') as HTMLFormElement;
         if (form) {
           form.reset();
-          // Reset to default values
+          
+          // Reset all input fields to default values
           const baseDurationInput = form.querySelector('[name="baseDuration"]') as HTMLInputElement;
+          const durationPerStudentInput = form.querySelector('[name="durationPerStudent"]') as HTMLInputElement;
+          const studentQuantityBreakpointInput = form.querySelector('[name="studentQuantityBreakpoint"]') as HTMLInputElement;
+          const maxDurationInput = form.querySelector('[name="maxDuration"]') as HTMLInputElement;
           const maxStudentsInput = form.querySelector('[name="maxStudents"]') as HTMLInputElement;
+          const examFeeInput = form.querySelector('[name="examFee"]') as HTMLInputElement;
+          
           if (baseDurationInput) baseDurationInput.value = "15";
+          if (durationPerStudentInput) durationPerStudentInput.value = "5";
+          if (studentQuantityBreakpointInput) studentQuantityBreakpointInput.value = "3";
+          if (maxDurationInput) maxDurationInput.value = "30";
           if (maxStudentsInput) maxStudentsInput.value = "4";
+          if (examFeeInput) examFeeInput.value = "";
+          
+          // Reset hidden inputs for select dropdowns
+          const levelHidden = document.getElementById('level-hidden') as HTMLInputElement;
+          const genreHidden = document.getElementById('genre-hidden') as HTMLInputElement;
+          const assessmentTypeHidden = document.getElementById('assessmentType-hidden') as HTMLInputElement;
+          
+          if (levelHidden) levelHidden.value = "";
+          if (genreHidden) genreHidden.value = "";
+          if (assessmentTypeHidden) assessmentTypeHidden.value = "";
+          
+          // Force re-render of form components by updating formKey
+          setFormKey(prev => prev + 1);
         }
       }
     },
@@ -335,7 +358,7 @@ export default function QualificationManagement() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="level">Level</Label>
-                  <Select name="level" required>
+                  <Select name="level" required key={`level-${formKey}`}>
                     <SelectTrigger data-testid="select-level">
                       <SelectValue placeholder="Select level" />
                     </SelectTrigger>
@@ -353,7 +376,7 @@ export default function QualificationManagement() {
                   </div>
                   <div>
                     <Label htmlFor="genre">Genre</Label>
-                  <Select name="genre" required>
+                  <Select name="genre" required key={`genre-${formKey}`}>
                     <SelectTrigger data-testid="select-genre">
                       <SelectValue placeholder="Select genre" />
                     </SelectTrigger>
@@ -375,6 +398,7 @@ export default function QualificationManagement() {
                   <Select 
                   name="assessmentType" 
                   required
+                  key={`assessmentType-${formKey}`}
                   onValueChange={(value) => {
                     const hiddenInput = document.getElementById('assessmentType-hidden') as HTMLInputElement;
                     if (hiddenInput) hiddenInput.value = value;
@@ -409,6 +433,7 @@ export default function QualificationManagement() {
                       type="number"
                       defaultValue="15"
                       required
+                      key={`baseDuration-${formKey}`}
                       data-testid="input-base-duration"
                     />
                     <p className="text-xs text-gray-500 mt-1">Duration when student count ≤ breakpoint</p>
@@ -492,6 +517,7 @@ export default function QualificationManagement() {
                       step="0.01"
                       placeholder="35.00"
                       required
+                      key={`examFee-${formKey}`}
                       data-testid="input-exam-fee"
                       className="pl-8"
                     />
