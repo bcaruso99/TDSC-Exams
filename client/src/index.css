@@ -208,3 +208,23 @@
 .animate-fade-in {
   animation: fadeIn 0.3s ease-out;
 }
+
+/* Dialog z-index fix for add slot modal */
+.add-slot-dialog-content {
+  z-index: 100 !important;
+}
+
+/* Override Radix Dialog overlay to ensure proper stacking */
+[data-radix-popper-content-wrapper] {
+  z-index: 100 !important;
+}
+
+/* Alternative approach - target the dialog content when it's the add slot modal */
+[data-testid="add-slot-modal"] {
+  z-index: 100 !important;
+}
+
+/* Ensure dialog overlay is below content but above other elements */
+[data-radix-dialog-overlay] {
+  z-index: 99 !important;
+}

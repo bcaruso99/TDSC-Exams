@@ -189,7 +189,7 @@ export default function AddSlotModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md add-slot-dialog-content">
         <DialogHeader>
           <DialogTitle>Add Exam Slot</DialogTitle>
         </DialogHeader>
