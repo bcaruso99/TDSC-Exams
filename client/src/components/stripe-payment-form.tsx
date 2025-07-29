@@ -29,6 +29,7 @@ export default function StripePaymentForm({
     e.preventDefault();
 
     if (!stripe || !elements) {
+      console.error("Stripe not loaded or elements not ready");
       return;
     }
 
@@ -36,7 +37,17 @@ export default function StripePaymentForm({
     setPaymentFailed(false);
 
     try {
-      // Confirm the payment with Stripe
+      // First, submit the form to ensure all elements are ready
+      const { error: submitError } = await elements.submit();
+      if (submitError) {
+        console.error("Form submission error:", submitError);
+        setPaymentFailed(true);
+        onPaymentError(submitError.message || "Please check your payment information and try again.");
+        setIsProcessing(false);
+        return;
+      }
+
+      // Then confirm the payment with Stripe
       const { error, paymentIntent } = await stripe.confirmPayment({
         elements,
         redirect: 'if_required',
@@ -78,10 +89,16 @@ export default function StripePaymentForm({
   return (
     <div className="w-full">
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="min-h-[40px]">
+        <div className="min-h-[200px] p-4 border rounded-lg">
           <PaymentElement 
             options={{
               layout: 'tabs',
+              fields: {
+                billingDetails: 'never',
+              },
+              terms: {
+                card: 'never',
+              },
             }}
           />
         </div>
