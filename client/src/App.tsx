@@ -14,6 +14,7 @@ import BankDetails from "@/pages/bank-details";
 import SchoolManagement from "@/pages/school-management";
 import UserManagement from "@/pages/user-management";
 import ExaminerManagement from "@/pages/examiner-management";
+import ExaminerDashboard from "@/pages/examiner-dashboard";
 import Timetables from "@/pages/timetables";
 import TimetableBuilder from "@/pages/timetable-builder";
 import TimetablePreview from "@/pages/timetable-preview";
@@ -52,6 +53,7 @@ function Router() {
               <Route path="/schools" component={SchoolManagement} />
               <Route path="/users" component={UserManagement} />
               <Route path="/examiner-management" component={ExaminerManagement} />
+              <Route path="/examiner-dashboard" component={ExaminerDashboard} />
               <Route path="/payment-management" component={PaymentManagement} />
               <Route path="/system-settings" component={SystemSettings} />
               <Route path="/timetables" component={Timetables} />
@@ -71,6 +73,7 @@ function Router() {
               <Route path="/students" component={Students} />
               <Route path="/students/:id" component={StudentPreview} />
               <Route path="/venues" component={Venues} />
+              <Route path="/examiner-dashboard" component={ExaminerDashboard} />
             </>
           )}
         </>

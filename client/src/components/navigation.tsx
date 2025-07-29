@@ -21,7 +21,8 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { Link, useLocation } from "wouter";
-import { Calendar, Users, MapPin, Home, ChevronDown, GraduationCap, Building2, UserCog, UserCheck, CreditCard, Menu, Settings, Landmark } from "lucide-react";
+import { Calendar, Users, MapPin, Home, ChevronDown, GraduationCap, Building2, UserCog, UserCheck, CreditCard, Menu, Settings, Landmark, ClipboardCheck } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 
 // Top Header Component
 function TopHeader() {
@@ -106,7 +107,16 @@ function AppSidebar() {
   const { user } = useAuth();
   const [location] = useLocation();
 
-  const navItems = user?.role === "system_admin" ? [
+  // Check if user has examiner role (either primary or additional)
+  const { data: userRoles = [] } = useQuery({
+    queryKey: [`/api/users/${user?.id}/roles`],
+    enabled: !!user?.id && user?.role !== "system_admin",
+    retry: false,
+  });
+
+  const hasExaminerRole = user?.role === "examiner" || userRoles.some((role: any) => role.role === "examiner");
+
+  const baseNavItems = user?.role === "system_admin" ? [
     { href: "/", label: "Admin Dashboard", icon: Home },
     { href: "/qualifications", label: "Qualification Management", icon: GraduationCap },
     { href: "/qualification-attributes", label: "Qualification Attributes", icon: GraduationCap },
@@ -114,6 +124,7 @@ function AppSidebar() {
     { href: "/schools", label: "School Management", icon: Building2 },
     { href: "/users", label: "User Management", icon: UserCog },
     { href: "/examiner-management", label: "User Role Management", icon: UserCheck },
+    { href: "/examiner-dashboard", label: "Examiner Dashboard", icon: ClipboardCheck },
     { href: "/payment-management", label: "Payment Management", icon: CreditCard },
     { href: "/system-settings", label: "System Settings", icon: Settings },
     { href: "/timetables", label: "All Timetables", icon: Calendar },
@@ -123,6 +134,14 @@ function AppSidebar() {
     { href: "/students", label: "Students", icon: Users },
     { href: "/venues", label: "Venues", icon: MapPin },
   ];
+
+  // Add examiner dashboard for non-admin users who have examiner role
+  const navItems = hasExaminerRole && user?.role !== "system_admin"
+    ? [
+        ...baseNavItems,
+        { href: "/examiner-dashboard", label: "Examiner Dashboard", icon: ClipboardCheck },
+      ]
+    : baseNavItems;
 
   const isActive = (href: string) => {
     if (href === "/") {

@@ -140,6 +140,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Examiner dashboard routes
+  app.get('/api/examiner/timetables', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      // Check if user has examiner role
+      const userRoles = await storage.getUserRoles(userId);
+      const allRoles = [user?.role, ...userRoles.map(ur => ur.role)];
+      
+      if (!allRoles.includes("examiner")) {
+        return res.status(403).json({ message: "Only examiners can access this endpoint" });
+      }
+      
+      if (!user?.email) {
+        return res.status(400).json({ message: "User email not found" });
+      }
+      
+      const timetables = await storage.getTimetablesForExaminer(user.email);
+      res.json(timetables);
+    } catch (error) {
+      console.error("Error fetching examiner timetables:", error);
+      res.status(500).json({ message: "Failed to fetch examiner timetables" });
+    }
+  });
+
   // School routes
   app.post('/api/schools', isAuthenticated, async (req: any, res) => {
     try {

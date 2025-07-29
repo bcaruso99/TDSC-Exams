@@ -213,6 +213,46 @@ export class DatabaseStorage implements IStorage {
       .where(and(eq(userRoles.userId, userId), eq(userRoles.role, role as any)));
   }
 
+  // Examiner dashboard operations
+  async getTimetablesForExaminer(examinerEmail: string): Promise<any[]> {
+    const timetablesForExaminer = await db
+      .select({
+        id: timetables.id,
+        name: timetables.name,
+        startDate: timetables.startDate,
+        startTime: timetables.startTime,
+        numberOfDays: timetables.numberOfDays,
+        status: timetables.status,
+        paymentStatus: timetables.paymentStatus,
+        totalFees: timetables.totalFees,
+        examinerCost: timetables.examinerCost,
+        createdAt: timetables.createdAt,
+        school: {
+          id: schools.id,
+          name: schools.name,
+        },
+        venue: {
+          id: venues.id,
+          name: venues.name,
+          address: venues.address,
+        },
+        examiner: {
+          id: examiners.id,
+          firstName: examiners.firstName,
+          lastName: examiners.lastName,
+          email: examiners.email,
+        }
+      })
+      .from(timetables)
+      .innerJoin(schools, eq(timetables.schoolId, schools.id))
+      .innerJoin(venues, eq(timetables.venueId, venues.id))
+      .innerJoin(examiners, eq(timetables.examinerId, examiners.id))
+      .where(eq(examiners.email, examinerEmail))
+      .orderBy(timetables.startDate);
+
+    return timetablesForExaminer;
+  }
+
   async getUsersWithRole(role: string): Promise<User[]> {
     const usersWithRole = await db
       .select({
@@ -282,7 +322,7 @@ export class DatabaseStorage implements IStorage {
         const additionalRoles = await this.getUserRoles(user.id);
         const allRoles = [user.role, ...additionalRoles.map(ur => ur.role)];
         // Remove duplicates and filter out null/undefined
-        const uniqueRoles = [...new Set(allRoles.filter(Boolean))];
+        const uniqueRoles = Array.from(new Set(allRoles.filter(Boolean)));
         
         return {
           ...user,
