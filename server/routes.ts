@@ -976,16 +976,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
       
+      console.log("Examiner update - User ID:", userId, "User role:", user?.role);
+      console.log("Examiner update - Request body:", req.body);
+      console.log("Examiner update - Examiner ID:", req.params.id);
+      
       if (user?.role !== 'system_admin') {
         return res.status(403).json({ message: "Unauthorized" });
       }
       
       const examinerData = insertExaminerSchema.partial().parse(req.body);
+      console.log("Examiner update - Parsed data:", examinerData);
+      
       const examiner = await storage.updateExaminer(req.params.id, examinerData);
+      console.log("Examiner update - Success:", examiner);
+      
       res.json(examiner);
     } catch (error) {
       console.error("Error updating examiner:", error);
-      res.status(400).json({ message: "Failed to update examiner" });
+      if (error instanceof Error) {
+        console.error("Error details:", error.message);
+        console.error("Stack trace:", error.stack);
+      }
+      res.status(400).json({ 
+        message: "Failed to update examiner", 
+        error: error instanceof Error ? error.message : "Unknown error" 
+      });
     }
   });
 

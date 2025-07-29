@@ -1359,11 +1359,22 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateExaminer(id: string, examiner: Partial<InsertExaminer>): Promise<Examiner> {
+    console.log("Storage updateExaminer - ID:", id);
+    console.log("Storage updateExaminer - Data:", examiner);
+    
+    // Check if examiner exists first
+    const existing = await db.select().from(examiners).where(eq(examiners.id, id)).limit(1);
+    if (existing.length === 0) {
+      throw new Error(`Examiner with ID ${id} not found`);
+    }
+    
     const [updated] = await db
       .update(examiners)
       .set({ ...examiner, updatedAt: new Date() })
       .where(eq(examiners.id, id))
       .returning();
+      
+    console.log("Storage updateExaminer - Updated:", updated);
     return updated;
   }
 
