@@ -890,13 +890,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
       
-      if (user?.role !== 'school_admin') {
+      if (user?.role !== 'school_admin' && user?.role !== 'system_admin') {
         return res.status(403).json({ message: "Unauthorized" });
       }
       
-      const school = await storage.getSchoolByOwnerId(userId);
-      if (!school) {
-        return res.status(404).json({ message: "School not found" });
+      let school = null;
+      if (user.role === 'school_admin') {
+        school = await storage.getSchoolByOwnerId(userId);
+        if (!school) {
+          return res.status(404).json({ message: "School not found" });
+        }
+      } else if (user.role === 'system_admin') {
+        // System admins need to specify the student's current school as the from school
+        const student = await storage.getStudentById(req.body.studentId);
+        if (!student) {
+          return res.status(404).json({ message: "Student not found" });
+        }
+        school = await storage.getSchoolById(student.schoolId);
+        if (!school) {
+          return res.status(404).json({ message: "Student's school not found" });
+        }
       }
       
       console.log('Transfer request body:', req.body);
@@ -942,7 +955,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
       
-      if (user?.role !== 'school_admin') {
+      if (user?.role !== 'school_admin' && user?.role !== 'system_admin') {
         return res.status(403).json({ message: "Unauthorized" });
       }
       

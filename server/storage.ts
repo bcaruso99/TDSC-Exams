@@ -43,6 +43,7 @@ export interface IStorage {
   
   // School operations
   getSchoolByOwnerId(ownerId: string): Promise<School | undefined>;
+  getSchoolById(id: string): Promise<School | undefined>;
   createSchool(school: InsertSchool): Promise<School>;
   
   // Venue operations
@@ -58,6 +59,7 @@ export interface IStorage {
   
   // Student operations
   getStudentsBySchoolId(schoolId: string): Promise<(Student & { qualifications: StudentQualification[] })[]>;
+  getStudentById(id: string): Promise<Student | undefined>;
   createStudent(student: InsertStudent): Promise<Student>;
   updateStudent(id: string, student: Partial<InsertStudent>): Promise<Student>;
   deleteStudent(id: string): Promise<void>;
@@ -130,6 +132,11 @@ export class DatabaseStorage implements IStorage {
   // School operations
   async getSchoolByOwnerId(ownerId: string): Promise<School | undefined> {
     const [school] = await db.select().from(schools).where(eq(schools.ownerId, ownerId));
+    return school;
+  }
+
+  async getSchoolById(id: string): Promise<School | undefined> {
+    const [school] = await db.select().from(schools).where(eq(schools.id, id));
     return school;
   }
 
@@ -509,6 +516,11 @@ export class DatabaseStorage implements IStorage {
     );
     
     return studentsWithQualifications;
+  }
+
+  async getStudentById(id: string): Promise<Student | undefined> {
+    const [student] = await db.select().from(students).where(eq(students.id, id));
+    return student;
   }
 
   async checkDuplicateStudent(firstName: string, lastName: string, dateOfBirth: string, schoolId: string): Promise<Student | null> {
