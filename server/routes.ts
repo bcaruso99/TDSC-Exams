@@ -51,17 +51,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
       
-      // Get user's roles (with fallback for schema issues)
-      let userRoles = [];
-      let roles = [];
-      try {
-        userRoles = await storage.getUserRoles(userId);
-        roles = userRoles.map(ur => ur.role);
-      } catch (error) {
-        console.warn("Warning: Could not fetch user roles, falling back to primary role only:", error.message);
-        // Fallback to empty additional roles if the user_roles table has issues
-        roles = [];
-      }
+      // Get user's additional roles
+      const userRoles = await storage.getUserRoles(userId);
+      const roles = userRoles.map(ur => ur.role);
       
       // Get user's school if they're a school admin
       let school = null;

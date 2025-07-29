@@ -72,8 +72,7 @@ export default function ExaminerManagement() {
 
   const addRoleMutation = useMutation({
     mutationFn: async ({ userId, role }: { userId: string; role: string }) => {
-      const res = await apiRequest("POST", `/api/users/${userId}/roles`, { role });
-      return res.json();
+      return await apiRequest("POST", `/api/users/${userId}/roles`, { role });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
