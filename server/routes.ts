@@ -1304,12 +1304,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Only system admins can manage qualification attributes" });
       }
       
+      console.log("Creating qualification level with data:", req.body);
       const levelData = insertQualificationLevelSchema.parse(req.body);
+      console.log("Parsed level data:", levelData);
       const level = await storage.createQualificationLevel(levelData);
+      console.log("Created level:", level);
       res.json(level);
     } catch (error) {
       console.error("Error creating qualification level:", error);
-      res.status(400).json({ message: "Failed to create qualification level" });
+      if (error instanceof Error) {
+        res.status(400).json({ message: error.message });
+      } else {
+        res.status(400).json({ message: "Failed to create qualification level" });
+      }
     }
   });
 

@@ -276,8 +276,10 @@ export default function QualificationAttributes() {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/qualification-levels"] });
       toast({ title: "Level created successfully" });
     },
-    onError: () => {
-      toast({ title: "Failed to create level", variant: "destructive" });
+    onError: (error: any) => {
+      console.error("Create level error:", error);
+      const message = error?.response?.data?.message || error?.message || "Failed to create level";
+      toast({ title: message, variant: "destructive" });
     },
   });
 
@@ -311,8 +313,10 @@ export default function QualificationAttributes() {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/qualification-genres"] });
       toast({ title: "Genre created successfully" });
     },
-    onError: () => {
-      toast({ title: "Failed to create genre", variant: "destructive" });
+    onError: (error: any) => {
+      console.error("Create genre error:", error);
+      const message = error?.response?.data?.message || error?.message || "Failed to create genre";
+      toast({ title: message, variant: "destructive" });
     },
   });
 
@@ -346,8 +350,10 @@ export default function QualificationAttributes() {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/qualification-assessment-types"] });
       toast({ title: "Assessment type created successfully" });
     },
-    onError: () => {
-      toast({ title: "Failed to create assessment type", variant: "destructive" });
+    onError: (error: any) => {
+      console.error("Create assessment type error:", error);
+      const message = error?.response?.data?.message || error?.message || "Failed to create assessment type";
+      toast({ title: message, variant: "destructive" });
     },
   });
 
