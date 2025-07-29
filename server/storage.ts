@@ -276,10 +276,23 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(schools, eq(users.schoolId, schools.id))
       .orderBy(users.createdAt);
     
-    return usersWithSchools.map(user => ({
-      ...user,
-      school: user.school?.id ? user.school : null
-    }));
+    // Get additional roles for each user
+    const usersWithRoles = await Promise.all(
+      usersWithSchools.map(async (user) => {
+        const additionalRoles = await this.getUserRoles(user.id);
+        const allRoles = [user.role, ...additionalRoles.map(ur => ur.role)];
+        // Remove duplicates and filter out null/undefined
+        const uniqueRoles = [...new Set(allRoles.filter(Boolean))];
+        
+        return {
+          ...user,
+          school: user.school?.id ? user.school : null,
+          roles: uniqueRoles
+        };
+      })
+    );
+    
+    return usersWithRoles;
   }
 
   async updateUserAdmin(id: string, updates: { role: string; schoolId?: string; isActive: boolean }): Promise<User> {
