@@ -138,6 +138,17 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
   const currentCount = assignments.length;
   const qualification = qualifications.find(q => q.id === slot.qualificationId);
   const maxStudents = qualification?.maxStudents || 4;
+  
+  // Debug logging
+  console.log('Slot validation:', {
+    slotId: slot.id,
+    qualificationId: slot.qualificationId,
+    qualificationFound: !!qualification,
+    maxStudents,
+    currentCount,
+    isFull: currentCount >= maxStudents
+  });
+  
   const isNearlyFull = currentCount >= maxStudents * 0.8;
   const isFull = currentCount >= maxStudents;
 
