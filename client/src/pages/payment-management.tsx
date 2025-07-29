@@ -217,9 +217,11 @@ export default function PaymentManagement() {
                           </Badge>
                         )}
                         {payment.paymentReference && (
-                          <p className="text-sm text-gray-600">
-                            <strong>Ref:</strong> {payment.paymentReference}
-                          </p>
+                          <div className="px-2 py-1 bg-blue-50 rounded border border-blue-200">
+                            <p className="text-sm font-mono text-blue-800">
+                              <strong>Ref:</strong> {payment.paymentReference}
+                            </p>
+                          </div>
                         )}
                       </div>
                       

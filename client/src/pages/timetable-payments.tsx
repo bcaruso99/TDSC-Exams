@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -58,6 +58,11 @@ export default function TimetablePayments() {
     retry: false,
   });
 
+  const { data: timetable } = useQuery({
+    queryKey: [`/api/timetables/${id}`],
+    retry: false,
+  });
+
   const { data: balance, isLoading: balanceLoading } = useQuery<TimetableBalance>({
     queryKey: [`/api/timetables/${id}/balance`],
     retry: false,
@@ -73,6 +78,20 @@ export default function TimetablePayments() {
       notes: "",
     },
   });
+
+  // Auto-populate reference when payment method changes to bank_transfer
+  const watchPaymentMethod = form.watch("paymentMethod");
+  
+  useEffect(() => {
+    // Update reference field when bank transfer is selected
+    if (watchPaymentMethod === "bank_transfer" && timetable) {
+      const friendlyRef = timetable.name ? `${timetable.name}-${id?.slice(-6)}` : id;
+      form.setValue("paymentReference", friendlyRef);
+    } else if (watchPaymentMethod !== "bank_transfer") {
+      // Clear reference if switching away from bank transfer
+      form.setValue("paymentReference", "");
+    }
+  }, [watchPaymentMethod, timetable, id, form]);
 
   // Update default amount when balance changes
   useState(() => {
@@ -351,16 +370,19 @@ export default function TimetablePayments() {
                         <Input
                           placeholder={
                             form.watch("paymentMethod") === "bank_transfer"
-                              ? "Bank reference number (required for bank transfers)"
+                              ? "Bank reference number (auto-populated)"
                               : "Transaction ID or reference number"
                           }
                           {...field}
                           data-testid="input-payment-reference"
+                          readOnly={form.watch("paymentMethod") === "bank_transfer"}
+                          className={form.watch("paymentMethod") === "bank_transfer" ? "bg-gray-50" : ""}
                         />
                       </FormControl>
                       {form.watch("paymentMethod") === "bank_transfer" && (
                         <p className="text-sm text-blue-600">
-                          Bank transfers require administrator approval before appearing in balance calculations.
+                          Bank transfers require administrator approval before appearing in balance calculations. 
+                          Reference is auto-generated from timetable details.
                         </p>
                       )}
                       <FormMessage />
