@@ -210,7 +210,7 @@ export class DatabaseStorage implements IStorage {
   async removeUserRole(userId: string, role: string): Promise<void> {
     await db
       .delete(userRoles)
-      .where(and(eq(userRoles.userId, userId), eq(userRoles.role, role)));
+      .where(and(eq(userRoles.userId, userId), eq(userRoles.role, role as any)));
   }
 
   async getUsersWithRole(role: string): Promise<User[]> {
@@ -221,12 +221,15 @@ export class DatabaseStorage implements IStorage {
         firstName: users.firstName,
         lastName: users.lastName,
         profileImageUrl: users.profileImageUrl,
+        role: users.role,
+        schoolId: users.schoolId,
+        isActive: users.isActive,
         createdAt: users.createdAt,
         updatedAt: users.updatedAt,
       })
       .from(users)
       .innerJoin(userRoles, eq(users.id, userRoles.userId))
-      .where(eq(userRoles.role, role));
+      .where(eq(userRoles.role, role as any));
     
     return usersWithRole;
   }
@@ -1673,10 +1676,11 @@ export class DatabaseStorage implements IStorage {
       ));
 
     const totalPaid = paymentsResult[0]?.totalPaid || 0;
-    const balance = timetable.totalFees - totalPaid;
+    const totalFees = timetable.totalFees || 0;
+    const balance = totalFees - totalPaid;
 
     return {
-      totalFees: timetable.totalFees,
+      totalFees,
       totalPaid,
       balance
     };
@@ -1717,65 +1721,17 @@ export class DatabaseStorage implements IStorage {
 
   async getPendingPayments(): Promise<Payment[]> {
     return await db
-      .select({
-        id: payments.id,
-        timetableId: payments.timetableId,
-        amount: payments.amount,
-        paymentMethod: payments.paymentMethod,
-        paymentReference: payments.paymentReference,
-        paymentDate: payments.paymentDate,
-        notes: payments.notes,
-        status: payments.status,
-        confirmedById: payments.confirmedById,
-        confirmedAt: payments.confirmedAt,
-        createdById: payments.createdById,
-        createdAt: payments.createdAt,
-        updatedAt: payments.updatedAt,
-        timetable: {
-          id: timetables.id,
-          name: timetables.name,
-          school: {
-            id: schools.id,
-            name: schools.name,
-          }
-        }
-      })
+      .select()
       .from(payments)
-      .leftJoin(timetables, eq(payments.timetableId, timetables.id))
-      .leftJoin(schools, eq(timetables.schoolId, schools.id))
       .where(eq(payments.status, "pending"))
-      .orderBy(desc(payments.createdAt));
+      .orderBy(desc(payments.createdAt)) as Payment[];
   }
 
   async getAllPayments(): Promise<Payment[]> {
     return await db
-      .select({
-        id: payments.id,
-        timetableId: payments.timetableId,
-        amount: payments.amount,
-        paymentMethod: payments.paymentMethod,
-        paymentReference: payments.paymentReference,
-        paymentDate: payments.paymentDate,
-        notes: payments.notes,
-        status: payments.status,
-        confirmedById: payments.confirmedById,
-        confirmedAt: payments.confirmedAt,
-        createdById: payments.createdById,
-        createdAt: payments.createdAt,
-        updatedAt: payments.updatedAt,
-        timetable: {
-          id: timetables.id,
-          name: timetables.name,
-          school: {
-            id: schools.id,
-            name: schools.name,
-          }
-        }
-      })
+      .select()
       .from(payments)
-      .leftJoin(timetables, eq(payments.timetableId, timetables.id))
-      .leftJoin(schools, eq(timetables.schoolId, schools.id))
-      .orderBy(desc(payments.createdAt));
+      .orderBy(desc(payments.createdAt)) as Payment[];
   }
 
   // Qualification attributes operations (admin only)
