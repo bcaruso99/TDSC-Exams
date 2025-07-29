@@ -680,7 +680,7 @@ export default function Students() {
                             <CheckCircle className="h-4 w-4 text-green-500" />
                           )}
                         </Button>
-                        <TransferStudentDialog studentId={student.id} />
+                        <TransferStudentDialog student={student} />
                         <Button
                           variant="ghost"
                           size="sm"

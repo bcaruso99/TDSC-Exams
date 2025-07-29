@@ -159,3 +159,6 @@ The application follows a monorepo structure with clear separation between clien
 - **System-Wide Student IDs**: Unique student identifiers in format XX99999 (AA00001, AA00002, etc.) allocated across entire system, not per school
 - **Table-Based Student Management**: Students page converted from card layout to structured table with ID, name, contact, birth date, qualifications columns
 - **Mandatory Date of Birth**: Student creation requires date of birth; email and phone are optional fields
+- **Student Transfer System**: Complete inter-school transfer functionality with unique 8-character codes, status tracking (Pending/Approved/Rejected), and admin approval workflow
+- **Transfer Code Lookup**: Integrated lookup interface allowing schools to search and approve/reject transfer requests with optional notes
+- **Transfer Status Management**: Rejected transfers maintain student as inactive at current school, approved transfers complete the transfer process
