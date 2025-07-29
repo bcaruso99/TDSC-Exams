@@ -290,7 +290,7 @@ export default function AddSlotModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md add-slot-dialog-content">
+      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle>
             {selectedSlotType === "exam" ? "Add Exam Slot" : 
@@ -299,7 +299,7 @@ export default function AddSlotModal({
         </DialogHeader>
         
         <Form {...form}>
-          <div className="space-y-4" data-testid="form-add-slot">
+          <div className="space-y-4 overflow-y-auto flex-1 pr-2" data-testid="form-add-slot">
             {/* Slot Type Selection (System Admin Only) */}
             {isSystemAdmin && (
               <FormField
@@ -462,16 +462,23 @@ export default function AddSlotModal({
                 />
 
                 {selectedQualification && (
-                  <div className="p-3 bg-gray-50 rounded-lg text-sm">
-                    <div className="font-medium text-gray-900 mb-1">Qualification Details:</div>
-                    <div className="text-gray-600">
+                  <div className="p-3 bg-blue-50 rounded-lg text-sm border border-blue-200">
+                    <div className="font-medium text-blue-900 mb-2">Qualification Details:</div>
+                    <div className="text-blue-800 space-y-1">
                       <div>Assessment Type: {selectedQualification.assessmentType?.replace('_', ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())}</div>
                       <div>Base Duration: {selectedQualification.baseDuration} minutes</div>
-                      <div>Per Student: {selectedQualification.durationPerStudent || 0} minutes</div>
+                      <div>Student Breakpoint: {selectedQualification.studentQuantityBreakpoint || 3}</div>
+                      <div>Max Duration: {selectedQualification.maxDuration} minutes</div>
                       <div>Max Students: {selectedQualification.maxStudents}</div>
                       <div>Exam Fee: £{(selectedQualification.examFee / 100).toFixed(2)} per student</div>
-                      <div className="font-medium mt-1">
-                        Total Duration (if full): {selectedQualification.baseDuration + (selectedQualification.durationPerStudent || 0) * (selectedQualification.maxStudents - 1)} minutes
+                      <div className="font-medium mt-2 pt-2 border-t border-blue-200">
+                        Duration System:
+                      </div>
+                      <div className="text-xs">
+                        • If student count ≤ {selectedQualification.studentQuantityBreakpoint || 3}: Use {selectedQualification.baseDuration} minutes
+                      </div>
+                      <div className="text-xs">
+                        • If student count &gt; {selectedQualification.studentQuantityBreakpoint || 3}: Use {selectedQualification.maxDuration} minutes
                       </div>
                     </div>
                   </div>
@@ -548,35 +555,36 @@ export default function AddSlotModal({
                 </FormItem>
               )}
             />
-
-            <div className="flex justify-between space-x-3 pt-4">
+          </div>
+          
+          {/* Actions - Fixed at bottom */}
+          <div className="flex justify-between space-x-3 pt-4 border-t mt-4 bg-white">
+            <Button 
+              type="button" 
+              variant="outline" 
+              onClick={onClose}
+              data-testid="button-cancel-add-slot"
+            >
+              Cancel
+            </Button>
+            <div className="flex space-x-2">
               <Button 
-                type="button" 
-                variant="outline" 
-                onClick={onClose}
-                data-testid="button-cancel-add-slot"
+                type="button"
+                variant="outline"
+                onClick={() => handleSubmit(false)}
+                disabled={addSlotMutation.isPending || (selectedSlotType === "exam" && !selectedQualification)}
+                data-testid="button-save-add-another"
               >
-                Cancel
+                {addSlotMutation.isPending ? "Saving..." : "Save & Add Another"}
               </Button>
-              <div className="flex space-x-2">
-                <Button 
-                  type="button"
-                  variant="outline"
-                  onClick={() => handleSubmit(false)}
-                  disabled={addSlotMutation.isPending || (selectedSlotType === "exam" && !selectedQualification)}
-                  data-testid="button-save-add-another"
-                >
-                  {addSlotMutation.isPending ? "Saving..." : "Save & Add Another"}
-                </Button>
-                <Button 
-                  type="button"
-                  onClick={() => handleSubmit(true)}
-                  disabled={addSlotMutation.isPending || (selectedSlotType === "exam" && !selectedQualification)}
-                  data-testid="button-save-close"
-                >
-                  {addSlotMutation.isPending ? "Saving..." : "Save & Close"}
-                </Button>
-              </div>
+              <Button 
+                type="button"
+                onClick={() => handleSubmit(true)}
+                disabled={addSlotMutation.isPending || (selectedSlotType === "exam" && !selectedQualification)}
+                data-testid="button-save-close"
+              >
+                {addSlotMutation.isPending ? "Saving..." : "Save & Close"}
+              </Button>
             </div>
           </div>
         </Form>
