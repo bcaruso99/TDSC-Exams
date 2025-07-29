@@ -313,14 +313,15 @@ export default function QualificationManagement() {
               Add Qualification
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-lg">
+          <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Create New Qualification</DialogTitle>
               <p className="text-sm text-muted-foreground">
                 Add a new dance qualification with assessment details and pricing
               </p>
             </DialogHeader>
-            <form id="create-qualification-form" onSubmit={handleCreateQualification} className="space-y-6">
+            <div className="max-h-[70vh] overflow-y-auto pr-2">
+              <form id="create-qualification-form" onSubmit={handleCreateQualification} className="space-y-6">
               <input type="hidden" name="assessmentType" id="assessmentType-hidden" />
               
               {/* Basic Information */}
@@ -492,56 +493,58 @@ export default function QualificationManagement() {
                   </div>
                 </div>
               </div>
-              {/* Actions */}
-              <div className="flex justify-between pt-4 border-t">
+            </form>
+            </div>
+            {/* Actions - Fixed at bottom */}
+            <div className="flex justify-between pt-4 border-t mt-4 bg-white sticky bottom-0">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsCreateDialogOpen(false)}
+                disabled={createQualificationMutation.isPending}
+              >
+                Cancel
+              </Button>
+              <div className="flex gap-2">
                 <Button
                   type="button"
-                  variant="outline"
-                  onClick={() => setIsCreateDialogOpen(false)}
+                  variant="secondary"
+                  onClick={(e) => {
+                    const form = document.getElementById('create-qualification-form') as HTMLFormElement;
+                    if (form) {
+                      const formData = new FormData(form);
+                      const assessmentTypeValue = formData.get("assessmentType") || 
+                        (document.getElementById('assessmentType-hidden') as HTMLInputElement)?.value;
+                      
+                      createQualificationMutation.mutate({
+                        level: formData.get("level") as string,
+                        genre: formData.get("genre") as string,
+                        assessmentType: assessmentTypeValue as "exam" | "presentation" | "medal_test" | "rosette",
+                        baseDuration: parseInt(formData.get("baseDuration") as string),
+                        durationPerStudent: parseInt(formData.get("durationPerStudent") as string),
+                        studentQuantityBreakpoint: parseInt(formData.get("studentQuantityBreakpoint") as string),
+                        maxDuration: parseInt(formData.get("maxDuration") as string),
+                        maxStudents: parseInt(formData.get("maxStudents") as string),
+                        examFee: Math.round(parseFloat(formData.get("examFee") as string) * 100),
+                        saveAndAddAnother: true,
+                      });
+                    }
+                  }}
                   disabled={createQualificationMutation.isPending}
+                  data-testid="button-save-and-add-another"
                 >
-                  Cancel
+                  {createQualificationMutation.isPending ? "Saving..." : "Save & Add Another"}
                 </Button>
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={(e) => {
-                      const form = e.currentTarget.closest('form') as HTMLFormElement;
-                      if (form) {
-                        const formData = new FormData(form);
-                        const assessmentTypeValue = formData.get("assessmentType") || 
-                          (document.getElementById('assessmentType-hidden') as HTMLInputElement)?.value;
-                        
-                        createQualificationMutation.mutate({
-                          level: formData.get("level") as string,
-                          genre: formData.get("genre") as string,
-                          assessmentType: assessmentTypeValue as "exam" | "presentation" | "medal_test" | "rosette",
-                          baseDuration: parseInt(formData.get("baseDuration") as string),
-                          durationPerStudent: parseInt(formData.get("durationPerStudent") as string),
-                          studentQuantityBreakpoint: parseInt(formData.get("studentQuantityBreakpoint") as string),
-                          maxDuration: parseInt(formData.get("maxDuration") as string),
-                          maxStudents: parseInt(formData.get("maxStudents") as string),
-                          examFee: Math.round(parseFloat(formData.get("examFee") as string) * 100),
-                          saveAndAddAnother: true,
-                        });
-                      }
-                    }}
-                    disabled={createQualificationMutation.isPending}
-                    data-testid="button-save-and-add-another"
-                  >
-                    {createQualificationMutation.isPending ? "Saving..." : "Save & Add Another"}
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={createQualificationMutation.isPending}
-                    data-testid="button-create-qualification"
-                  >
-                    {createQualificationMutation.isPending ? "Creating..." : "Create Qualification"}
-                  </Button>
-                </div>
+                <Button
+                  type="submit"
+                  form="create-qualification-form"
+                  disabled={createQualificationMutation.isPending}
+                  data-testid="button-create-qualification"
+                >
+                  {createQualificationMutation.isPending ? "Creating..." : "Create Qualification"}
+                </Button>
               </div>
-            </form>
+            </div>
           </DialogContent>
         </Dialog>
       </div>
