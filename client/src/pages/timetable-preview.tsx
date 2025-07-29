@@ -118,6 +118,34 @@ export default function TimetablePreview() {
     return `${mins}m`;
   };
 
+  const getStatusDisplay = (status: string) => {
+    switch (status) {
+      case "draft": return "Draft";
+      case "pending_approval": return "Pending Approval"; 
+      case "submitted": return "Submitted";
+      case "approved": return "Approved";
+      case "rejected": return "Rejected";
+      case "examiner_assigned": return "Examiner Assigned";
+      case "assessed": return "Assessed";
+      case "completed": return "Completed";
+      default: return status.charAt(0).toUpperCase() + status.slice(1);
+    }
+  };
+
+  const getStatusBadgeClass = (status: string) => {
+    switch (status) {
+      case "draft": return "bg-gray-50 text-gray-700 border-gray-200";
+      case "pending_approval": return "bg-blue-50 text-blue-700 border-blue-200";
+      case "submitted": return "bg-blue-50 text-blue-700 border-blue-200";
+      case "approved": return "bg-green-50 text-green-700 border-green-200";
+      case "rejected": return "bg-red-50 text-red-700 border-red-200";
+      case "examiner_assigned": return "bg-purple-50 text-purple-700 border-purple-200";
+      case "assessed": return "bg-orange-50 text-orange-700 border-orange-200";
+      case "completed": return "bg-emerald-50 text-emerald-700 border-emerald-200";
+      default: return "bg-gray-50 text-gray-700 border-gray-200";
+    }
+  };
+
   const groupSlotsByDay = (slots: TimetablePreview['slots']) => {
     const grouped: { [key: number]: TimetablePreview['slots'] } = {};
     slots.forEach(slot => {
@@ -212,9 +240,9 @@ export default function TimetablePreview() {
             </div>
             <div>
               <span className="text-sm font-medium text-gray-500">Status:</span>
-              <Badge variant={timetable.status === 'approved' ? 'default' : 'secondary'}>
-                {timetable.status.charAt(0).toUpperCase() + timetable.status.slice(1)}
-              </Badge>
+              <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium border ${getStatusBadgeClass(timetable.status)}`}>
+                {getStatusDisplay(timetable.status)}
+              </span>
             </div>
             <div>
               <span className="text-sm font-medium text-gray-500">Total Fee:</span>
