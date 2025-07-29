@@ -171,3 +171,6 @@ The application follows a monorepo structure with clear separation between clien
 - **Complete Payment Management System**: Comprehensive payment tracking system with multiple payments per timetable, automatic balance calculations, payment history, and payment method tracking
 - **Payment Balance Calculations**: Real-time balance calculations showing total fees, total paid, and outstanding balance with automatic updates when payments are added or removed
 - **Payment Recording Interface**: Full payment management interface with form validation, payment method selection, reference tracking, and notes functionality
+- **Bank Transfer Payment System**: Enhanced bank transfer workflow with 18-character reference auto-generation, administrator approval requirement, and automatic status tracking
+- **Simplified Payment Methods**: System only supports Bank Transfer and Card Payment methods, removing cheque, cash, and other options
+- **Payment Security**: Schools cannot delete payments once recorded; only system administrators can confirm/reject bank transfers

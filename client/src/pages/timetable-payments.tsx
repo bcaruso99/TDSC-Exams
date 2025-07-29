@@ -141,37 +141,7 @@ export default function TimetablePayments() {
     },
   });
 
-  const deletePaymentMutation = useMutation({
-    mutationFn: async (paymentId: string) => {
-      await apiRequest("DELETE", `/api/payments/${paymentId}`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/timetables/${id}/payments`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/timetables/${id}/balance`] });
-      toast({
-        title: "Success",
-        description: "Payment deleted successfully",
-      });
-    },
-    onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-        return;
-      }
-      toast({
-        title: "Error",
-        description: "Failed to delete payment",
-        variant: "destructive",
-      });
-    },
-  });
+
 
   const confirmPaymentMutation = useMutation({
     mutationFn: async (paymentId: string) => {
@@ -305,12 +275,12 @@ export default function TimetablePayments() {
           <DialogTrigger asChild>
             <Button data-testid="button-add-payment">
               <Plus className="h-4 w-4 mr-2" />
-              Record Payment
+              Make Payment
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Record New Payment</DialogTitle>
+              <DialogTitle>Make Payment</DialogTitle>
             </DialogHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -497,7 +467,7 @@ export default function TimetablePayments() {
             <div className="text-center py-8">
               <p className="text-gray-500">No payments recorded yet</p>
               <p className="text-sm text-gray-400 mt-2">
-                Click "Record Payment" to add your first payment
+                Click "Make Payment" to add your first payment
               </p>
             </div>
           ) : (
@@ -562,15 +532,6 @@ export default function TimetablePayments() {
                       </div>
                     </div>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => deletePaymentMutation.mutate(payment.id)}
-                    disabled={deletePaymentMutation.isPending}
-                    data-testid={`button-delete-${payment.id}`}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
                 </div>
               ))}
             </div>
