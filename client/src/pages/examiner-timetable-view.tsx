@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Calendar, Clock, MapPin, Users, GraduationCap, ArrowLeft, Building2 } from "lucide-react";
+import { Calendar, Clock, MapPin, Users, GraduationCap, ArrowLeft, Building2, CheckSquare } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect } from "react";
@@ -179,9 +179,23 @@ export default function ExaminerTimetableView() {
             {timetable.school.name}
           </p>
         </div>
-        <Badge className={getStatusColor(timetable.status)} data-testid="badge-status">
-          {getStatusLabel(timetable.status)}
-        </Badge>
+        <div className="flex items-center space-x-3">
+          <Button 
+            variant="default"
+            size="lg"
+            data-testid="button-marking"
+            onClick={() => {
+              // TODO: Define marking logic
+              console.log("Marking button clicked for timetable:", timetable.id);
+            }}
+          >
+            <CheckSquare className="h-5 w-5 mr-2" />
+            Start Marking
+          </Button>
+          <Badge className={getStatusColor(timetable.status)} data-testid="badge-status">
+            {getStatusLabel(timetable.status)}
+          </Badge>
+        </div>
       </div>
 
       {/* Timetable Overview */}
@@ -322,6 +336,18 @@ export default function ExaminerTimetableView() {
                                           ID: {assignment.student.studentId}
                                         </p>
                                       </div>
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="ml-2 h-6 px-2 text-xs"
+                                        data-testid={`button-mark-student-${assignment.student.id}`}
+                                        onClick={() => {
+                                          // TODO: Define individual student marking logic
+                                          console.log("Mark student:", assignment.student.id);
+                                        }}
+                                      >
+                                        Mark
+                                      </Button>
                                     </div>
                                   ))}
                               </div>
