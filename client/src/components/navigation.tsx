@@ -117,6 +117,7 @@ function AppSidebar() {
     { href: "/schools", label: "School Management", icon: Building2 },
     { href: "/users", label: "User Management", icon: UserCog },
     { href: "/examiner-management", label: "User Role Management", icon: UserCheck },
+    { href: "/examiner-admin", label: "Examiner Administration", icon: UserCog },
     { href: "/examiner-dashboard", label: "Examiner Dashboard", icon: ClipboardCheck },
     { href: "/payment-management", label: "Payment Management", icon: CreditCard },
     { href: "/system-settings", label: "System Settings", icon: Settings },

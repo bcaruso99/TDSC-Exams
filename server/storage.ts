@@ -213,45 +213,7 @@ export class DatabaseStorage implements IStorage {
       .where(and(eq(userRoles.userId, userId), eq(userRoles.role, role as any)));
   }
 
-  // Examiner dashboard operations
-  async getTimetablesForExaminer(userId: string): Promise<any[]> {
-    const timetablesForExaminer = await db
-      .select({
-        id: timetables.id,
-        name: timetables.name,
-        startDate: timetables.startDate,
-        startTime: timetables.startTime,
-        numberOfDays: timetables.numberOfDays,
-        status: timetables.status,
-        paymentStatus: timetables.paymentStatus,
-        totalFees: timetables.totalFees,
-        examinerCost: timetables.examinerCost,
-        createdAt: timetables.createdAt,
-        school: {
-          id: schools.id,
-          name: schools.name,
-        },
-        venue: {
-          id: venues.id,
-          name: venues.name,
-          address: venues.address,
-        },
-        examiner: {
-          id: users.id,
-          firstName: users.firstName,
-          lastName: users.lastName,
-          email: users.email,
-        }
-      })
-      .from(timetables)
-      .innerJoin(schools, eq(timetables.schoolId, schools.id))
-      .innerJoin(venues, eq(timetables.venueId, venues.id))
-      .innerJoin(users, eq(timetables.examinerId, users.id))
-      .where(eq(timetables.examinerId, userId))
-      .orderBy(timetables.startDate);
-
-    return timetablesForExaminer;
-  }
+  // Examiner dashboard operations - removed duplicate, using implementation later in file
 
   async getUsersWithRole(role: string): Promise<User[]> {
     const usersWithRole = await db
@@ -1409,6 +1371,11 @@ export class DatabaseStorage implements IStorage {
     await db.update(examiners).set({ isActive: false, updatedAt: new Date() }).where(eq(examiners.id, id));
   }
 
+  async getExaminerByEmail(email: string): Promise<Examiner | null> {
+    const result = await db.select().from(examiners).where(eq(examiners.email, email)).limit(1);
+    return result[0] || null;
+  }
+
   async assignExaminerToTimetable(timetableId: string, userId: string, numberOfDays: number): Promise<Timetable> {
     // Check if user exists and has examiner role
     const [user] = await db.select().from(users).where(eq(users.id, userId));
@@ -1425,7 +1392,7 @@ export class DatabaseStorage implements IStorage {
     }
 
     // Find the examiner record linked to this user
-    const [examiner] = await db.select().from(examiners).where(eq(examiners.email, user.email));
+    const examiner = await this.getExaminerByEmail(user.email);
     if (!examiner) {
       throw new Error('No examiner record found for this user');
     }
@@ -1444,6 +1411,39 @@ export class DatabaseStorage implements IStorage {
       .where(eq(timetables.id, timetableId))
       .returning();
     return updated;
+  }
+
+  async getTimetablesForExaminer(userId: string): Promise<any[]> {
+    // First find the examiner record linked to this user
+    const [user] = await db.select().from(users).where(eq(users.id, userId));
+    if (!user) {
+      return [];
+    }
+
+    const examiner = await this.getExaminerByEmail(user.email);
+    if (!examiner) {
+      return [];  
+    }
+
+    const result = await db
+      .select({
+        id: timetables.id,
+        name: timetables.name,
+        startDate: timetables.startDate,
+        startTime: timetables.startTime,
+        numberOfDays: timetables.numberOfDays,
+        status: timetables.status,
+        createdAt: timetables.createdAt,
+        schoolName: schools.name,
+        venueName: venues.name,
+      })
+      .from(timetables)
+      .leftJoin(schools, eq(timetables.schoolId, schools.id))
+      .leftJoin(venues, eq(timetables.venueId, venues.id))
+      .where(eq(timetables.examinerId, examiner.id))
+      .orderBy(desc(timetables.createdAt));
+
+    return result;
   }
 
   async getAllTimetablesWithDetails(): Promise<any[]> {
