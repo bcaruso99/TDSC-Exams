@@ -14,24 +14,9 @@ type ExaminerTimetable = {
   startTime: string;
   numberOfDays: number;
   status: string;
-  paymentStatus: string;
-  totalFees: number;
-  examinerCost: number;
-  school: {
-    id: string;
-    name: string;
-  };
-  venue: {
-    id: string;
-    name: string;
-    address: string;
-  };
-  examiner: {
-    id: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-  };
+  createdAt: string;
+  schoolName: string;
+  venueName: string;
 };
 
 export default function ExaminerDashboard() {
@@ -195,7 +180,7 @@ export default function ExaminerDashboard() {
                   <TableCell>
                     <div className="flex items-center">
                       <Building2 className="h-4 w-4 mr-1 text-gray-400" />
-                      <span className="text-sm">{timetable.school.name}</span>
+                      <span className="text-sm">{timetable.schoolName}</span>
                     </div>
                   </TableCell>
                   <TableCell>
@@ -214,10 +199,7 @@ export default function ExaminerDashboard() {
                     <div className="flex items-center">
                       <MapPin className="h-4 w-4 mr-1 text-gray-400" />
                       <div>
-                        <div className="text-sm font-medium">{timetable.venue.name}</div>
-                        {timetable.venue.address && (
-                          <div className="text-xs text-gray-500">{timetable.venue.address}</div>
-                        )}
+                        <div className="text-sm font-medium">{timetable.venueName}</div>
                       </div>
                     </div>
                   </TableCell>
