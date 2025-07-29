@@ -12,6 +12,7 @@ import {
   insertTimeSlotSchema,
   insertSlotAssignmentSchema,
   insertExaminerSchema,
+  insertStudentTransferSchema,
 } from "@shared/schema";
 import { z } from "zod";
 
@@ -862,6 +863,101 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching admin timetables:", error);
       res.status(500).json({ message: "Failed to fetch timetables" });
+    }
+  });
+
+  // Student Transfer routes
+  app.post('/api/student-transfers', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'school_admin') {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+      
+      const school = await storage.getSchoolByOwnerId(userId);
+      if (!school) {
+        return res.status(404).json({ message: "School not found" });
+      }
+      
+      const transferData = insertStudentTransferSchema.parse({
+        ...req.body,
+        fromSchoolId: school.id,
+        requestDate: new Date(),
+        status: 'pending',
+      });
+      
+      const transfer = await storage.createStudentTransfer(transferData);
+      res.json(transfer);
+    } catch (error) {
+      console.error("Error creating student transfer:", error);
+      res.status(400).json({ message: "Failed to create student transfer" });
+    }
+  });
+
+  app.get('/api/student-transfers/code/:code', isAuthenticated, async (req: any, res) => {
+    try {
+      const { code } = req.params;
+      const transfer = await storage.getStudentTransferByCode(code);
+      
+      if (!transfer) {
+        return res.status(404).json({ message: "Transfer not found" });
+      }
+      
+      res.json(transfer);
+    } catch (error) {
+      console.error("Error fetching transfer by code:", error);
+      res.status(500).json({ message: "Failed to fetch transfer" });
+    }
+  });
+
+  app.post('/api/student-transfers/:id/approve', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'school_admin') {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+      
+      const school = await storage.getSchoolByOwnerId(userId);
+      if (!school) {
+        return res.status(404).json({ message: "School not found" });
+      }
+      
+      const transferId = req.params.id;
+      const { approved, notes } = req.body;
+      
+      const transfer = await storage.processTransferApproval(
+        transferId,
+        school.id,
+        userId,
+        approved,
+        notes
+      );
+      
+      res.json(transfer);
+    } catch (error) {
+      console.error("Error processing transfer approval:", error);
+      res.status(400).json({ message: "Failed to process transfer approval" });
+    }
+  });
+
+  app.get('/api/admin/student-transfers', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+      
+      const transfers = await storage.getAllStudentTransfers();
+      res.json(transfers);
+    } catch (error) {
+      console.error("Error fetching all transfers:", error);
+      res.status(500).json({ message: "Failed to fetch transfers" });
     }
   });
 

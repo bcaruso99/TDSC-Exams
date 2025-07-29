@@ -183,6 +183,22 @@ export const slotAssignments = pgTable("slot_assignments", {
   uniqueSlotStudent: unique().on(table.slotId, table.studentId),
 }));
 
+// Student transfers between schools
+export const studentTransfers = pgTable("student_transfers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: varchar("student_id").notNull().references(() => students.id, { onDelete: "cascade" }),
+  fromSchoolId: varchar("from_school_id").notNull().references(() => schools.id),
+  toSchoolId: varchar("to_school_id").references(() => schools.id),
+  transferCode: varchar("transfer_code", { length: 8 }).notNull().unique(),
+  status: varchar("status", { enum: ["pending", "approved", "rejected"] }).notNull().default("pending"),
+  requestDate: timestamp("request_date").defaultNow(),
+  responseDate: timestamp("response_date"),
+  respondedBy: varchar("responded_by").references(() => users.id),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   ownedSchools: many(schools),
@@ -195,6 +211,8 @@ export const schoolsRelations = relations(schools, ({ one, many }) => ({
   venues: many(venues),
   students: many(students),
   timetables: many(timetables),
+  transfersFrom: many(studentTransfers, { relationName: "transfersFrom" }),
+  transfersTo: many(studentTransfers, { relationName: "transfersTo" }),
 }));
 
 export const venuesRelations = relations(venues, ({ one, many }) => ({
@@ -212,6 +230,7 @@ export const studentsRelations = relations(students, ({ one, many }) => ({
   school: one(schools, { fields: [students.schoolId], references: [schools.id] }),
   qualifications: many(studentQualifications),
   slotAssignments: many(slotAssignments),
+  transfers: many(studentTransfers),
 }));
 
 export const studentQualificationsRelations = relations(studentQualifications, ({ one }) => ({
@@ -244,6 +263,13 @@ export const slotAssignmentsRelations = relations(slotAssignments, ({ one }) => 
   qualification: one(qualifications, { fields: [slotAssignments.qualificationId], references: [qualifications.id] }),
 }));
 
+export const studentTransfersRelations = relations(studentTransfers, ({ one }) => ({
+  student: one(students, { fields: [studentTransfers.studentId], references: [students.id] }),
+  fromSchool: one(schools, { fields: [studentTransfers.fromSchoolId], references: [schools.id], relationName: "transfersFrom" }),
+  toSchool: one(schools, { fields: [studentTransfers.toSchoolId], references: [schools.id], relationName: "transfersTo" }),
+  respondedByUser: one(users, { fields: [studentTransfers.respondedBy], references: [users.id] }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertSchoolSchema = createInsertSchema(schools).omit({ id: true, createdAt: true });
@@ -255,7 +281,9 @@ export const insertTimetableSchema = createInsertSchema(timetables).omit({ id: t
 export const insertTimeSlotSchema = createInsertSchema(timeSlots).omit({ id: true });
 export const insertSlotAssignmentSchema = createInsertSchema(slotAssignments).omit({ id: true, assignedAt: true });
 export const insertExaminerSchema = createInsertSchema(examiners).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertStudentTransferSchema = createInsertSchema(studentTransfers).omit({ id: true, createdAt: true, updatedAt: true });
 export type InsertExaminer = z.infer<typeof insertExaminerSchema>;
+export type InsertStudentTransfer = z.infer<typeof insertStudentTransferSchema>;
 
 // Types
 export type UpsertUser = typeof users.$inferInsert;
@@ -277,3 +305,4 @@ export type InsertTimeSlot = z.infer<typeof insertTimeSlotSchema>;
 export type TimeSlot = typeof timeSlots.$inferSelect;
 export type InsertSlotAssignment = z.infer<typeof insertSlotAssignmentSchema>;
 export type SlotAssignment = typeof slotAssignments.$inferSelect;
+export type StudentTransfer = typeof studentTransfers.$inferSelect;

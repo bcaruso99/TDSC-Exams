@@ -16,7 +16,9 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertStudentSchema, insertStudentQualificationSchema, type Student, type Qualification, type StudentQualification } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Users, Plus, Edit, Trash2, Award, CheckCircle, XCircle, AlertTriangle } from "lucide-react";
+import { Users, Plus, Edit, Trash2, Award, CheckCircle, XCircle, AlertTriangle, ArrowRightLeft, Search } from "lucide-react";
+import { TransferStudentDialog } from "@/components/students/transfer-student-dialog";
+import { TransferCodeLookup } from "@/components/students/transfer-code-lookup";
 import { z } from "zod";
 import { isUnauthorizedError } from "@/lib/authUtils";
 
@@ -354,8 +356,10 @@ export default function Students() {
             Manage students and their dance qualifications.
           </p>
         </div>
-        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-          <DialogTrigger asChild>
+        <div className="flex space-x-2">
+          <TransferCodeLookup />
+          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+            <DialogTrigger asChild>
             <Button data-testid="button-add-student">
               <Plus className="h-4 w-4 mr-2" />
               Add Student
@@ -517,6 +521,7 @@ export default function Students() {
             </Form>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       {studentsLoading ? (
@@ -675,6 +680,7 @@ export default function Students() {
                             <CheckCircle className="h-4 w-4 text-green-500" />
                           )}
                         </Button>
+                        <TransferStudentDialog studentId={student.id} />
                         <Button
                           variant="ghost"
                           size="sm"

@@ -9,6 +9,7 @@ import {
   timeSlots,
   slotAssignments,
   examiners,
+  studentTransfers,
   type User,
   type UpsertUser,
   type School,
@@ -29,6 +30,8 @@ import {
   type InsertSlotAssignment,
   type Examiner,
   type InsertExaminer,
+  type StudentTransfer,
+  type InsertStudentTransfer,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, sql } from "drizzle-orm";
@@ -91,6 +94,13 @@ export interface IStorage {
   createExaminer(examiner: InsertExaminer): Promise<Examiner>;
   updateExaminer(id: string, examiner: Partial<InsertExaminer>): Promise<Examiner>;
   deleteExaminer(id: string): Promise<void>;
+
+  // Student transfer operations
+  createStudentTransfer(transfer: InsertStudentTransfer): Promise<StudentTransfer>;
+  getStudentTransferByCode(code: string): Promise<(StudentTransfer & { student: Student; fromSchool: School; toSchool?: School }) | null>;
+  getAllStudentTransfers(): Promise<(StudentTransfer & { student: Student; fromSchool: School; toSchool?: School })[]>;
+  updateStudentTransfer(id: string, updates: Partial<InsertStudentTransfer>): Promise<StudentTransfer>;
+  processTransferApproval(transferId: string, toSchoolId: string, respondedBy: string, approved: boolean, notes?: string): Promise<StudentTransfer>;
   assignExaminerToTimetable(timetableId: string, examinerId: string, numberOfDays: number): Promise<Timetable>;
   getAllTimetablesWithDetails(): Promise<any[]>;
 }
@@ -1262,6 +1272,145 @@ export class DatabaseStorage implements IStorage {
       qualifications,
       examHistory,
     };
+  }
+
+  // Student transfer operations
+  async generateTransferCode(): Promise<string> {
+    // Generate a random 8-character code using letters and numbers
+    const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let code = '';
+    for (let i = 0; i < 8; i++) {
+      code += characters.charAt(Math.floor(Math.random() * characters.length));
+    }
+    
+    // Check if code already exists and regenerate if necessary
+    const existing = await db.select().from(studentTransfers).where(eq(studentTransfers.transferCode, code)).limit(1);
+    if (existing.length > 0) {
+      return this.generateTransferCode(); // Recursively generate new code
+    }
+    
+    return code;
+  }
+
+  async createStudentTransfer(transfer: InsertStudentTransfer): Promise<StudentTransfer> {
+    const transferCode = await this.generateTransferCode();
+    const [newTransfer] = await db.insert(studentTransfers).values({
+      ...transfer,
+      transferCode,
+    }).returning();
+    return newTransfer;
+  }
+
+  async getStudentTransferByCode(code: string): Promise<(StudentTransfer & { student: Student; fromSchool: School; toSchool?: School }) | null> {
+    // Get the transfer first
+    const [transfer] = await db
+      .select()
+      .from(studentTransfers)
+      .where(eq(studentTransfers.transferCode, code))
+      .limit(1);
+
+    if (!transfer) return null;
+
+    // Get the student
+    const [student] = await db
+      .select()
+      .from(students)
+      .where(eq(students.id, transfer.studentId));
+
+    // Get the from school
+    const [fromSchool] = await db
+      .select()
+      .from(schools)
+      .where(eq(schools.id, transfer.fromSchoolId));
+
+    // Get the to school if it exists
+    let toSchool = undefined;
+    if (transfer.toSchoolId) {
+      const [toSchoolResult] = await db
+        .select()
+        .from(schools)
+        .where(eq(schools.id, transfer.toSchoolId));
+      toSchool = toSchoolResult;
+    }
+
+    return {
+      ...transfer,
+      student,
+      fromSchool,
+      toSchool,
+    };
+  }
+
+  async getAllStudentTransfers(): Promise<(StudentTransfer & { student: Student; fromSchool: School; toSchool?: School })[]> {
+    const transfers = await db.select().from(studentTransfers).orderBy(desc(studentTransfers.requestDate));
+    
+    const results = [];
+    for (const transfer of transfers) {
+      // Get student
+      const [student] = await db.select().from(students).where(eq(students.id, transfer.studentId));
+      
+      // Get from school
+      const [fromSchool] = await db.select().from(schools).where(eq(schools.id, transfer.fromSchoolId));
+      
+      // Get to school if exists
+      let toSchool = undefined;
+      if (transfer.toSchoolId) {
+        const [toSchoolResult] = await db.select().from(schools).where(eq(schools.id, transfer.toSchoolId));
+        toSchool = toSchoolResult;
+      }
+      
+      results.push({
+        ...transfer,
+        student,
+        fromSchool,
+        toSchool,
+      });
+    }
+    
+    return results;
+  }
+
+  async updateStudentTransfer(id: string, updates: Partial<InsertStudentTransfer>): Promise<StudentTransfer> {
+    const [updatedTransfer] = await db
+      .update(studentTransfers)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(studentTransfers.id, id))
+      .returning();
+    return updatedTransfer;
+  }
+
+  async processTransferApproval(transferId: string, toSchoolId: string, respondedBy: string, approved: boolean, notes?: string): Promise<StudentTransfer> {
+    const status = approved ? "approved" : "rejected";
+    
+    // Update the transfer record
+    const [updatedTransfer] = await db
+      .update(studentTransfers)
+      .set({
+        status,
+        toSchoolId: approved ? toSchoolId : null,
+        responseDate: new Date(),
+        respondedBy,
+        notes,
+        updatedAt: new Date(),
+      })
+      .where(eq(studentTransfers.id, transferId))
+      .returning();
+
+    // If approved, transfer the student to the new school
+    if (approved) {
+      await db
+        .update(students)
+        .set({ schoolId: toSchoolId })
+        .where(eq(students.id, updatedTransfer.studentId));
+    } else {
+      // If rejected, set student as inactive at current school
+      await db
+        .update(students)
+        .set({ isActive: false })
+        .where(eq(students.id, updatedTransfer.studentId));
+    }
+
+    return updatedTransfer;
   }
 }
 
