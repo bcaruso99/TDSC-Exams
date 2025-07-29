@@ -12,7 +12,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertTimetableSchema, type Timetable, type Venue, type School } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Calendar, Plus, Edit, Trash2, Clock, CheckCircle, XCircle, Filter, Building2, Eye, CreditCard, DollarSign } from "lucide-react";
+import { Calendar, Plus, Edit, Trash2, Clock, CheckCircle, XCircle, Filter, Building2, Eye, CreditCard } from "lucide-react";
 import { Link } from "wouter";
 import { z } from "zod";
 import { isUnauthorizedError } from "@/lib/authUtils";
@@ -106,7 +106,7 @@ export default function Timetables() {
         <div className="flex items-center justify-between text-sm">
           <div className="flex items-center space-x-4">
             <div className="flex items-center">
-              <DollarSign className="h-4 w-4 mr-1 text-gray-500" />
+              <span className="text-gray-500 mr-1 text-sm font-bold">£</span>
               <span className="text-gray-600">Total: </span>
               <span className="font-medium">{formatCurrency(balance.totalFees)}</span>
             </div>

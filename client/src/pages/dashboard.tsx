@@ -4,7 +4,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Calendar, Users, MapPin, Clock, Plus, DollarSign } from "lucide-react";
+import { Calendar, Users, MapPin, Clock, Plus } from "lucide-react";
 import { Link } from "wouter";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import SchoolOnboarding from "@/components/school-onboarding";
@@ -71,7 +71,7 @@ export default function Dashboard() {
         <div className="flex items-center justify-between text-sm">
           <div className="flex items-center space-x-4">
             <div className="flex items-center">
-              <DollarSign className="h-4 w-4 mr-1 text-gray-500" />
+              <span className="text-gray-500 mr-1 text-sm font-bold">£</span>
               <span className="text-gray-600">Total: </span>
               <span className="font-medium">{formatCurrency(balance.totalFees)}</span>
             </div>
