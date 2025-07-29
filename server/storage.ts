@@ -1392,6 +1392,9 @@ export class DatabaseStorage implements IStorage {
     }
 
     // Find the examiner record linked to this user
+    if (!user.email) {
+      throw new Error('User email is required');
+    }
     const examiner = await this.getExaminerByEmail(user.email);
     if (!examiner) {
       throw new Error('No examiner record found for this user');
@@ -1420,6 +1423,9 @@ export class DatabaseStorage implements IStorage {
       return [];
     }
 
+    if (!user.email) {
+      return [];
+    }
     const examiner = await this.getExaminerByEmail(user.email);
     if (!examiner) {
       return [];  

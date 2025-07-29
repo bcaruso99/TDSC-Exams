@@ -621,6 +621,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Check if this examiner is assigned to this timetable
       // First find the examiner record linked to this user
+      if (!user?.email) {
+        return res.status(400).json({ message: "User email is required" });
+      }
       const examiner = await storage.getExaminerByEmail(user.email);
       if (!examiner || timetable.examinerId !== examiner.id) {
         return res.status(403).json({ message: "You are not assigned to this timetable" });
