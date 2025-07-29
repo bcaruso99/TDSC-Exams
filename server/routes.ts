@@ -18,8 +18,15 @@ import {
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Auth middleware
-  await setupAuth(app);
+  try {
+    // Auth middleware setup with error handling
+    console.log("Setting up authentication middleware...");
+    await setupAuth(app);
+    console.log("Authentication middleware setup completed successfully");
+  } catch (error: any) {
+    console.error("Failed to setup authentication:", error.message);
+    throw new Error(`Authentication setup failed: ${error.message}`);
+  }
 
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
