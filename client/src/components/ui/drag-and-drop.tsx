@@ -52,13 +52,6 @@ export function DroppableExamSlot({ onDrop, disabled = false, children }: Droppa
   const handleDragOver = (e: React.DragEvent) => {
     if (disabled) return;
     
-    // Check if this is a reorder operation by looking at the drag effect or types
-    // Don't access getData during dragover as it's not reliable in all browsers
-    const types = Array.from(e.dataTransfer.types);
-    if (types.includes('application/reorder')) {
-      return; // Let reorder events pass through
-    }
-    
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     setIsDragOver(true);
@@ -80,27 +73,24 @@ export function DroppableExamSlot({ onDrop, disabled = false, children }: Droppa
   const handleDrop = (e: React.DragEvent) => {
     if (disabled) return;
     
-    // Check if this is a reorder operation
-    const types = Array.from(e.dataTransfer.types);
-    if (types.includes('application/reorder')) {
-      return; // Let reorder events pass through
-    }
-    
     try {
       const dragDataStr = e.dataTransfer.getData('text/plain');
       const dragData: DragData = JSON.parse(dragDataStr);
       
-      // Don't handle reorder events - let them bubble to the assignment components
-      if (dragData.type === 'reorder') {
+      // Only handle student drops from outside the slot
+      if (dragData.type === 'student') {
+        e.preventDefault();
+        setIsDragOver(false);
+        onDrop(dragData.data);
         return;
       }
       
-      e.preventDefault();
-      setIsDragOver(false);
-      
-      if (dragData.type === 'student') {
-        onDrop(dragData.data);
+      // For reorder events, don't prevent default - let them bubble
+      if (dragData.type === 'reorder') {
+        setIsDragOver(false);
+        return;
       }
+      
     } catch (error) {
       console.error('Failed to parse drag data:', error);
       e.preventDefault();

@@ -166,3 +166,5 @@ The application follows a monorepo structure with clear separation between clien
 - **Smart Transfer Status Display**: Only pending transfers show in student lists; approved/rejected transfers are cleared from the main view but preserved in history
 - **System Administrator Transfer Monitoring**: Comprehensive dashboard for system admins to monitor all student transfer activity across all schools with filtering by status
 - **Transfer Reason Tracking**: All transfer requests now include and display the reason for transfer in admin monitoring, student history, and transfer lookup
+- **Student Reordering within Exam Slots**: Fixed drag-and-drop reordering functionality for students within individual exam slots using enhanced data transfer protocols and proper event isolation
+- **Dual Drag-and-Drop Support**: Exam slots now support both adding new students from unassigned lists and reordering existing students within slots without interference

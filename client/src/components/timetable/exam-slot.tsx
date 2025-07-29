@@ -166,7 +166,7 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
 
   const handleStudentDrop = (studentData: any) => {
     // Check if student is already assigned to this slot
-    const isAlreadyAssigned = assignments.some(assignment => assignment.studentId === studentData.id);
+    const isAlreadyAssigned = assignments.some((assignment: any) => assignment.studentId === studentData.id);
     if (isAlreadyAssigned) {
       toast({
         title: "Error",
@@ -231,12 +231,6 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
               data-testid={`assignment-${assignment.id}`}
               draggable
               onDragStart={(e) => {
-                console.log('Starting drag for reorder:', {
-                  type: 'reorder',
-                  slotId: slot.id,
-                  studentId: assignment.studentId,
-                  currentIndex: index
-                });
                 const reorderData = {
                   type: 'reorder',
                   slotId: slot.id,
@@ -254,7 +248,6 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
               onDrop={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                console.log('Student reorder drop event triggered');
                 try {
                   // Try to get reorder data first
                   let data;
@@ -264,11 +257,10 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
                   } else {
                     data = JSON.parse(e.dataTransfer.getData('text/plain'));
                   }
-                  console.log('Drag data:', data);
+                  
                   if (data.type === 'reorder' && data.slotId === slot.id) {
                     const fromIndex = data.currentIndex;
                     const toIndex = index;
-                    console.log('Reordering from', fromIndex, 'to', toIndex);
                     
                     if (fromIndex !== toIndex) {
                       const reorderedAssignments = [...assignments.sort((a: any, b: any) => (a.sequenceOrder || 0) - (b.sequenceOrder || 0))];
@@ -280,7 +272,6 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
                         sequenceOrder: idx + 1
                       }));
                       
-                      console.log('Sending reorder request:', studentSequences);
                       reorderMutation.mutate(studentSequences);
                     }
                   }
