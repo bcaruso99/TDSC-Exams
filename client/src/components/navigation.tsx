@@ -113,7 +113,7 @@ function AppSidebar() {
     { href: "/bank-details", label: "Bank Details", icon: Landmark },
     { href: "/schools", label: "School Management", icon: Building2 },
     { href: "/users", label: "User Management", icon: UserCog },
-    { href: "/examiner-management", label: "Examiner Management", icon: UserCheck },
+    { href: "/examiner-management", label: "User Role Management", icon: UserCheck },
     { href: "/payment-management", label: "Payment Management", icon: CreditCard },
     { href: "/system-settings", label: "System Settings", icon: Settings },
     { href: "/timetables", label: "All Timetables", icon: Calendar },

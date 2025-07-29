@@ -230,3 +230,14 @@ The application follows a monorepo structure with clear separation between clien
 - **API Integration**: Added public endpoint for fetching default durations and admin-only endpoints for managing system settings
 - **Database Schema**: Created system_settings table with key-value storage for configurable system defaults
 - **User Interface**: Added System Settings navigation item to admin menu with proper role-based access control
+
+### July 29, 2025 - Dynamic Break/Lunch Duration Display and Multi-Role System
+- **Dynamic Duration Display**: Break and lunch draggable elements now show actual duration from system settings (e.g., "Break (20 min)" instead of hardcoded "Break (Drag to slot)")
+- **Real-time Duration Updates**: Timetable builder automatically reflects changes when system administrators modify default durations
+- **Complete Multi-Role Database Schema**: Implemented userRoles junction table supporting multiple roles per user (e.g., school admin + examiner)
+- **Multi-Role API Infrastructure**: Added comprehensive user role management endpoints for adding/removing roles and querying users by role
+- **Enhanced User Authentication**: Auth endpoint now returns user's additional roles alongside primary role for complete permission checking
+- **User Role Management Interface**: Transformed examiner management page into comprehensive user role management system with role assignment/removal
+- **Role-Based Statistics**: Interface displays real-time statistics for total users, examiners, school admins, and dance board members
+- **Multi-Role Support**: Users can now hold multiple roles simultaneously (e.g., school administrator who is also qualified as an examiner)
+- **Role Protection**: Primary roles cannot be removed through the interface, only additional roles can be managed by system administrators

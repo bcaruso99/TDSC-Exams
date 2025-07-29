@@ -18,6 +18,7 @@ import {
   insertQualificationGenreSchema,
   insertQualificationAssessmentTypeSchema,
   insertBankDetailsSchema,
+  insertUserRoleSchema,
 } from "@shared/schema";
 import { z } from "zod";
 import Stripe from "stripe";
@@ -50,16 +51,92 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
       
+      // Get user's roles
+      const userRoles = await storage.getUserRoles(userId);
+      const roles = userRoles.map(ur => ur.role);
+      
       // Get user's school if they're a school admin
       let school = null;
-      if (user.role === "school_admin") {
+      if (user.role === "school_admin" || roles.includes("school_admin")) {
         school = await storage.getSchoolByOwnerId(userId);
       }
       
-      res.json({ ...user, school });
+      res.json({ ...user, roles, school });
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // User role management routes
+  app.get('/api/users/:userId/roles', isAuthenticated, async (req: any, res) => {
+    try {
+      const currentUserId = req.user.claims.sub;
+      const currentUser = await storage.getUser(currentUserId);
+      
+      // Only system admins can view user roles
+      if (currentUser?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only system admins can view user roles" });
+      }
+      
+      const userRoles = await storage.getUserRoles(req.params.userId);
+      res.json(userRoles);
+    } catch (error) {
+      console.error("Error fetching user roles:", error);
+      res.status(500).json({ message: "Failed to fetch user roles" });
+    }
+  });
+
+  app.post('/api/users/:userId/roles', isAuthenticated, async (req: any, res) => {
+    try {
+      const currentUserId = req.user.claims.sub;
+      const currentUser = await storage.getUser(currentUserId);
+      
+      // Only system admins can assign roles
+      if (currentUser?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only system admins can assign roles" });
+      }
+      
+      const roleData = insertUserRoleSchema.parse({
+        userId: req.params.userId,
+        role: req.body.role,
+        assignedBy: currentUserId,
+      });
+      
+      const userRole = await storage.addUserRole(roleData);
+      res.json(userRole);
+    } catch (error) {
+      console.error("Error adding user role:", error);
+      res.status(400).json({ message: "Failed to add user role" });
+    }
+  });
+
+  app.delete('/api/users/:userId/roles/:role', isAuthenticated, async (req: any, res) => {
+    try {
+      const currentUserId = req.user.claims.sub;
+      const currentUser = await storage.getUser(currentUserId);
+      
+      // Only system admins can remove roles
+      if (currentUser?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only system admins can remove roles" });
+      }
+      
+      await storage.removeUserRole(req.params.userId, req.params.role);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error removing user role:", error);
+      res.status(500).json({ message: "Failed to remove user role" });
+    }
+  });
+
+  // Get all examiners (users with examiner role)
+  app.get('/api/users/examiners', isAuthenticated, async (req: any, res) => {
+    try {
+      const examiners = await storage.getUsersWithRole("examiner");
+      res.json(examiners);
+    } catch (error) {
+      console.error("Error fetching examiners:", error);
+      res.status(500).json({ message: "Failed to fetch examiners" });
     }
   });
 
