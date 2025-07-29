@@ -23,7 +23,7 @@ import { useAuth } from "@/hooks/useAuth";
 const createPaymentSchema = z.object({
   amount: z.number().min(1, "Amount must be greater than 0"),
   paymentMethod: z.string().min(1, "Payment method is required"),
-  paymentReference: z.string().optional(),
+  paymentReference: z.string().max(18, "Payment reference must be 18 characters or less").optional(),
   paymentDate: z.string(),
   notes: z.string().optional(),
 }).refine((data) => {
@@ -84,8 +84,11 @@ export default function TimetablePayments() {
   
   useEffect(() => {
     // Update reference field when bank transfer is selected
-    if (watchPaymentMethod === "bank_transfer" && timetable) {
-      const friendlyRef = timetable.name ? `${timetable.name}-${id?.slice(-6)}` : id;
+    if (watchPaymentMethod === "bank_transfer" && timetable && id) {
+      // Create 18-character max reference: shortened name + ID suffix
+      let shortName = timetable.name ? timetable.name.substring(0, 10) : "TT";
+      const idSuffix = id.slice(-6);
+      const friendlyRef = `${shortName}-${idSuffix}`.substring(0, 18);
       form.setValue("paymentReference", friendlyRef);
     } else if (watchPaymentMethod !== "bank_transfer") {
       // Clear reference if switching away from bank transfer
@@ -377,12 +380,13 @@ export default function TimetablePayments() {
                           data-testid="input-payment-reference"
                           readOnly={form.watch("paymentMethod") === "bank_transfer"}
                           className={form.watch("paymentMethod") === "bank_transfer" ? "bg-gray-50" : ""}
+                          maxLength={18}
                         />
                       </FormControl>
                       {form.watch("paymentMethod") === "bank_transfer" && (
                         <p className="text-sm text-blue-600">
                           Bank transfers require administrator approval before appearing in balance calculations. 
-                          Reference is auto-generated from timetable details.
+                          Reference is auto-generated from timetable details (max 18 characters).
                         </p>
                       )}
                       <FormMessage />
