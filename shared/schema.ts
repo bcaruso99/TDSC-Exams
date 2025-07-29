@@ -200,6 +200,20 @@ export const studentTransfers = pgTable("student_transfers", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Payments table for timetable payments
+export const payments = pgTable("payments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  timetableId: varchar("timetable_id").references(() => timetables.id).notNull(),
+  amount: integer("amount").notNull(), // Amount in cents
+  paymentMethod: varchar("payment_method"), // e.g., "bank_transfer", "card", "cheque"
+  paymentReference: varchar("payment_reference"), // Reference number or transaction ID
+  paymentDate: date("payment_date").notNull(),
+  notes: text("notes"), // Optional notes about the payment
+  createdById: varchar("created_by_id").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   ownedSchools: many(schools),
@@ -246,6 +260,7 @@ export const timetablesRelations = relations(timetables, ({ one, many }) => ({
   approvedBy: one(users, { fields: [timetables.approvedById], references: [users.id], relationName: "approvedTimetables" }),
   examiner: one(examiners, { fields: [timetables.examinerId], references: [examiners.id] }),
   timeSlots: many(timeSlots),
+  payments: many(payments),
 }));
 
 export const examinersRelations = relations(examiners, ({ many }) => ({
@@ -271,6 +286,11 @@ export const studentTransfersRelations = relations(studentTransfers, ({ one }) =
   respondedByUser: one(users, { fields: [studentTransfers.respondedBy], references: [users.id] }),
 }));
 
+export const paymentsRelations = relations(payments, ({ one }) => ({
+  timetable: one(timetables, { fields: [payments.timetableId], references: [timetables.id] }),
+  createdBy: one(users, { fields: [payments.createdById], references: [users.id] }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertSchoolSchema = createInsertSchema(schools).omit({ id: true, createdAt: true });
@@ -283,8 +303,10 @@ export const insertTimeSlotSchema = createInsertSchema(timeSlots).omit({ id: tru
 export const insertSlotAssignmentSchema = createInsertSchema(slotAssignments).omit({ id: true, assignedAt: true });
 export const insertExaminerSchema = createInsertSchema(examiners).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertStudentTransferSchema = createInsertSchema(studentTransfers).omit({ id: true, transferCode: true, createdAt: true, updatedAt: true });
+export const insertPaymentSchema = createInsertSchema(payments).omit({ id: true, createdAt: true, updatedAt: true });
 export type InsertExaminer = z.infer<typeof insertExaminerSchema>;
 export type InsertStudentTransfer = z.infer<typeof insertStudentTransferSchema>;
+export type InsertPayment = z.infer<typeof insertPaymentSchema>;
 
 // Types
 export type UpsertUser = typeof users.$inferInsert;
@@ -307,3 +329,4 @@ export type TimeSlot = typeof timeSlots.$inferSelect;
 export type InsertSlotAssignment = z.infer<typeof insertSlotAssignmentSchema>;
 export type SlotAssignment = typeof slotAssignments.$inferSelect;
 export type StudentTransfer = typeof studentTransfers.$inferSelect;
+export type Payment = typeof payments.$inferSelect;

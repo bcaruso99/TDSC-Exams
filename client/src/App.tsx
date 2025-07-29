@@ -15,6 +15,7 @@ import ExaminerManagement from "@/pages/examiner-management";
 import Timetables from "@/pages/timetables";
 import TimetableBuilder from "@/pages/timetable-builder";
 import TimetablePreview from "@/pages/timetable-preview";
+import TimetablePayments from "@/pages/timetable-payments";
 import Students from "@/pages/students";
 import StudentPreview from "@/pages/student-preview";
 import Venues from "@/pages/venues";
@@ -48,6 +49,7 @@ function Router() {
               <Route path="/timetables" component={Timetables} />
               <Route path="/timetables/:id/builder" component={TimetableBuilder} />
               <Route path="/timetables/:id/preview" component={TimetablePreview} />
+              <Route path="/timetables/:id/payments" component={TimetablePayments} />
               <Route path="/students" component={Students} />
               <Route path="/students/:id" component={StudentPreview} />
             </>
@@ -57,6 +59,7 @@ function Router() {
               <Route path="/timetables" component={Timetables} />
               <Route path="/timetables/:id/builder" component={TimetableBuilder} />
               <Route path="/timetables/:id/preview" component={TimetablePreview} />
+              <Route path="/timetables/:id/payments" component={TimetablePayments} />
               <Route path="/students" component={Students} />
               <Route path="/students/:id" component={StudentPreview} />
               <Route path="/venues" component={Venues} />

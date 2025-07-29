@@ -13,6 +13,7 @@ import {
   insertSlotAssignmentSchema,
   insertExaminerSchema,
   insertStudentTransferSchema,
+  insertPaymentSchema,
 } from "@shared/schema";
 import { z } from "zod";
 
@@ -996,6 +997,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching all transfers:", error);
       res.status(500).json({ message: "Failed to fetch transfers" });
+    }
+  });
+
+  // Payment routes
+  app.post('/api/timetables/:timetableId/payments', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== "school_admin" && user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only school admins and system admins can create payments" });
+      }
+
+      const paymentData = insertPaymentSchema.parse({
+        ...req.body,
+        timetableId: req.params.timetableId,
+        createdById: userId,
+      });
+
+      const payment = await storage.createPayment(paymentData);
+      res.json(payment);
+    } catch (error) {
+      console.error("Error creating payment:", error);
+      res.status(400).json({ message: "Failed to create payment" });
+    }
+  });
+
+  app.get('/api/timetables/:timetableId/payments', isAuthenticated, async (req: any, res) => {
+    try {
+      const payments = await storage.getPaymentsByTimetableId(req.params.timetableId);
+      res.json(payments);
+    } catch (error) {
+      console.error("Error fetching payments:", error);
+      res.status(500).json({ message: "Failed to fetch payments" });
+    }
+  });
+
+  app.get('/api/timetables/:timetableId/balance', isAuthenticated, async (req: any, res) => {
+    try {
+      const balance = await storage.getTimetableBalance(req.params.timetableId);
+      res.json(balance);
+    } catch (error) {
+      console.error("Error fetching balance:", error);
+      res.status(500).json({ message: "Failed to fetch balance" });
+    }
+  });
+
+  app.delete('/api/payments/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== "school_admin" && user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only school admins and system admins can delete payments" });
+      }
+
+      await storage.deletePayment(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting payment:", error);
+      res.status(500).json({ message: "Failed to delete payment" });
     }
   });
 

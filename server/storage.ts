@@ -10,6 +10,7 @@ import {
   slotAssignments,
   examiners,
   studentTransfers,
+  payments,
   type User,
   type UpsertUser,
   type School,
@@ -32,6 +33,8 @@ import {
   type InsertExaminer,
   type StudentTransfer,
   type InsertStudentTransfer,
+  type Payment,
+  type InsertPayment,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, sql } from "drizzle-orm";
@@ -105,6 +108,12 @@ export interface IStorage {
   processTransferApproval(transferId: string, toSchoolId: string, respondedBy: string, approved: boolean, notes?: string): Promise<StudentTransfer>;
   assignExaminerToTimetable(timetableId: string, examinerId: string, numberOfDays: number): Promise<Timetable>;
   getAllTimetablesWithDetails(): Promise<any[]>;
+
+  // Payment operations
+  createPayment(payment: InsertPayment): Promise<Payment>;
+  getPaymentsByTimetableId(timetableId: string): Promise<Payment[]>;
+  getTimetableBalance(timetableId: string): Promise<{ totalFees: number; totalPaid: number; balance: number }>;
+  deletePayment(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1458,6 +1467,49 @@ export class DatabaseStorage implements IStorage {
     }
 
     return updatedTransfer;
+  }
+
+  // Payment operations
+  async createPayment(payment: InsertPayment): Promise<Payment> {
+    const [newPayment] = await db.insert(payments).values(payment).returning();
+    return newPayment;
+  }
+
+  async getPaymentsByTimetableId(timetableId: string): Promise<Payment[]> {
+    return await db
+      .select()
+      .from(payments)
+      .where(eq(payments.timetableId, timetableId))
+      .orderBy(desc(payments.paymentDate));
+  }
+
+  async getTimetableBalance(timetableId: string): Promise<{ totalFees: number; totalPaid: number; balance: number }> {
+    const [timetable] = await db
+      .select({ totalFees: timetables.totalFees })
+      .from(timetables)
+      .where(eq(timetables.id, timetableId));
+
+    if (!timetable) {
+      return { totalFees: 0, totalPaid: 0, balance: 0 };
+    }
+
+    const paymentsResult = await db
+      .select({ totalPaid: sql<number>`COALESCE(SUM(amount), 0)` })
+      .from(payments)
+      .where(eq(payments.timetableId, timetableId));
+
+    const totalPaid = paymentsResult[0]?.totalPaid || 0;
+    const balance = timetable.totalFees - totalPaid;
+
+    return {
+      totalFees: timetable.totalFees,
+      totalPaid,
+      balance
+    };
+  }
+
+  async deletePayment(id: string): Promise<void> {
+    await db.delete(payments).where(eq(payments.id, id));
   }
 }
 
