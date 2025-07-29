@@ -13,16 +13,20 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Users, Edit, Key, Building2, UserCheck, UserX, Shield } from "lucide-react";
+import { Users, Edit, Key, Building2, UserCheck, UserX, Shield, Plus, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import type { User, School } from "@shared/schema";
 
 const updateUserSchema = z.object({
-  role: z.enum(["school_admin", "dance_board", "system_admin"]),
+  role: z.enum(["school_admin", "system_admin", "examiner"]),
   schoolId: z.string().optional(),
   isActive: z.boolean(),
+});
+
+const addRoleSchema = z.object({
+  role: z.enum(["school_admin", "system_admin", "examiner"]),
 });
 
 const changePasswordSchema = z.object({
@@ -35,18 +39,21 @@ const changePasswordSchema = z.object({
 
 type UpdateUserForm = z.infer<typeof updateUserSchema>;
 type ChangePasswordForm = z.infer<typeof changePasswordSchema>;
+type AddRoleForm = z.infer<typeof addRoleSchema>;
 
 interface ExtendedUser extends User {
   school?: School;
-  isActive?: boolean;
+  roles?: string[];
 }
 
 export default function UserManagement() {
   const { toast } = useToast();
   const [editingUser, setEditingUser] = useState<ExtendedUser | null>(null);
   const [changingPasswordUser, setChangingPasswordUser] = useState<ExtendedUser | null>(null);
+  const [managingRolesUser, setManagingRolesUser] = useState<ExtendedUser | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
+  const [isRolesDialogOpen, setIsRolesDialogOpen] = useState(false);
 
   const { data: users = [], isLoading: usersLoading } = useQuery<ExtendedUser[]>({
     queryKey: ["/api/admin/users"],
@@ -125,6 +132,70 @@ export default function UserManagement() {
     },
   });
 
+  const addRoleMutation = useMutation({
+    mutationFn: async ({ userId, role }: { userId: string; role: string }) => {
+      const res = await apiRequest("POST", `/api/users/${userId}/roles`, { role });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      toast({
+        title: "Success",
+        description: "Role added successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: error.message || "Failed to add role",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const removeRoleMutation = useMutation({
+    mutationFn: async ({ userId, role }: { userId: string; role: string }) => {
+      const res = await apiRequest("DELETE", `/api/users/${userId}/roles/${role}`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      toast({
+        title: "Success",
+        description: "Role removed successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: error.message || "Failed to remove role",
+        variant: "destructive",
+      });
+    },
+  });
+
   const userForm = useForm<UpdateUserForm>({
     resolver: zodResolver(updateUserSchema),
     defaultValues: {
@@ -142,10 +213,17 @@ export default function UserManagement() {
     },
   });
 
+  const roleForm = useForm<AddRoleForm>({
+    resolver: zodResolver(addRoleSchema),
+    defaultValues: {
+      role: "examiner",
+    },
+  });
+
   const onEditUser = (user: ExtendedUser) => {
     setEditingUser(user);
     userForm.reset({
-      role: user.role as "school_admin" | "dance_board" | "system_admin",
+      role: user.role as "school_admin" | "system_admin" | "examiner",
       schoolId: user.school?.id || "none",
       isActive: user.isActive !== false,
     });
@@ -156,6 +234,12 @@ export default function UserManagement() {
     setChangingPasswordUser(user);
     passwordForm.reset();
     setIsPasswordDialogOpen(true);
+  };
+
+  const onManageRoles = (user: ExtendedUser) => {
+    setManagingRolesUser(user);
+    roleForm.reset();
+    setIsRolesDialogOpen(true);
   };
 
   const onSubmitUserUpdate = (data: UpdateUserForm) => {
@@ -177,10 +261,35 @@ export default function UserManagement() {
     }
   };
 
+  const onAddRole = (data: AddRoleForm) => {
+    if (managingRolesUser) {
+      addRoleMutation.mutate({ 
+        userId: managingRolesUser.id, 
+        role: data.role 
+      });
+      roleForm.reset();
+    }
+  };
+
+  const onRemoveRole = (userId: string, role: string) => {
+    // Prevent removing the primary role
+    const user = users.find(u => u.id === userId);
+    if (user && user.role === role) {
+      toast({
+        title: "Cannot Remove Primary Role",
+        description: "You cannot remove a user's primary role. This role is set during registration.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    removeRoleMutation.mutate({ userId, role });
+  };
+
   const getRoleBadgeColor = (role: string) => {
     switch (role) {
       case "system_admin": return "bg-red-50 text-red-700 border-red-200";
-      case "dance_board": return "bg-purple-50 text-purple-700 border-purple-200";
+      case "examiner": return "bg-purple-50 text-purple-700 border-purple-200";
       case "school_admin": return "bg-blue-50 text-blue-700 border-blue-200";
       default: return "bg-gray-50 text-gray-700 border-gray-200";
     }
@@ -189,7 +298,7 @@ export default function UserManagement() {
   const getRoleIcon = (role: string) => {
     switch (role) {
       case "system_admin": return <Shield className="h-3 w-3" />;
-      case "dance_board": return <UserCheck className="h-3 w-3" />;
+      case "examiner": return <UserCheck className="h-3 w-3" />;
       case "school_admin": return <Building2 className="h-3 w-3" />;
       default: return <Users className="h-3 w-3" />;
     }
@@ -227,7 +336,7 @@ export default function UserManagement() {
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
-                <TableHead>Role</TableHead>
+                <TableHead>Roles</TableHead>
                 <TableHead>School</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Actions</TableHead>
@@ -264,10 +373,21 @@ export default function UserManagement() {
                   </TableCell>
                   <TableCell>{user.email}</TableCell>
                   <TableCell>
-                    <Badge className={`inline-flex items-center gap-1 ${getRoleBadgeColor(user.role)}`}>
-                      {getRoleIcon(user.role)}
-                      {user.role.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                    </Badge>
+                    <div className="flex flex-wrap gap-1">
+                      {/* Primary role */}
+                      <Badge className={`inline-flex items-center gap-1 ${getRoleBadgeColor(user.role)}`}>
+                        {getRoleIcon(user.role)}
+                        {user.role.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                        <span className="text-xs opacity-75">(Primary)</span>
+                      </Badge>
+                      {/* Additional roles */}
+                      {user.roles?.filter(role => role !== user.role).map((role) => (
+                        <Badge key={role} className={`inline-flex items-center gap-1 ${getRoleBadgeColor(role)}`}>
+                          {getRoleIcon(role)}
+                          {role.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                        </Badge>
+                      ))}
+                    </div>
                   </TableCell>
                   <TableCell>
                     {user.school ? (
@@ -303,6 +423,15 @@ export default function UserManagement() {
                       >
                         <Key className="h-4 w-4 mr-1" />
                         Password
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onManageRoles(user)}
+                        data-testid={`button-manage-roles-${user.id}`}
+                      >
+                        <Users className="h-4 w-4 mr-1" />
+                        Roles
                       </Button>
                     </div>
                   </TableCell>
@@ -488,6 +617,120 @@ export default function UserManagement() {
               </div>
             </form>
           </Form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Role Management Dialog */}
+      <Dialog open={isRolesDialogOpen} onOpenChange={setIsRolesDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Manage User Roles</DialogTitle>
+            <DialogDescription>
+              Manage roles for {managingRolesUser?.firstName} {managingRolesUser?.lastName || managingRolesUser?.email}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-6">
+            {/* Current Roles */}
+            <div>
+              <h4 className="text-sm font-medium mb-3">Current Roles</h4>
+              <div className="space-y-2">
+                {/* Primary Role */}
+                <div className="flex items-center justify-between p-3 border rounded-lg bg-blue-50">
+                  <div className="flex items-center gap-2">
+                    <Badge className={`inline-flex items-center gap-1 ${getRoleBadgeColor(managingRolesUser?.role || "")}`}>
+                      {getRoleIcon(managingRolesUser?.role || "")}
+                      {managingRolesUser?.role?.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                    </Badge>
+                    <span className="text-sm text-blue-700 font-medium">Primary Role</span>
+                  </div>
+                  <span className="text-xs text-blue-600">Cannot be removed</span>
+                </div>
+                
+                {/* Additional Roles */}
+                {managingRolesUser?.roles?.filter(role => role !== managingRolesUser.role).map((role) => (
+                  <div key={role} className="flex items-center justify-between p-3 border rounded-lg">
+                    <Badge className={`inline-flex items-center gap-1 ${getRoleBadgeColor(role)}`}>
+                      {getRoleIcon(role)}
+                      {role.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                    </Badge>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => onRemoveRole(managingRolesUser.id, role)}
+                      disabled={removeRoleMutation.isPending}
+                      className="text-red-600 hover:text-red-800 hover:bg-red-50"
+                      data-testid={`button-remove-role-${role}`}
+                    >
+                      <X className="h-3 w-3" />
+                      Remove
+                    </Button>
+                  </div>
+                ))}
+                
+                {(!managingRolesUser?.roles || managingRolesUser.roles.filter(role => role !== managingRolesUser.role).length === 0) && (
+                  <div className="text-sm text-gray-500 italic p-3 border border-dashed rounded-lg">
+                    No additional roles assigned
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Add New Role */}
+            <div>
+              <h4 className="text-sm font-medium mb-3">Add New Role</h4>
+              <Form {...roleForm}>
+                <form onSubmit={roleForm.handleSubmit(onAddRole)} className="flex gap-2">
+                  <FormField
+                    control={roleForm.control}
+                    name="role"
+                    render={({ field }) => (
+                      <FormItem className="flex-1">
+                        <FormControl>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <SelectTrigger data-testid="select-add-role">
+                              <SelectValue placeholder="Select role to add" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {["school_admin", "system_admin", "examiner"]
+                                .filter(role => !managingRolesUser?.roles?.includes(role))
+                                .map((role) => (
+                                  <SelectItem key={role} value={role}>
+                                    <div className="flex items-center gap-2">
+                                      {getRoleIcon(role)}
+                                      {role.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                                    </div>
+                                  </SelectItem>
+                                ))}
+                            </SelectContent>
+                          </Select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <Button
+                    type="submit"
+                    disabled={addRoleMutation.isPending}
+                    data-testid="button-add-role"
+                  >
+                    <Plus className="h-3 w-3 mr-1" />
+                    Add
+                  </Button>
+                </form>
+              </Form>
+            </div>
+          </div>
+
+          <div className="flex justify-end pt-4">
+            <Button 
+              type="button" 
+              variant="outline" 
+              onClick={() => setIsRolesDialogOpen(false)}
+            >
+              Close
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
