@@ -63,6 +63,22 @@ export default function QualificationManagement() {
     retry: false,
   });
 
+  // Fetch dynamic qualification attributes
+  const { data: levels = [] } = useQuery<{id: string; name: string; sortOrder: number}[]>({
+    queryKey: ["/api/admin/qualification-levels"],
+    retry: false,
+  });
+
+  const { data: genres = [] } = useQuery<{id: string; name: string; sortOrder: number}[]>({
+    queryKey: ["/api/admin/qualification-genres"],
+    retry: false,
+  });
+
+  const { data: assessmentTypes = [] } = useQuery<{id: string; name: string; label: string; sortOrder: number}[]>({
+    queryKey: ["/api/admin/qualification-assessment-types"],
+    retry: false,
+  });
+
   const updateQualificationMutation = useMutation({
     mutationFn: async (data: { id: string; examFee: number; isActive: boolean }) => {
       const res = await apiRequest("PUT", `/api/qualifications/${data.id}`, {
@@ -172,7 +188,7 @@ export default function QualificationManagement() {
   };
 
   // Get unique genres for filter
-  const genres = useMemo(() => {
+  const existingGenres = useMemo(() => {
     const uniqueGenres = Array.from(new Set(qualifications.map(q => q.genre)));
     return uniqueGenres.sort();
   }, [qualifications]);
@@ -298,23 +314,39 @@ export default function QualificationManagement() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="level">Level</Label>
-                  <Input
-                    id="level"
-                    name="level"
-                    placeholder="e.g., Primary, Intermediate"
-                    required
-                    data-testid="input-level"
-                  />
+                  <Select name="level" required>
+                    <SelectTrigger data-testid="select-level">
+                      <SelectValue placeholder="Select level" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {levels
+                        .filter(level => level.isActive !== false)
+                        .sort((a, b) => a.sortOrder - b.sortOrder)
+                        .map((level) => (
+                          <SelectItem key={level.id} value={level.name}>
+                            {level.name}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div>
                   <Label htmlFor="genre">Genre</Label>
-                  <Input
-                    id="genre"
-                    name="genre"
-                    placeholder="e.g., Ballet, Tap, Modern"
-                    required
-                    data-testid="input-genre"
-                  />
+                  <Select name="genre" required>
+                    <SelectTrigger data-testid="select-genre">
+                      <SelectValue placeholder="Select genre" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {genres
+                        .filter(genre => genre.isActive !== false)
+                        .sort((a, b) => a.sortOrder - b.sortOrder)
+                        .map((genre) => (
+                          <SelectItem key={genre.id} value={genre.name}>
+                            {genre.name}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
               <div>
@@ -331,10 +363,14 @@ export default function QualificationManagement() {
                     <SelectValue placeholder="Select assessment type" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="exam">Exam</SelectItem>
-                    <SelectItem value="presentation">Presentation</SelectItem>
-                    <SelectItem value="medal_test">Medal Test</SelectItem>
-                    <SelectItem value="rosette">Rosette</SelectItem>
+                    {assessmentTypes
+                      .filter(type => type.isActive !== false)
+                      .sort((a, b) => a.sortOrder - b.sortOrder)
+                      .map((type) => (
+                        <SelectItem key={type.id} value={type.name}>
+                          {type.label}
+                        </SelectItem>
+                      ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -466,7 +502,7 @@ export default function QualificationManagement() {
                 data-testid="select-genre-filter"
               >
                 <option value="all">All Genres</option>
-                {genres.map((genre) => (
+                {existingGenres.map((genre) => (
                   <option key={genre} value={genre}>
                     {genre}
                   </option>
