@@ -1037,13 +1037,33 @@ export class DatabaseStorage implements IStorage {
     let totalDuration = 0;
     const updates: Array<{ id: string; startTime: string; duration: number }> = [];
 
+    // Get all unique qualification IDs to fetch them in a single query
+    const qualificationIds = slotsWithCounts
+      .filter(({ slot }) => slot.type === "exam" && slot.qualificationId)
+      .map(({ slot }) => slot.qualificationId!);
+    
+    const qualificationsMap = new Map();
+    if (qualificationIds.length > 0) {
+      const qualificationsList = await db.select()
+        .from(qualifications)
+        .where(inArray(qualifications.id, qualificationIds));
+      qualificationsList.forEach(q => qualificationsMap.set(q.id, q));
+    }
+
     // Calculate all slots' durations and start times
     for (const { slot: currentSlot, assignmentCount } of slotsWithCounts) {
       let newDuration = currentSlot.duration;
       
       if (currentSlot.type === "exam") {
         const studentCount = Number(assignmentCount) || 0;
-        newDuration = currentSlot.baseDuration * studentCount; // 0 students = 0 duration
+        if (studentCount === 0) {
+          newDuration = 0; // No students = no duration
+        } else {
+          const qualification = qualificationsMap.get(currentSlot.qualificationId);
+          const durationPerStudent = qualification?.durationPerStudent || 0;
+          // Formula: base duration + (students - 1) * duration per student
+          newDuration = currentSlot.baseDuration + (studentCount - 1) * durationPerStudent;
+        }
       }
 
       updates.push({

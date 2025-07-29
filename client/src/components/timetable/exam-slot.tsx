@@ -195,7 +195,11 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
               <span className="mr-4">
                 Duration: <span className="font-medium">{slot.duration} min</span>
                 <span className="text-xs text-gray-500 ml-1">
-                  ({slot.baseDuration} × {currentCount})
+                  {currentCount > 0 ? (
+                    currentCount === 1 
+                      ? `(${slot.baseDuration} base)`
+                      : `(${slot.baseDuration} + ${currentCount - 1} × ${qualification?.durationPerStudent || 0})`
+                  ) : '(0 students)'}
                 </span>
               </span>
               <span className="mr-4">
