@@ -899,18 +899,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "School not found" });
       }
       
+      console.log('Transfer request body:', req.body);
       const transferData = insertStudentTransferSchema.parse({
         ...req.body,
         fromSchoolId: school.id,
         requestDate: new Date(),
         status: 'pending',
       });
+      console.log('Parsed transfer data:', transferData);
       
       const transfer = await storage.createStudentTransfer(transferData);
       res.json(transfer);
     } catch (error) {
       console.error("Error creating student transfer:", error);
-      res.status(400).json({ message: "Failed to create student transfer" });
+      if (error.issues) {
+        console.error("Validation errors:", error.issues);
+        res.status(400).json({ message: "Validation failed", errors: error.issues });
+      } else {
+        res.status(400).json({ message: "Failed to create student transfer", error: error.message });
+      }
     }
   });
 
