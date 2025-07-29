@@ -387,18 +387,16 @@ export class DatabaseStorage implements IStorage {
           email: schools.email,
           ownerId: schools.ownerId,
         },
-        examiner: {
-          id: examiners.id,
-          firstName: examiners.firstName,
-          lastName: examiners.lastName,
-          email: examiners.email,
-          phone: examiners.phone,
-        }
+        examinerId: timetables.examinerId,
+        examinerFirstName: sql<string | null>`examiner_users.first_name`,
+        examinerLastName: sql<string | null>`examiner_users.last_name`,
+        examinerEmail: sql<string | null>`examiner_users.email`,
+        examinerPhone: sql<string | null>`NULL`
       })
       .from(timetables)
       .leftJoin(venues, eq(timetables.venueId, venues.id))
       .leftJoin(schools, eq(timetables.schoolId, schools.id))
-      .leftJoin(examiners, eq(timetables.examinerId, examiners.id))
+      .leftJoin(sql`users as examiner_users`, sql`${timetables.examinerId} = examiner_users.id`)
       .where(eq(timetables.id, id));
 
     if (timetableResult.length === 0) {
@@ -462,8 +460,21 @@ export class DatabaseStorage implements IStorage {
       })
     );
 
+    // Construct examiner object if examiner is assigned
+    const examiner = timetable.examinerId ? {
+      id: timetable.examinerId,
+      firstName: timetable.examinerFirstName,
+      lastName: timetable.examinerLastName,
+      email: timetable.examinerEmail,
+      phone: timetable.examinerPhone || null,
+    } : null;
+
+    // Clean up the individual examiner fields from the response
+    const { examinerId, examinerFirstName, examinerLastName, examinerEmail, examinerPhone, ...cleanTimetable } = timetable;
+
     return {
-      ...timetable,
+      ...cleanTimetable,
+      examiner,
       slots,
     };
   }
