@@ -231,33 +231,52 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
               data-testid={`assignment-${assignment.id}`}
               draggable
               onDragStart={(e) => {
+                console.log('Starting drag for reorder:', {
+                  type: 'reorder',
+                  slotId: slot.id,
+                  studentId: assignment.studentId,
+                  currentIndex: index
+                });
                 e.dataTransfer.setData('text/plain', JSON.stringify({
                   type: 'reorder',
                   slotId: slot.id,
                   studentId: assignment.studentId,
                   currentIndex: index
                 }));
+                e.dataTransfer.effectAllowed = 'move';
               }}
-              onDragOver={(e) => e.preventDefault()}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
               onDrop={(e) => {
                 e.preventDefault();
-                const data = JSON.parse(e.dataTransfer.getData('text/plain'));
-                if (data.type === 'reorder' && data.slotId === slot.id) {
-                  const fromIndex = data.currentIndex;
-                  const toIndex = index;
-                  
-                  if (fromIndex !== toIndex) {
-                    const reorderedAssignments = [...assignments.sort((a: any, b: any) => (a.sequenceOrder || 0) - (b.sequenceOrder || 0))];
-                    const [moved] = reorderedAssignments.splice(fromIndex, 1);
-                    reorderedAssignments.splice(toIndex, 0, moved);
+                e.stopPropagation();
+                console.log('Student reorder drop event triggered');
+                try {
+                  const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+                  console.log('Drag data:', data);
+                  if (data.type === 'reorder' && data.slotId === slot.id) {
+                    const fromIndex = data.currentIndex;
+                    const toIndex = index;
+                    console.log('Reordering from', fromIndex, 'to', toIndex);
                     
-                    const studentSequences = reorderedAssignments.map((a: any, idx: number) => ({
-                      studentId: a.studentId,
-                      sequenceOrder: idx + 1
-                    }));
-                    
-                    reorderMutation.mutate(studentSequences);
+                    if (fromIndex !== toIndex) {
+                      const reorderedAssignments = [...assignments.sort((a: any, b: any) => (a.sequenceOrder || 0) - (b.sequenceOrder || 0))];
+                      const [moved] = reorderedAssignments.splice(fromIndex, 1);
+                      reorderedAssignments.splice(toIndex, 0, moved);
+                      
+                      const studentSequences = reorderedAssignments.map((a: any, idx: number) => ({
+                        studentId: a.studentId,
+                        sequenceOrder: idx + 1
+                      }));
+                      
+                      console.log('Sending reorder request:', studentSequences);
+                      reorderMutation.mutate(studentSequences);
+                    }
                   }
+                } catch (error) {
+                  console.error('Error handling reorder drop:', error);
                 }
               }}
             >
