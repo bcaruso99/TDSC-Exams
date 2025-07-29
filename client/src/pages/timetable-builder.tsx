@@ -337,7 +337,7 @@ export default function TimetableBuilder() {
               <Button
                 variant="outline"
                 onClick={handleSaveDraft}
-                disabled={updateTimetableMutation.isPending}
+                disabled={updateTimetableMutation.isPending || timetableData?.status !== "draft"}
                 data-testid="button-save-draft"
               >
                 <Save className="h-4 w-4 mr-2" />
@@ -345,7 +345,7 @@ export default function TimetableBuilder() {
               </Button>
               <Button
                 onClick={handleSubmitForApproval}
-                disabled={updateTimetableMutation.isPending || timetableData?.status === "approved"}
+                disabled={updateTimetableMutation.isPending || timetableData?.status !== "draft"}
                 data-testid="button-submit-approval"
               >
                 <Send className="h-4 w-4 mr-2" />
