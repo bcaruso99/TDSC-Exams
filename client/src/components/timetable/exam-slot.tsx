@@ -136,7 +136,8 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
 
   const assignments = slot.assignments || [];
   const currentCount = assignments.length;
-  const maxStudents = slot.maxStudents || 4;
+  const qualification = qualifications.find(q => q.id === slot.qualificationId);
+  const maxStudents = qualification?.maxStudents || 4;
   const isNearlyFull = currentCount >= maxStudents * 0.8;
   const isFull = currentCount >= maxStudents;
 
@@ -161,8 +162,6 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
     if (lowerLevel.includes("5")) return "level-grade-5";
     return "bg-gray-100 text-gray-800";
   };
-
-  const qualification = qualifications.find(q => q.id === slot.qualificationId);
 
   const handleStudentDrop = (studentData: any) => {
     // Check if student is already assigned to this slot
