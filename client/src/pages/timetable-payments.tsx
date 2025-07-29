@@ -58,7 +58,7 @@ export default function TimetablePayments() {
     retry: false,
   });
 
-  const { data: timetable } = useQuery({
+  const { data: timetable } = useQuery<{ id: string; name: string }>({
     queryKey: [`/api/timetables/${id}`],
     retry: false,
   });
@@ -349,9 +349,6 @@ export default function TimetablePayments() {
                         <SelectContent>
                           <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
                           <SelectItem value="card">Card Payment</SelectItem>
-                          <SelectItem value="cheque">Cheque</SelectItem>
-                          <SelectItem value="cash">Cash</SelectItem>
-                          <SelectItem value="other">Other</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
