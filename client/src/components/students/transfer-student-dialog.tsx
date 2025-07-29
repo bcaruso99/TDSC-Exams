@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowRightLeft } from "lucide-react";
+import { isUnauthorizedError } from "@/lib/authUtils";
 import type { Student } from "@shared/schema";
 
 interface TransferStudentDialogProps {
@@ -34,10 +35,22 @@ export function TransferStudentDialog({ student, trigger }: TransferStudentDialo
       setReason("");
       queryClient.invalidateQueries({ queryKey: ['/api/students'] });
     },
-    onError: () => {
+    onError: (error) => {
+      console.error('Transfer creation error:', error);
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
       toast({
         title: "Error",
-        description: "Failed to create transfer request",
+        description: error.message || "Failed to create transfer request",
         variant: "destructive",
       });
     },
