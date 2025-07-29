@@ -922,8 +922,18 @@ export default function QualificationManagement() {
                           name="isActive"
                           defaultChecked={editingQualification.isActive}
                           data-testid="switch-edit-is-active"
+                          onCheckedChange={(checked) => {
+                            const hiddenInput = document.getElementById('editIsActive-hidden') as HTMLInputElement;
+                            if (hiddenInput) hiddenInput.value = checked.toString();
+                          }}
                         />
                         <Label htmlFor="editIsActive">Active</Label>
+                        <input 
+                          type="hidden" 
+                          id="editIsActive-hidden" 
+                          name="isActive" 
+                          defaultValue={editingQualification.isActive.toString()} 
+                        />
                       </div>
                     </div>
                   </div>
@@ -964,7 +974,7 @@ export default function QualificationManagement() {
                         maxDuration: parseInt(formData.get("maxDuration") as string),
                         maxStudents: parseInt(formData.get("maxStudents") as string),
                         examFee: Math.round(parseFloat(formData.get("examFee") as string) * 100),
-                        isActive: (document.getElementById('editIsActive') as HTMLInputElement)?.checked || false,
+                        isActive: (document.getElementById('editIsActive-hidden') as HTMLInputElement)?.value === 'true',
                       });
                     }
                   }}
