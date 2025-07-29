@@ -86,18 +86,14 @@ export default function TimetablePayments() {
     },
   });
 
-  // Auto-populate reference when bank transfer dialog opens
+  // Auto-populate only the payment method when bank transfer dialog opens
   useEffect(() => {
-    // Update reference field when bank transfer dialog is opened
-    if (isCreateDialogOpen && timetable && id) {
-      // Create 18-character max reference: shortened name + ID suffix
-      let shortName = timetable.name ? timetable.name.substring(0, 10) : "TT";
-      const idSuffix = id.slice(-6);
-      const friendlyRef = `${shortName}-${idSuffix}`.substring(0, 18);
-      form.setValue("paymentReference", friendlyRef);
+    if (isCreateDialogOpen) {
       form.setValue("paymentMethod", "bank_transfer");
+      // Clear the payment reference field to let user enter their own
+      form.setValue("paymentReference", "");
     }
-  }, [isCreateDialogOpen, timetable, id, form]);
+  }, [isCreateDialogOpen, form]);
 
   // Update default amount when balance changes
   useEffect(() => {
@@ -286,7 +282,7 @@ export default function TimetablePayments() {
                   Bank Transfer
                 </Button>
               </DialogTrigger>
-              <DialogContent>
+              <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>Bank Transfer Payment</DialogTitle>
                 </DialogHeader>
@@ -316,7 +312,7 @@ export default function TimetablePayments() {
                         <div className="flex justify-between">
                           <span className="text-blue-800 font-medium">Payment Reference:</span>
                           <span className="text-blue-900 font-mono" data-testid="payment-reference-display">
-                            {form.watch("paymentReference") || "Will be auto-generated"}
+                            {form.watch("paymentReference") || "Enter reference below"}
                           </span>
                         </div>
                       </div>
@@ -369,17 +365,14 @@ export default function TimetablePayments() {
                           </FormLabel>
                           <FormControl>
                             <Input
-                              placeholder="Bank reference number (auto-populated)"
+                              placeholder="Enter your bank transfer reference"
                               {...field}
                               data-testid="input-payment-reference"
-                              readOnly
-                              className="bg-gray-50"
                               maxLength={18}
                             />
                           </FormControl>
                           <p className="text-sm text-blue-600">
-                            Bank transfers require administrator approval before appearing in balance calculations. 
-                            Reference is auto-generated from timetable details (max 18 characters).
+                            Enter the reference you used when making the bank transfer. Bank transfers require administrator approval before appearing in balance calculations (max 18 characters).
                           </p>
                           <FormMessage />
                         </FormItem>
