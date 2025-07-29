@@ -26,7 +26,8 @@ export function TransferStudentDialog({ student, trigger }: TransferStudentDialo
     mutationFn: async (data: { studentId: string; reason: string }) => {
       return apiRequest('POST', '/api/student-transfers', data);
     },
-    onSuccess: (transfer: any) => {
+    onSuccess: async (response: Response) => {
+      const transfer = await response.json();
       toast({
         title: "Transfer Request Created",
         description: `Transfer code: ${transfer.transferCode}. Share this code with the destination school.`,

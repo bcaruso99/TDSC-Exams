@@ -551,6 +551,7 @@ export default function Students() {
                   <TableHead>Contact</TableHead>
                   <TableHead>Date of Birth</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Transfer</TableHead>
                   <TableHead>Qualifications</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -606,6 +607,26 @@ export default function Students() {
                           </>
                         )}
                       </div>
+                    </TableCell>
+                    <TableCell>
+                      {(student as any).transfer ? (
+                        <div className="space-y-1">
+                          <div className="text-xs font-mono text-gray-600">
+                            {(student as any).transfer.transferCode}
+                          </div>
+                          <Badge 
+                            variant={
+                              (student as any).transfer.status === 'pending' ? 'secondary' :
+                              (student as any).transfer.status === 'approved' ? 'default' : 'destructive'
+                            }
+                            className="text-xs"
+                          >
+                            {(student as any).transfer.status}
+                          </Badge>
+                        </div>
+                      ) : (
+                        <span className="text-sm text-gray-400">-</span>
+                      )}
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1 items-center">

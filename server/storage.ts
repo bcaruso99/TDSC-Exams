@@ -477,7 +477,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Student operations
-  async getStudentsBySchoolId(schoolId: string, includeInactive = false): Promise<(Student & { qualifications: StudentQualification[] })[]> {
+  async getStudentsBySchoolId(schoolId: string, includeInactive = false): Promise<(Student & { qualifications: StudentQualification[]; transfer?: any })[]> {
     const whereClause = includeInactive 
       ? eq(students.schoolId, schoolId)
       : and(eq(students.schoolId, schoolId), eq(students.isActive, true));
@@ -487,9 +487,23 @@ export class DatabaseStorage implements IStorage {
     const studentsWithQualifications = await Promise.all(
       studentsData.map(async (student) => {
         const quals = await db.select().from(studentQualifications).where(eq(studentQualifications.studentId, student.id));
+        
+        // Get active transfer for this student (if any)
+        const [activeTransfer] = await db.select()
+          .from(studentTransfers)
+          .where(
+            and(
+              eq(studentTransfers.studentId, student.id),
+              eq(studentTransfers.status, 'pending')
+            )
+          )
+          .orderBy(desc(studentTransfers.requestDate))
+          .limit(1);
+        
         return {
           ...student,
           qualifications: quals,
+          transfer: activeTransfer || null,
         };
       })
     );
