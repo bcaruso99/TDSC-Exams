@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Calendar, Clock, Users, MapPin, Download, Eye, ArrowLeft, UserCheck } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 import { Link } from "wouter";
 import { format, parseISO } from "date-fns";
 
@@ -56,14 +57,18 @@ interface TimetablePreview {
 
 export default function TimetablePreview() {
   const { id } = useParams();
+  const { user } = useAuth();
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  
+  // Check if user is an examiner (should not see financial information)
+  const isExaminer = user?.role === "examiner" || user?.roles?.includes("examiner");
 
   const { data: timetable, isLoading } = useQuery<TimetablePreview>({
     queryKey: [`/api/timetables/${id}/preview`],
     retry: false,
   });
 
-  // Fetch payment balance data
+  // Fetch payment balance data (only for non-examiners)
   const { data: balance } = useQuery<{
     totalFees: number;
     totalPaid: number;
@@ -71,7 +76,7 @@ export default function TimetablePreview() {
   }>({
     queryKey: [`/api/timetables/${id}/balance`],
     retry: false,
-    enabled: !!id,
+    enabled: !!id && !isExaminer,
   });
 
   const generatePDF = async () => {
@@ -190,10 +195,10 @@ export default function TimetablePreview() {
         <div className="text-center">
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Timetable Not Found</h1>
           <p className="text-gray-600 mb-4">The requested timetable could not be found.</p>
-          <Link href="/timetables">
+          <Link href={isExaminer ? "/examiner-dashboard" : "/timetables"}>
             <Button>
               <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Timetables
+              {isExaminer ? "Back to Dashboard" : "Back to Timetables"}
             </Button>
           </Link>
         </div>
@@ -208,7 +213,7 @@ export default function TimetablePreview() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
-          <Link href="/timetables">
+          <Link href={isExaminer ? "/examiner-dashboard" : "/timetables"}>
             <Button variant="outline" size="sm">
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back
@@ -255,22 +260,26 @@ export default function TimetablePreview() {
                 {getStatusDisplay(timetable.status)}
               </span>
             </div>
-            <div>
-              <span className="text-sm font-medium text-gray-500">Total Fee:</span>
-              <p className="font-medium text-lg">{formatCurrency(timetable.totalFee)}</p>
-            </div>
-            {balance && (
+            {!isExaminer && (
               <>
                 <div>
-                  <span className="text-sm font-medium text-gray-500">Total Paid:</span>
-                  <p className="font-medium text-lg text-green-600">{formatCurrency(balance.totalPaid)}</p>
+                  <span className="text-sm font-medium text-gray-500">Total Fee:</span>
+                  <p className="font-medium text-lg">{formatCurrency(timetable.totalFee)}</p>
                 </div>
-                <div>
-                  <span className="text-sm font-medium text-gray-500">Outstanding Balance:</span>
-                  <p className={`font-medium text-lg ${balance.balance > 0 ? 'text-red-600' : 'text-green-600'}`}>
-                    {formatCurrency(balance.balance)}
-                  </p>
-                </div>
+                {balance && (
+                  <>
+                    <div>
+                      <span className="text-sm font-medium text-gray-500">Total Paid:</span>
+                      <p className="font-medium text-lg text-green-600">{formatCurrency(balance.totalPaid)}</p>
+                    </div>
+                    <div>
+                      <span className="text-sm font-medium text-gray-500">Outstanding Balance:</span>
+                      <p className={`font-medium text-lg ${balance.balance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                        {formatCurrency(balance.balance)}
+                      </p>
+                    </div>
+                  </>
+                )}
               </>
             )}
           </CardContent>

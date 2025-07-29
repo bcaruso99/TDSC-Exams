@@ -243,7 +243,7 @@ export default function ExaminerTimetableView() {
               <div>
                 <p className="text-sm font-medium text-gray-500">Total Students</p>
                 <p className="font-medium" data-testid="text-total-students">
-                  {timetable.slots.reduce((total, slot) => total + slot.assignments.length, 0)}
+                  {(timetable.slots || []).reduce((total, slot) => total + (slot.assignments || []).length, 0)}
                 </p>
               </div>
             </div>
@@ -254,10 +254,12 @@ export default function ExaminerTimetableView() {
               <MapPin className="h-4 w-4 text-gray-500" />
               <div>
                 <p className="text-sm font-medium text-gray-500">Venue</p>
-                <p className="font-medium" data-testid="text-venue-name">{timetable.venue.name}</p>
-                <p className="text-sm text-gray-600" data-testid="text-venue-address">
-                  {timetable.venue.address}
-                </p>
+                <p className="font-medium" data-testid="text-venue-name">{timetable.venue?.name || 'Venue information unavailable'}</p>
+                {timetable.venue?.address && (
+                  <p className="text-sm text-gray-600" data-testid="text-venue-address">
+                    {timetable.venue.address}
+                  </p>
+                )}
               </div>
             </div>
           </div>

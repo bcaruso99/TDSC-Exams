@@ -226,7 +226,7 @@ export default function ExaminerDashboard() {
                   </TableCell>
                   <TableCell>
                     <div className="flex gap-2">
-                      <Link href={`/examiner/timetables/${timetable.id}`}>
+                      <Link href={`/timetables/${timetable.id}/preview`}>
                         <Button
                           size="sm"
                           variant="outline"

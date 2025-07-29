@@ -254,3 +254,6 @@ The application follows a monorepo structure with clear separation between clien
 - **Examiner Reassignment System**: Administrators can now reassign examiners to different timetables through dedicated "Reassign" button and dialog
 - **Marking Button Interface**: Added marking buttons to examiner timetable view for future marking functionality implementation
 - **Enhanced Error Handling**: Improved null safety checks in examiner timetable view to prevent crashes from incomplete data
+- **Unified Timetable Preview**: Removed financial information from timetable preview for examiners, allowing them to use the same preview page as schools
+- **Dynamic Navigation**: Preview page navigation adapts based on user role - examiners go back to examiner dashboard, schools to timetables page
+- **Role-Based Data Loading**: Financial data queries are disabled for examiners to improve performance and maintain clean interface separation
