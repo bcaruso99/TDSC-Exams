@@ -201,10 +201,10 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
                     (() => {
                       const breakpoint = qualification?.studentQuantityBreakpoint || 3;
                       const maxDuration = qualification?.maxDuration || 30;
-                      if (currentCount < breakpoint) {
-                        return `(${slot.baseDuration} base, < ${breakpoint} students)`;
+                      if (currentCount <= breakpoint) {
+                        return `(${slot.baseDuration} base, ≤ ${breakpoint} students)`;
                       } else {
-                        return `(${maxDuration} max, ≥ ${breakpoint} students)`;
+                        return `(${maxDuration} max, > ${breakpoint} students)`;
                       }
                     })()
                   ) : '(0 students)'}

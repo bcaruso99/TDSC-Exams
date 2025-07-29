@@ -1098,8 +1098,8 @@ export class DatabaseStorage implements IStorage {
           const breakpoint = qualification?.studentQuantityBreakpoint || 3;
           const maxDuration = qualification?.maxDuration || 30;
           
-          // New duration system: if student count < breakpoint, use base duration; otherwise use max duration
-          if (studentCount < breakpoint) {
+          // New duration system: if student count <= breakpoint, use base duration; if > breakpoint, use max duration
+          if (studentCount <= breakpoint) {
             newDuration = currentSlot.baseDuration;
           } else {
             newDuration = maxDuration;

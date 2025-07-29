@@ -406,7 +406,7 @@ export default function QualificationManagement() {
                       required
                       data-testid="input-base-duration"
                     />
-                    <p className="text-xs text-gray-500 mt-1">Duration when student count is below breakpoint</p>
+                    <p className="text-xs text-gray-500 mt-1">Duration when student count ≤ breakpoint</p>
                   </div>
                   <div>
                     <Label htmlFor="studentQuantityBreakpoint">Student Quantity Breakpoint</Label>
@@ -432,7 +432,7 @@ export default function QualificationManagement() {
                       required
                       data-testid="input-max-duration"
                     />
-                    <p className="text-xs text-gray-500 mt-1">Duration when student count ≥ breakpoint</p>
+                    <p className="text-xs text-gray-500 mt-1">Duration when student count &gt; breakpoint</p>
                   </div>
                   <div>
                     <Label htmlFor="durationPerStudent">Per Student (minutes)</Label>
@@ -461,13 +461,13 @@ export default function QualificationManagement() {
                 <div className="text-xs text-gray-500 bg-blue-50 p-3 rounded-md">
                   <strong>New Duration System:</strong>
                   <br />
-                  • If student count &lt; breakpoint: Use <strong>Base Duration</strong>
+                  • If student count ≤ breakpoint: Use <strong>Base Duration</strong>
                   <br />
-                  • If student count ≥ breakpoint: Use <strong>Max Duration</strong>
+                  • If student count &gt; breakpoint: Use <strong>Max Duration</strong>
                   <br />
                   <strong>Example:</strong> Breakpoint = 3, Base = 15 min, Max = 30 min
                   <br />
-                  → 2 students = 15 min, 3+ students = 30 min
+                  → 1-3 students = 15 min, 4+ students = 30 min
                 </div>
               </div>
 

@@ -213,3 +213,11 @@ The application follows a monorepo structure with clear separation between clien
 - **Error Handling**: Comprehensive error handling for payment failures with user-friendly messages
 - **Security**: Proper authentication checks and payment verification through Stripe API
 - **GBP Currency Support**: Full support for British Pounds with proper formatting and calculation
+
+### July 29, 2025 - Student Assignment and Duration System Fixes
+- **Fixed Student Assignment Limit**: Corrected validation to use qualification.maxStudents instead of slot.maxStudents, allowing proper assignment of students up to qualification limits
+- **Enhanced Drag and Drop Interface**: Improved drop zone responsiveness across entire slot area, not just specific spots
+- **Fixed Missing Import Error**: Resolved `inArray` import from drizzle-orm that was causing slot assignment creation failures
+- **Corrected Breakpoint Logic**: Fixed duration calculation to use "≤ breakpoint" for base duration and "> breakpoint" for max duration (e.g., 1-3 students = base, 4+ students = max)
+- **Updated Documentation**: Enhanced UI text and help descriptions to accurately reflect the corrected breakpoint behavior
+- **System Stability**: All student assignment and duration calculation features now working correctly with proper validation
