@@ -955,12 +955,26 @@ export class DatabaseStorage implements IStorage {
   }
 
   async removeSlotAssignment(slotId: string, studentId: string): Promise<void> {
+    // Get the sequence order of the student being removed
+    const [removedAssignment] = await db
+      .select({ sequenceOrder: slotAssignments.sequenceOrder })
+      .from(slotAssignments)
+      .where(and(
+        eq(slotAssignments.slotId, slotId),
+        eq(slotAssignments.studentId, studentId)
+      ))
+      .limit(1);
+    
+    // Delete the assignment
     await db.delete(slotAssignments).where(
       and(
         eq(slotAssignments.slotId, slotId),
         eq(slotAssignments.studentId, studentId)
       )
     );
+    
+    // Normalize sequence orders to ensure proper sequential numbering
+    await this.normalizeSlotSequence(slotId);
     
     // Recalculate timetable durations and start times after removal
     await this.recalculateTimetableTimings(slotId);
@@ -976,6 +990,27 @@ export class DatabaseStorage implements IStorage {
         .update(slotAssignments)
         .set({ sequenceOrder })
         .where(and(eq(slotAssignments.slotId, slotId), eq(slotAssignments.studentId, studentId)));
+    }
+  }
+
+  // Utility function to normalize sequence orders in a slot (ensure sequential numbering starting from 1)
+  async normalizeSlotSequence(slotId: string): Promise<void> {
+    // Get all assignments in the slot ordered by current sequence
+    const assignments = await db
+      .select({ id: slotAssignments.id, studentId: slotAssignments.studentId })
+      .from(slotAssignments)
+      .where(eq(slotAssignments.slotId, slotId))
+      .orderBy(asc(slotAssignments.sequenceOrder));
+    
+    // Update each assignment with proper sequential numbering
+    for (let i = 0; i < assignments.length; i++) {
+      await db
+        .update(slotAssignments)
+        .set({ sequenceOrder: i + 1 })
+        .where(and(
+          eq(slotAssignments.slotId, slotId),
+          eq(slotAssignments.studentId, assignments[i].studentId)
+        ));
     }
   }
 

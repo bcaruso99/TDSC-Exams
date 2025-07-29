@@ -749,6 +749,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Normalize sequence orders in a slot
+  app.post('/api/slots/:slotId/normalize-sequence', isAuthenticated, async (req: any, res) => {
+    try {
+      await storage.normalizeSlotSequence(req.params.slotId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error normalizing slot sequence:", error);
+      res.status(500).json({ message: "Failed to normalize sequence" });
+    }
+  });
+
   // Unassigned students route
   app.get('/api/timetables/:id/unassigned-students', isAuthenticated, async (req: any, res) => {
     try {
