@@ -262,7 +262,7 @@ export default function TimetablePayments() {
   return (
     <div className="container mx-auto py-8 space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="space-y-4">
         <div className="flex items-center space-x-4">
           <Link href="/timetables">
             <Button variant="outline" size="sm">
@@ -270,13 +270,14 @@ export default function TimetablePayments() {
               Back to Timetables
             </Button>
           </Link>
+        </div>
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">Timetable Payments</h1>
             <p className="text-gray-600">Manage payments for this examination timetable</p>
           </div>
-        </div>
-        {balance && balance.balance > 0 ? (
-          <div className="flex gap-2">
+          {balance && balance.balance > 0 ? (
+            <div className="flex flex-col sm:flex-row gap-2">
             <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline" data-testid="button-bank-payment">
@@ -402,11 +403,13 @@ export default function TimetablePayments() {
               Pay by Card
             </Button>
           </div>
-        ) : (
-          <div className="text-sm text-gray-500">
-            No outstanding balance
-          </div>
-        )}
+          ) : (
+            <div className="text-sm text-gray-500">
+              No outstanding balance
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* Balance Summary */}
       {balance && (
@@ -584,7 +587,6 @@ export default function TimetablePayments() {
           )}
         </CardContent>
       </Card>
-    </div>
     </div>
   );
 }
