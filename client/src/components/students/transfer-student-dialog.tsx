@@ -24,6 +24,7 @@ export function TransferStudentDialog({ student, trigger }: TransferStudentDialo
 
   const transferMutation = useMutation({
     mutationFn: async (data: { studentId: string; reason: string }) => {
+      console.log('Making transfer request with data:', data);
       return apiRequest('POST', '/api/student-transfers', data);
     },
     onSuccess: async (response: Response) => {
@@ -38,6 +39,11 @@ export function TransferStudentDialog({ student, trigger }: TransferStudentDialo
     },
     onError: (error) => {
       console.error('Transfer creation error:', error);
+      console.error('Error details:', {
+        message: error.message,
+        stack: error.stack,
+        cause: error.cause
+      });
       if (isUnauthorizedError(error)) {
         toast({
           title: "Unauthorized",

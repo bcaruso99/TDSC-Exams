@@ -48,6 +48,7 @@ function Router() {
               <Route path="/timetables" component={Timetables} />
               <Route path="/timetables/:id/builder" component={TimetableBuilder} />
               <Route path="/timetables/:id/preview" component={TimetablePreview} />
+              <Route path="/students" component={Students} />
               <Route path="/students/:id" component={StudentPreview} />
             </>
           ) : (
