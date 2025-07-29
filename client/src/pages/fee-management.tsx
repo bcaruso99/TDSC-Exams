@@ -305,22 +305,29 @@ export default function QualificationManagement() {
               Add Qualification
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="sm:max-w-lg">
             <DialogHeader>
               <DialogTitle>Create New Qualification</DialogTitle>
+              <p className="text-sm text-muted-foreground">
+                Add a new dance qualification with assessment details and pricing
+              </p>
             </DialogHeader>
-            <form id="create-qualification-form" onSubmit={handleCreateQualification} className="space-y-4">
+            <form id="create-qualification-form" onSubmit={handleCreateQualification} className="space-y-6">
               <input type="hidden" name="assessmentType" id="assessmentType-hidden" />
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="level">Level</Label>
+              
+              {/* Basic Information */}
+              <div className="space-y-4">
+                <h4 className="text-sm font-medium text-gray-900">Basic Information</h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="level">Level</Label>
                   <Select name="level" required>
                     <SelectTrigger data-testid="select-level">
                       <SelectValue placeholder="Select level" />
                     </SelectTrigger>
                     <SelectContent>
                       {levels
-                        .filter(level => level.isActive !== false)
+                        .filter(level => (level as any).isActive !== false)
                         .sort((a, b) => a.sortOrder - b.sortOrder)
                         .map((level) => (
                           <SelectItem key={level.id} value={level.name}>
@@ -329,16 +336,16 @@ export default function QualificationManagement() {
                         ))}
                     </SelectContent>
                   </Select>
-                </div>
-                <div>
-                  <Label htmlFor="genre">Genre</Label>
+                  </div>
+                  <div>
+                    <Label htmlFor="genre">Genre</Label>
                   <Select name="genre" required>
                     <SelectTrigger data-testid="select-genre">
                       <SelectValue placeholder="Select genre" />
                     </SelectTrigger>
                     <SelectContent>
                       {genres
-                        .filter(genre => genre.isActive !== false)
+                        .filter(genre => (genre as any).isActive !== false)
                         .sort((a, b) => a.sortOrder - b.sortOrder)
                         .map((genre) => (
                           <SelectItem key={genre.id} value={genre.name}>
@@ -347,11 +354,11 @@ export default function QualificationManagement() {
                         ))}
                     </SelectContent>
                   </Select>
+                  </div>
                 </div>
-              </div>
-              <div>
-                <Label htmlFor="assessmentType">Assessment Type</Label>
-                <Select 
+                <div>
+                  <Label htmlFor="assessmentType">Assessment Type</Label>
+                  <Select 
                   name="assessmentType" 
                   required
                   onValueChange={(value) => {
@@ -364,7 +371,7 @@ export default function QualificationManagement() {
                   </SelectTrigger>
                   <SelectContent>
                     {assessmentTypes
-                      .filter(type => type.isActive !== false)
+                      .filter(type => (type as any).isActive !== false)
                       .sort((a, b) => a.sortOrder - b.sortOrder)
                       .map((type) => (
                         <SelectItem key={type.id} value={type.name}>
@@ -373,8 +380,13 @@ export default function QualificationManagement() {
                       ))}
                   </SelectContent>
                 </Select>
+                </div>
               </div>
-              <div className="grid grid-cols-3 gap-4">
+
+              {/* Timing & Capacity */}
+              <div className="space-y-4">
+                <h4 className="text-sm font-medium text-gray-900">Timing & Capacity</h4>
+                <div className="grid grid-cols-3 gap-4">
                 <div>
                   <Label htmlFor="baseDuration">Base Duration (minutes)</Label>
                   <Input
@@ -408,20 +420,38 @@ export default function QualificationManagement() {
                     data-testid="input-max-students"
                   />
                 </div>
+                </div>
+                <div className="text-xs text-gray-500 bg-gray-50 p-3 rounded-md">
+                  <strong>Duration Formula:</strong> Base Duration + (Students - 1) × Duration per Student
+                  <br />
+                  <strong>Example:</strong> 15 min + (4 - 1) × 5 min = 30 minutes total
+                </div>
               </div>
-              <div>
-                <Label htmlFor="examFee">Exam Fee (GBP)</Label>
-                <Input
-                  id="examFee"
-                  name="examFee"
-                  type="number"
-                  step="0.01"
-                  placeholder="35.00"
-                  required
-                  data-testid="input-exam-fee"
-                />
+
+              {/* Pricing */}
+              <div className="space-y-4">
+                <h4 className="text-sm font-medium text-gray-900">Pricing</h4>
+                <div className="w-full max-w-xs">
+                  <Label htmlFor="examFee">Exam Fee</Label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-sm text-gray-500">
+                      £
+                    </span>
+                    <Input
+                      id="examFee"
+                      name="examFee"
+                      type="number"
+                      step="0.01"
+                      placeholder="35.00"
+                      required
+                      data-testid="input-exam-fee"
+                      className="pl-8"
+                    />
+                  </div>
+                </div>
               </div>
-              <div className="flex justify-between">
+              {/* Actions */}
+              <div className="flex justify-between pt-4 border-t">
                 <Button
                   type="button"
                   variant="outline"
@@ -463,7 +493,7 @@ export default function QualificationManagement() {
                     disabled={createQualificationMutation.isPending}
                     data-testid="button-create-qualification"
                   >
-                    {createQualificationMutation.isPending ? "Creating..." : "Save"}
+                    {createQualificationMutation.isPending ? "Creating..." : "Create Qualification"}
                   </Button>
                 </div>
               </div>
