@@ -1051,6 +1051,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
       
+      console.log("Examiner assignment - User ID:", userId, "User role:", user?.role);
+      console.log("Examiner assignment - Request body:", req.body);
+      console.log("Examiner assignment - Timetable ID:", req.params.id);
+      
       if (user?.role !== 'system_admin') {
         return res.status(403).json({ message: "Unauthorized" });
       }
@@ -1058,17 +1062,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { examinerId } = req.body;
       const timetableId = req.params.id;
       
+      if (!examinerId) {
+        return res.status(400).json({ message: "Examiner ID is required" });
+      }
+      
       // Get timetable to find number of days
       const timetable = await storage.getTimetableById(timetableId);
       if (!timetable) {
         return res.status(404).json({ message: "Timetable not found" });
       }
       
+      console.log("Examiner assignment - Timetable found:", timetable.name, "Days:", timetable.numberOfDays);
+      
       const updatedTimetable = await storage.assignExaminerToTimetable(timetableId, examinerId, timetable.numberOfDays);
+      console.log("Examiner assignment - Success:", updatedTimetable.name);
+      
       res.json(updatedTimetable);
     } catch (error) {
       console.error("Error assigning examiner:", error);
-      res.status(400).json({ message: error instanceof Error ? error.message : "Failed to assign examiner" });
+      if (error instanceof Error) {
+        console.error("Assignment error details:", error.message);
+        console.error("Assignment stack trace:", error.stack);
+      }
+      res.status(400).json({ 
+        message: error instanceof Error ? error.message : "Failed to assign examiner",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
     }
   });
 

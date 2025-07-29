@@ -113,7 +113,7 @@ export default function AdminDashboard() {
 
   const assignExaminerMutation = useMutation({
     mutationFn: async ({ timetableId, examinerId }: { timetableId: string; examinerId: string }) => {
-      return apiRequest("POST", `/api/timetables/${timetableId}/assign-examiner`, { examinerId });
+      return apiRequest(`/api/timetables/${timetableId}/assign-examiner`, "POST", { examinerId });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/timetables"] });
@@ -213,7 +213,7 @@ export default function AdminDashboard() {
     if (examinerFilter === "assigned" && !timetable.examinerName) return false;
     if (examinerFilter === "unassigned" && timetable.examinerName) return false;
     if (examinerFilter !== "all" && examinerFilter !== "assigned" && examinerFilter !== "unassigned") {
-      const examiner = (examiners as Examiner[]).find((e: Examiner) => e.id === examinerFilter);
+      const examiner = (examiners as ExaminerUser[]).find((e: ExaminerUser) => e.id === examinerFilter);
       if (examiner && timetable.examinerName !== `${examiner.firstName} ${examiner.lastName}`) return false;
     }
     if (schoolFilter && !timetable.schoolName.toLowerCase().includes(schoolFilter.toLowerCase())) return false;

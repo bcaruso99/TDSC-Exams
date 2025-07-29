@@ -1397,15 +1397,21 @@ export class DatabaseStorage implements IStorage {
   }
 
   async assignExaminerToTimetable(timetableId: string, userId: string, numberOfDays: number): Promise<Timetable> {
+    console.log("Storage assignExaminer - Timetable ID:", timetableId);
+    console.log("Storage assignExaminer - User ID:", userId);
+    console.log("Storage assignExaminer - Number of days:", numberOfDays);
+    
     // Check if user exists and has examiner role
     const [user] = await db.select().from(users).where(eq(users.id, userId));
     if (!user) {
       throw new Error('User not found');
     }
+    console.log("Storage assignExaminer - User found:", user.email);
 
     // Check if user has examiner role
     const userRoles = await this.getUserRoles(userId);
     const allRoles = [user.role, ...userRoles.map(ur => ur.role)];
+    console.log("Storage assignExaminer - User roles:", allRoles);
     
     if (!allRoles.includes("examiner")) {
       throw new Error('User does not have examiner role');
@@ -1419,9 +1425,11 @@ export class DatabaseStorage implements IStorage {
     if (!examiner) {
       throw new Error('No examiner record found for this user');
     }
+    console.log("Storage assignExaminer - Examiner found:", examiner.firstName, examiner.lastName, "Rate:", examiner.dailyRate);
 
     // Calculate examiner cost using their daily rate
     const examinerCost = examiner.dailyRate * numberOfDays;
+    console.log("Storage assignExaminer - Calculated cost:", examinerCost);
 
     const [updated] = await db
       .update(timetables)
@@ -1433,6 +1441,8 @@ export class DatabaseStorage implements IStorage {
       })
       .where(eq(timetables.id, timetableId))
       .returning();
+      
+    console.log("Storage assignExaminer - Updated successfully");
     return updated;
   }
 
