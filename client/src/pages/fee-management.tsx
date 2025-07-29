@@ -21,6 +21,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { GraduationCap, Edit, Plus, ArrowUpDown, ArrowUp, ArrowDown, Filter } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -30,7 +37,9 @@ interface Qualification {
   id: string;
   level: string;
   genre: string;
+  assessmentType: "exam" | "presentation" | "medal_test" | "rosette";
   baseDuration: number;
+  durationPerStudent: number;
   maxStudents: number;
   examFee: number;
   isActive: boolean;
@@ -95,7 +104,9 @@ export default function QualificationManagement() {
     mutationFn: async (data: {
       level: string;
       genre: string;
+      assessmentType: "exam" | "presentation" | "medal_test" | "rosette";
       baseDuration: number;
+      durationPerStudent: number;
       maxStudents: number;
       examFee: number;
       saveAndAddAnother?: boolean;
@@ -103,7 +114,9 @@ export default function QualificationManagement() {
       const res = await apiRequest("POST", "/api/qualifications", {
         level: data.level,
         genre: data.genre,
+        assessmentType: data.assessmentType,
         baseDuration: data.baseDuration,
+        durationPerStudent: data.durationPerStudent,
         maxStudents: data.maxStudents,
         examFee: data.examFee,
       });
@@ -244,10 +257,15 @@ export default function QualificationManagement() {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     
+    const assessmentTypeValue = formData.get("assessmentType") || 
+      (document.getElementById('assessmentType-hidden') as HTMLInputElement)?.value;
+    
     createQualificationMutation.mutate({
       level: formData.get("level") as string,
       genre: formData.get("genre") as string,
+      assessmentType: assessmentTypeValue as "exam" | "presentation" | "medal_test" | "rosette",
       baseDuration: parseInt(formData.get("baseDuration") as string),
+      durationPerStudent: parseInt(formData.get("durationPerStudent") as string),
       maxStudents: parseInt(formData.get("maxStudents") as string),
       examFee: Math.round(parseFloat(formData.get("examFee") as string) * 100),
       saveAndAddAnother,
@@ -276,6 +294,7 @@ export default function QualificationManagement() {
               <DialogTitle>Create New Qualification</DialogTitle>
             </DialogHeader>
             <form id="create-qualification-form" onSubmit={handleCreateQualification} className="space-y-4">
+              <input type="hidden" name="assessmentType" id="assessmentType-hidden" />
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="level">Level</Label>
@@ -298,7 +317,28 @@ export default function QualificationManagement() {
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="assessmentType">Assessment Type</Label>
+                <Select 
+                  name="assessmentType" 
+                  required
+                  onValueChange={(value) => {
+                    const hiddenInput = document.getElementById('assessmentType-hidden') as HTMLInputElement;
+                    if (hiddenInput) hiddenInput.value = value;
+                  }}
+                >
+                  <SelectTrigger data-testid="select-assessment-type">
+                    <SelectValue placeholder="Select assessment type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="exam">Exam</SelectItem>
+                    <SelectItem value="presentation">Presentation</SelectItem>
+                    <SelectItem value="medal_test">Medal Test</SelectItem>
+                    <SelectItem value="rosette">Rosette</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid grid-cols-3 gap-4">
                 <div>
                   <Label htmlFor="baseDuration">Base Duration (minutes)</Label>
                   <Input
@@ -308,6 +348,17 @@ export default function QualificationManagement() {
                     defaultValue="15"
                     required
                     data-testid="input-base-duration"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="durationPerStudent">Per Student (minutes)</Label>
+                  <Input
+                    id="durationPerStudent"
+                    name="durationPerStudent"
+                    type="number"
+                    defaultValue="5"
+                    required
+                    data-testid="input-duration-per-student"
                   />
                 </div>
                 <div>
@@ -351,10 +402,15 @@ export default function QualificationManagement() {
                       const form = e.currentTarget.closest('form') as HTMLFormElement;
                       if (form) {
                         const formData = new FormData(form);
+                        const assessmentTypeValue = formData.get("assessmentType") || 
+                          (document.getElementById('assessmentType-hidden') as HTMLInputElement)?.value;
+                        
                         createQualificationMutation.mutate({
                           level: formData.get("level") as string,
                           genre: formData.get("genre") as string,
+                          assessmentType: assessmentTypeValue as "exam" | "presentation" | "medal_test" | "rosette",
                           baseDuration: parseInt(formData.get("baseDuration") as string),
+                          durationPerStudent: parseInt(formData.get("durationPerStudent") as string),
                           maxStudents: parseInt(formData.get("maxStudents") as string),
                           examFee: Math.round(parseFloat(formData.get("examFee") as string) * 100),
                           saveAndAddAnother: true,
@@ -452,16 +508,18 @@ export default function QualificationManagement() {
                       {getSortIcon('genre')}
                     </button>
                   </TableHead>
+                  <TableHead>Assessment Type</TableHead>
                   <TableHead>
                     <button
                       className="flex items-center hover:text-blue-600 transition-colors"
                       onClick={() => handleSort('baseDuration')}
                       data-testid="sort-duration"
                     >
-                      Duration (per student)
+                      Base Duration
                       {getSortIcon('baseDuration')}
                     </button>
                   </TableHead>
+                  <TableHead>Per Student</TableHead>
                   <TableHead>
                     <button
                       className="flex items-center hover:text-blue-600 transition-colors"
@@ -491,7 +549,13 @@ export default function QualificationManagement() {
                   <TableRow key={qualification.id} data-testid={`qualification-row-${qualification.id}`}>
                     <TableCell className="font-medium">{qualification.level}</TableCell>
                     <TableCell>{qualification.genre}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline">
+                        {qualification.assessmentType?.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()) || 'N/A'}
+                      </Badge>
+                    </TableCell>
                     <TableCell>{qualification.baseDuration} min</TableCell>
+                    <TableCell>{qualification.durationPerStudent} min</TableCell>
                     <TableCell>{qualification.maxStudents}</TableCell>
                     <TableCell className="font-mono">
                       {formatCurrency(qualification.examFee)}

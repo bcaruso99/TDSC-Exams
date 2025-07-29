@@ -16,6 +16,7 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 const addSlotSchema = z.object({
   genre: z.string().min(1, "Genre is required"),
   level: z.string().min(1, "Level is required"),
+  assessmentType: z.string().min(1, "Assessment type is required"),
   dayNumber: z.coerce.number().int().min(1, "Day number is required"),
 });
 
@@ -43,6 +44,7 @@ export default function AddSlotModal({
   const { toast } = useToast();
   const [availableGenres, setAvailableGenres] = useState<string[]>([]);
   const [availableLevels, setAvailableLevels] = useState<string[]>([]);
+  const [availableAssessmentTypes, setAvailableAssessmentTypes] = useState<string[]>([]);
   const [selectedQualification, setSelectedQualification] = useState<any>(null);
 
   const form = useForm<AddSlotForm>({
@@ -50,6 +52,7 @@ export default function AddSlotModal({
     defaultValues: {
       genre: "",
       level: "",
+      assessmentType: "",
       dayNumber: selectedDay,
     },
   });
@@ -60,50 +63,62 @@ export default function AddSlotModal({
     setAvailableGenres(genres);
   }, [qualifications]);
 
-  // Update available levels when genre changes
+  // Update available levels and assessment types when genre changes
   const selectedGenre = form.watch("genre");
   const selectedLevel = form.watch("level");
+  const selectedAssessmentType = form.watch("assessmentType");
 
   useEffect(() => {
     if (selectedGenre) {
-      const levelsForGenre = qualifications
-        .filter(q => q.genre === selectedGenre)
-        .map(q => q.level);
-      const uniqueLevels = [...new Set(levelsForGenre)].sort();
-      setAvailableLevels(uniqueLevels);
+      const qualificationsForGenre = qualifications.filter(q => q.genre === selectedGenre);
       
-      // Reset level if current selection is not available for this genre
+      const uniqueLevels = [...new Set(qualificationsForGenre.map(q => q.level))].sort();
+      const uniqueAssessmentTypes = [...new Set(qualificationsForGenre.map(q => q.assessmentType))].sort();
+      
+      setAvailableLevels(uniqueLevels);
+      setAvailableAssessmentTypes(uniqueAssessmentTypes);
+      
+      // Reset level and assessment type if current selections are not available for this genre
       if (selectedLevel && !uniqueLevels.includes(selectedLevel)) {
         form.setValue("level", "");
-        setSelectedQualification(null);
       }
+      if (selectedAssessmentType && !uniqueAssessmentTypes.includes(selectedAssessmentType)) {
+        form.setValue("assessmentType", "");
+      }
+      setSelectedQualification(null);
     } else {
       setAvailableLevels([]);
+      setAvailableAssessmentTypes([]);
       form.setValue("level", "");
+      form.setValue("assessmentType", "");
       setSelectedQualification(null);
     }
-  }, [selectedGenre, form, qualifications, selectedLevel]);
+  }, [selectedGenre, form, qualifications, selectedLevel, selectedAssessmentType]);
 
-  // Find the qualification when both genre and level are selected
+  // Find the qualification when genre, level, and assessment type are selected
   useEffect(() => {
-    if (selectedGenre && selectedLevel) {
+    if (selectedGenre && selectedLevel && selectedAssessmentType) {
       const qualification = qualifications.find(q => 
-        q.genre === selectedGenre && q.level === selectedLevel
+        q.genre === selectedGenre && 
+        q.level === selectedLevel && 
+        q.assessmentType === selectedAssessmentType
       );
       setSelectedQualification(qualification);
     } else {
       setSelectedQualification(null);
     }
-  }, [selectedGenre, selectedLevel, qualifications]);
+  }, [selectedGenre, selectedLevel, selectedAssessmentType, qualifications]);
 
   const addSlotMutation = useMutation({
     mutationFn: async (data: AddSlotForm) => {
       // Find the selected qualification to get its properties
       const qualification = qualifications.find(q => 
-        q.genre === data.genre && q.level === data.level
+        q.genre === data.genre && 
+        q.level === data.level && 
+        q.assessmentType === data.assessmentType
       );
       if (!qualification) {
-        throw new Error("Qualification not found for selected genre and level");
+        throw new Error("Qualification not found for selected genre, level, and assessment type");
       }
 
       // Create slot data with qualification-derived values
@@ -160,6 +175,7 @@ export default function AddSlotModal({
             form.reset({
               genre: "",
               level: "",
+              assessmentType: "",
               dayNumber: selectedDay,
             });
             setSelectedQualification(null);
@@ -246,13 +262,53 @@ export default function AddSlotModal({
               )}
             />
 
+            <FormField
+              control={form.control}
+              name="assessmentType"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Assessment Type</FormLabel>
+                  <Select 
+                    onValueChange={field.onChange} 
+                    value={field.value}
+                    disabled={!selectedGenre}
+                  >
+                    <FormControl>
+                      <SelectTrigger data-testid="select-slot-assessment-type">
+                        <SelectValue placeholder={selectedGenre ? "Select assessment type" : "Select genre first"} />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {availableAssessmentTypes.length > 0 ? (
+                        availableAssessmentTypes.map((type) => (
+                          <SelectItem key={type} value={type} data-testid={`option-assessment-type-${type}`}>
+                            {type.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                          </SelectItem>
+                        ))
+                      ) : (
+                        <SelectItem value="no-types" disabled>
+                          {selectedGenre ? "No assessment types available for this genre" : "Select a genre first"}
+                        </SelectItem>
+                      )}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
             {selectedQualification && (
               <div className="p-3 bg-gray-50 rounded-lg text-sm">
                 <div className="font-medium text-gray-900 mb-1">Qualification Details:</div>
                 <div className="text-gray-600">
-                  <div>Duration: {selectedQualification.baseDuration} minutes per student</div>
+                  <div>Assessment Type: {selectedQualification.assessmentType?.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}</div>
+                  <div>Base Duration: {selectedQualification.baseDuration} minutes</div>
+                  <div>Per Student: {selectedQualification.durationPerStudent || 0} minutes</div>
                   <div>Max Students: {selectedQualification.maxStudents}</div>
                   <div>Exam Fee: £{(selectedQualification.examFee / 100).toFixed(2)} per student</div>
+                  <div className="font-medium mt-1">
+                    Total Duration (if full): {selectedQualification.baseDuration + (selectedQualification.durationPerStudent || 0) * (selectedQualification.maxStudents - 1)} minutes
+                  </div>
                 </div>
               </div>
             )}

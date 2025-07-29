@@ -63,12 +63,22 @@ export const venues = pgTable("venues", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Assessment type enum
+export const assessmentTypeEnum = pgEnum("assessment_type", [
+  "exam",
+  "presentation", 
+  "medal_test",
+  "rosette"
+]);
+
 // Qualifications table
 export const qualifications = pgTable("qualifications", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   level: varchar("level").notNull(), // Grade 1, Grade 2, etc.
   genre: varchar("genre").notNull(), // Ballet, Tap, Modern, Jazz, etc.
-  baseDuration: integer("base_duration").notNull(), // minutes per student
+  assessmentType: assessmentTypeEnum("assessment_type").notNull().default("exam"),
+  baseDuration: integer("base_duration").notNull(), // base minutes for first student
+  durationPerStudent: integer("duration_per_student").notNull(), // additional minutes per student
   maxStudents: integer("max_students").default(4),
   examFee: integer("exam_fee").notNull().default(0), // fee in cents to avoid floating point issues
   isActive: boolean("is_active").notNull().default(true),
