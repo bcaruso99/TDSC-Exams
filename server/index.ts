@@ -45,8 +45,25 @@ function validateEnvironment() {
 }
 
 const app = express();
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+
+// Add error handling middleware for request parsing
+app.use((req, res, next) => {
+  console.log(`Incoming request: ${req.method} ${req.path}`);
+  console.log(`Request headers:`, req.headers);
+  next();
+});
+
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: false, limit: '10mb' }));
+
+// Add error handling for malformed requests
+app.use((error: any, req: any, res: any, next: any) => {
+  if (error instanceof SyntaxError && 'body' in error) {
+    console.error('Request body parsing error:', error);
+    return res.status(400).json({ message: 'Invalid JSON in request body' });
+  }
+  next(error);
+});
 
 app.use((req, res, next) => {
   const start = Date.now();
