@@ -916,17 +916,33 @@ export class DatabaseStorage implements IStorage {
       throw new Error("Student is already assigned to this slot");
     }
     
-    // Get the next sequence order for this slot (starting from 1)
-    const maxSequence = await db
-      .select({ maxOrder: sql<number>`COALESCE(MAX(sequence_order), 0)` })
-      .from(slotAssignments)
-      .where(eq(slotAssignments.slotId, assignment.slotId));
+    let targetSequenceOrder: number;
     
-    const nextSequenceOrder = (maxSequence[0]?.maxOrder ?? 0) + 1;
+    if (assignment.sequenceOrder && assignment.sequenceOrder > 0) {
+      // If a specific sequence order is provided, use it and resequence existing assignments
+      targetSequenceOrder = assignment.sequenceOrder;
+      
+      // Increment sequence order for all assignments at or after the target position
+      await db
+        .update(slotAssignments)
+        .set({ sequenceOrder: sql`sequence_order + 1` })
+        .where(and(
+          eq(slotAssignments.slotId, assignment.slotId),
+          gte(slotAssignments.sequenceOrder, targetSequenceOrder)
+        ));
+    } else {
+      // Get the next sequence order for this slot (starting from 1)
+      const maxSequence = await db
+        .select({ maxOrder: sql<number>`COALESCE(MAX(sequence_order), 0)` })
+        .from(slotAssignments)
+        .where(eq(slotAssignments.slotId, assignment.slotId));
+      
+      targetSequenceOrder = (maxSequence[0]?.maxOrder ?? 0) + 1;
+    }
     
     const [newAssignment] = await db.insert(slotAssignments).values({
       ...assignment,
-      sequenceOrder: nextSequenceOrder,
+      sequenceOrder: targetSequenceOrder,
     }).returning();
     
     // Recalculate timetable durations and start times after assignment

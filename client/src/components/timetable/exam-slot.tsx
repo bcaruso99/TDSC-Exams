@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,7 @@ interface ExamSlotProps {
 
 export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlotProps) {
   const { toast } = useToast();
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
   const removeAssignmentMutation = useMutation({
     mutationFn: async ({ slotId, studentId }: { slotId: string; studentId: string }) => {
@@ -86,11 +88,18 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
   });
 
   const addAssignmentMutation = useMutation({
-    mutationFn: async ({ studentId, qualificationId }: { studentId: string; qualificationId: string }) => {
-      const res = await apiRequest("POST", `/api/slots/${slot.id}/assignments`, {
+    mutationFn: async ({ studentId, qualificationId, sequenceOrder }: { studentId: string; qualificationId: string; sequenceOrder?: number }) => {
+      const payload: any = {
         studentId,
         qualificationId,
-      });
+      };
+      
+      // Only include sequenceOrder if provided
+      if (sequenceOrder !== undefined) {
+        payload.sequenceOrder = sequenceOrder;
+      }
+      
+      const res = await apiRequest("POST", `/api/slots/${slot.id}/assignments`, payload);
       return res.json();
     },
     onSuccess: () => {
@@ -239,7 +248,11 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
             .map((assignment: any, index: number) => (
             <div 
               key={assignment.id} 
-              className="bg-white border border-gray-200 rounded p-2 flex items-center justify-between cursor-move hover:shadow-md transition-shadow"
+              className={`bg-white border rounded p-2 flex items-center justify-between cursor-move hover:shadow-md transition-all ${
+                dragOverIndex === index 
+                  ? 'border-blue-500 border-2 bg-blue-50 shadow-md' 
+                  : 'border-gray-200'
+              }`}
               data-testid={`assignment-${assignment.id}`}
               draggable
               onDragStart={(e) => {
@@ -256,10 +269,16 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
               onDragOver={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
+                setDragOverIndex(index);
+              }}
+              onDragLeave={(e) => {
+                e.stopPropagation();
+                setDragOverIndex(null);
               }}
               onDrop={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
+                setDragOverIndex(null);
                 try {
                   // Try to get reorder data first
                   let data;
@@ -271,6 +290,7 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
                   }
                   
                   if (data.type === 'reorder' && data.slotId === slot.id) {
+                    // Reordering within same slot
                     const fromIndex = data.currentIndex;
                     const toIndex = index;
                     
@@ -286,9 +306,39 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
                       
                       reorderMutation.mutate(studentSequences);
                     }
+                  } else if (data.type === 'student') {
+                    // Adding new student at specific position
+                    // Check if student is already assigned to this slot
+                    const isAlreadyAssigned = assignments.some((assignment: any) => assignment.studentId === data.data.id);
+                    if (isAlreadyAssigned) {
+                      toast({
+                        title: "Error",
+                        description: "Student is already assigned to this slot",
+                        variant: "destructive",
+                      });
+                      return;
+                    }
+
+                    // Check if slot is full
+                    if (isFull) {
+                      toast({
+                        title: "Error", 
+                        description: "Slot is at maximum capacity",
+                        variant: "destructive",
+                      });
+                      return;
+                    }
+
+                    // Add student at the specific position
+                    const insertPosition = index; // Insert before this student
+                    addAssignmentMutation.mutate({
+                      studentId: data.data.id,
+                      qualificationId: slot.qualificationId,
+                      sequenceOrder: insertPosition + 1, // Position in sequence (1-based)
+                    });
                   }
                 } catch (error) {
-                  console.error('Error handling reorder drop:', error);
+                  console.error('Error handling drop:', error);
                 }
               }}
             >
