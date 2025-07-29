@@ -82,8 +82,28 @@ export default function QualificationManagement() {
   });
 
   const updateQualificationMutation = useMutation({
-    mutationFn: async (data: { id: string; examFee: number; isActive: boolean }) => {
+    mutationFn: async (data: { 
+      id: string; 
+      level: string;
+      genre: string;
+      assessmentType: "exam" | "presentation" | "medal_test" | "rosette";
+      baseDuration: number;
+      durationPerStudent: number;
+      studentQuantityBreakpoint: number;
+      maxDuration: number;
+      maxStudents: number;
+      examFee: number; 
+      isActive: boolean 
+    }) => {
       const res = await apiRequest("PUT", `/api/qualifications/${data.id}`, {
+        level: data.level,
+        genre: data.genre,
+        assessmentType: data.assessmentType,
+        baseDuration: data.baseDuration,
+        durationPerStudent: data.durationPerStudent,
+        studentQuantityBreakpoint: data.studentQuantityBreakpoint,
+        maxDuration: data.maxDuration,
+        maxStudents: data.maxStudents,
         examFee: data.examFee,
         isActive: data.isActive,
       });
@@ -258,21 +278,6 @@ export default function QualificationManagement() {
   const handleEditQualification = (qualification: Qualification) => {
     setEditingQualification(qualification);
     setIsEditDialogOpen(true);
-  };
-
-  const handleUpdateFee = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!editingQualification) return;
-
-    const formData = new FormData(event.currentTarget);
-    const examFee = Math.round(parseFloat(formData.get("examFee") as string) * 100);
-    const isActive = formData.get("isActive") === "on";
-
-    updateQualificationMutation.mutate({
-      id: editingQualification.id,
-      examFee,
-      isActive,
-    });
   };
 
   const handleCreateQualification = (event: React.FormEvent<HTMLFormElement>, saveAndAddAnother = false) => {
@@ -719,52 +724,257 @@ export default function QualificationManagement() {
 
       {/* Edit Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              Edit {editingQualification?.level} {editingQualification?.genre}
+              Edit Qualification: {editingQualification?.level} {editingQualification?.genre}
             </DialogTitle>
           </DialogHeader>
           {editingQualification && (
-            <form onSubmit={handleUpdateFee} className="space-y-4">
-              <div>
-                <Label htmlFor="editExamFee">Exam Fee (GBP)</Label>
-                <Input
-                  id="editExamFee"
-                  name="examFee"
-                  type="number"
-                  step="0.01"
-                  defaultValue={(editingQualification.examFee / 100).toFixed(2)}
-                  required
-                  data-testid="input-edit-exam-fee"
-                />
-              </div>
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="editIsActive"
-                  name="isActive"
-                  defaultChecked={editingQualification.isActive}
-                  data-testid="switch-is-active"
-                />
-                <Label htmlFor="editIsActive">Active</Label>
-              </div>
-              <div className="flex justify-end gap-2">
+            <div className="space-y-6">
+              <form id="edit-qualification-form" className="space-y-6">
+                {/* Basic Details */}
+                <div className="space-y-4">
+                  <h4 className="text-sm font-medium text-gray-900">Basic Details</h4>
+                  <div className="grid grid-cols-3 gap-4">
+                    <div>
+                      <Label htmlFor="editLevel">Level</Label>
+                      <Select 
+                        name="level" 
+                        defaultValue={editingQualification.level}
+                        onValueChange={(value) => {
+                          const hiddenInput = document.getElementById('editLevel-hidden') as HTMLInputElement;
+                          if (hiddenInput) hiddenInput.value = value;
+                        }}
+                      >
+                        <SelectTrigger data-testid="select-edit-level">
+                          <SelectValue placeholder="Select level" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {levels
+                            .filter(level => (level as any).isActive !== false)
+                            .sort((a, b) => a.sortOrder - b.sortOrder)
+                            .map((level) => (
+                              <SelectItem key={level.id} value={level.name}>
+                                {level.name}
+                              </SelectItem>
+                            ))}
+                        </SelectContent>
+                      </Select>
+                      <input type="hidden" id="editLevel-hidden" name="level" defaultValue={editingQualification.level} />
+                    </div>
+                    <div>
+                      <Label htmlFor="editGenre">Genre</Label>
+                      <Select 
+                        name="genre" 
+                        defaultValue={editingQualification.genre}
+                        onValueChange={(value) => {
+                          const hiddenInput = document.getElementById('editGenre-hidden') as HTMLInputElement;
+                          if (hiddenInput) hiddenInput.value = value;
+                        }}
+                      >
+                        <SelectTrigger data-testid="select-edit-genre">
+                          <SelectValue placeholder="Select genre" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {genres
+                            .filter(genre => (genre as any).isActive !== false)
+                            .sort((a, b) => a.sortOrder - b.sortOrder)
+                            .map((genre) => (
+                              <SelectItem key={genre.id} value={genre.name}>
+                                {genre.name}
+                              </SelectItem>
+                            ))}
+                        </SelectContent>
+                      </Select>
+                      <input type="hidden" id="editGenre-hidden" name="genre" defaultValue={editingQualification.genre} />
+                    </div>
+                    <div>
+                      <Label htmlFor="editAssessmentType">Assessment Type</Label>
+                      <Select 
+                        name="assessmentType" 
+                        defaultValue={editingQualification.assessmentType}
+                        onValueChange={(value) => {
+                          const hiddenInput = document.getElementById('editAssessmentType-hidden') as HTMLInputElement;
+                          if (hiddenInput) hiddenInput.value = value;
+                        }}
+                      >
+                        <SelectTrigger data-testid="select-edit-assessment-type">
+                          <SelectValue placeholder="Select assessment type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {assessmentTypes
+                            .filter(type => (type as any).isActive !== false)
+                            .sort((a, b) => a.sortOrder - b.sortOrder)
+                            .map((type) => (
+                              <SelectItem key={type.id} value={type.name}>
+                                {type.label}
+                              </SelectItem>
+                            ))}
+                        </SelectContent>
+                      </Select>
+                      <input type="hidden" id="editAssessmentType-hidden" name="assessmentType" defaultValue={editingQualification.assessmentType} />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Timing & Capacity */}
+                <div className="space-y-4">
+                  <h4 className="text-sm font-medium text-gray-900">Timing & Capacity</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="editBaseDuration">Base Duration (minutes)</Label>
+                      <Input
+                        id="editBaseDuration"
+                        name="baseDuration"
+                        type="number"
+                        defaultValue={editingQualification.baseDuration}
+                        required
+                        data-testid="input-edit-base-duration"
+                      />
+                      <p className="text-xs text-gray-500 mt-1">Duration when student count ≤ breakpoint</p>
+                    </div>
+                    <div>
+                      <Label htmlFor="editStudentQuantityBreakpoint">Student Quantity Breakpoint</Label>
+                      <Input
+                        id="editStudentQuantityBreakpoint"
+                        name="studentQuantityBreakpoint"
+                        type="number"
+                        defaultValue={editingQualification.studentQuantityBreakpoint}
+                        required
+                        data-testid="input-edit-student-quantity-breakpoint"
+                      />
+                      <p className="text-xs text-gray-500 mt-1">Threshold for switching to max duration</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-4">
+                    <div>
+                      <Label htmlFor="editMaxDuration">Max Duration (minutes)</Label>
+                      <Input
+                        id="editMaxDuration"
+                        name="maxDuration"
+                        type="number"
+                        defaultValue={editingQualification.maxDuration}
+                        required
+                        data-testid="input-edit-max-duration"
+                      />
+                      <p className="text-xs text-gray-500 mt-1">Duration when student count &gt; breakpoint</p>
+                    </div>
+                    <div>
+                      <Label htmlFor="editDurationPerStudent">Per Student (minutes)</Label>
+                      <Input
+                        id="editDurationPerStudent"
+                        name="durationPerStudent"
+                        type="number"
+                        defaultValue={editingQualification.durationPerStudent}
+                        required
+                        data-testid="input-edit-duration-per-student"
+                      />
+                      <p className="text-xs text-gray-500 mt-1">Legacy field (kept for compatibility)</p>
+                    </div>
+                    <div>
+                      <Label htmlFor="editMaxStudents">Max Students</Label>
+                      <Input
+                        id="editMaxStudents"
+                        name="maxStudents"
+                        type="number"
+                        defaultValue={editingQualification.maxStudents}
+                        required
+                        data-testid="input-edit-max-students"
+                      />
+                    </div>
+                  </div>
+                  <div className="text-xs text-gray-500 bg-blue-50 p-3 rounded-md">
+                    <strong>Duration System:</strong>
+                    <br />
+                    • If student count ≤ breakpoint: Use <strong>Base Duration</strong>
+                    <br />
+                    • If student count &gt; breakpoint: Use <strong>Max Duration</strong>
+                  </div>
+                </div>
+
+                {/* Pricing & Status */}
+                <div className="space-y-4">
+                  <h4 className="text-sm font-medium text-gray-900">Pricing & Status</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="editExamFee">Exam Fee</Label>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-sm text-gray-500">
+                          £
+                        </span>
+                        <Input
+                          id="editExamFee"
+                          name="examFee"
+                          type="number"
+                          step="0.01"
+                          defaultValue={(editingQualification.examFee / 100).toFixed(2)}
+                          required
+                          data-testid="input-edit-exam-fee"
+                          className="pl-8"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex items-end">
+                      <div className="flex items-center space-x-2">
+                        <Switch
+                          id="editIsActive"
+                          name="isActive"
+                          defaultChecked={editingQualification.isActive}
+                          data-testid="switch-edit-is-active"
+                        />
+                        <Label htmlFor="editIsActive">Active</Label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </form>
+              
+              {/* Actions */}
+              <div className="flex justify-end gap-2 pt-4 border-t">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setIsEditDialogOpen(false)}
+                  disabled={updateQualificationMutation.isPending}
                 >
                   Cancel
                 </Button>
                 <Button
-                  type="submit"
+                  type="button"
+                  onClick={(e) => {
+                    const form = document.getElementById('edit-qualification-form') as HTMLFormElement;
+                    if (form) {
+                      const formData = new FormData(form);
+                      const levelValue = formData.get("level") || 
+                        (document.getElementById('editLevel-hidden') as HTMLInputElement)?.value;
+                      const genreValue = formData.get("genre") || 
+                        (document.getElementById('editGenre-hidden') as HTMLInputElement)?.value;
+                      const assessmentTypeValue = formData.get("assessmentType") || 
+                        (document.getElementById('editAssessmentType-hidden') as HTMLInputElement)?.value;
+                      
+                      updateQualificationMutation.mutate({
+                        id: editingQualification.id,
+                        level: levelValue as string,
+                        genre: genreValue as string,
+                        assessmentType: assessmentTypeValue as "exam" | "presentation" | "medal_test" | "rosette",
+                        baseDuration: parseInt(formData.get("baseDuration") as string),
+                        durationPerStudent: parseInt(formData.get("durationPerStudent") as string),
+                        studentQuantityBreakpoint: parseInt(formData.get("studentQuantityBreakpoint") as string),
+                        maxDuration: parseInt(formData.get("maxDuration") as string),
+                        maxStudents: parseInt(formData.get("maxStudents") as string),
+                        examFee: Math.round(parseFloat(formData.get("examFee") as string) * 100),
+                        isActive: (document.getElementById('editIsActive') as HTMLInputElement)?.checked || false,
+                      });
+                    }
+                  }}
                   disabled={updateQualificationMutation.isPending}
                   data-testid="button-update-qualification"
                 >
-                  Update Qualification
+                  {updateQualificationMutation.isPending ? "Updating..." : "Update Qualification"}
                 </Button>
               </div>
-            </form>
+            </div>
           )}
         </DialogContent>
       </Dialog>
