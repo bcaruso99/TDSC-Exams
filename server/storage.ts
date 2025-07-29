@@ -1431,6 +1431,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllTimetablesWithDetails(): Promise<any[]> {
+    const examinerUsers = users; // Create an alias for examiner users
+    
     const result = await db
       .select({
         id: timetables.id,
@@ -1447,13 +1449,13 @@ export class DatabaseStorage implements IStorage {
         schoolName: schools.name,
         schoolOwner: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
         venueName: venues.name,
-        examinerName: sql<string>`${examiners.firstName} || ' ' || ${examiners.lastName}`,
+        examinerName: sql<string>`examiner_users.first_name || ' ' || examiner_users.last_name`,
       })
       .from(timetables)
       .leftJoin(schools, eq(timetables.schoolId, schools.id))
       .leftJoin(users, eq(schools.ownerId, users.id))
       .leftJoin(venues, eq(timetables.venueId, venues.id))
-      .leftJoin(examiners, eq(timetables.examinerId, examiners.id))
+      .leftJoin(sql`users as examiner_users`, sql`${timetables.examinerId} = examiner_users.id`)
       .orderBy(desc(timetables.createdAt));
 
     return result;
