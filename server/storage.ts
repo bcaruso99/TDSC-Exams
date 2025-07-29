@@ -247,7 +247,7 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(schools, eq(timetables.schoolId, schools.id))
       .innerJoin(venues, eq(timetables.venueId, venues.id))
       .innerJoin(examiners, eq(timetables.examinerId, examiners.id))
-      .where(eq(examiners.email, examinerEmail))
+      .where(sql`LOWER(${examiners.email}) = LOWER(${examinerEmail})`)
       .orderBy(timetables.startDate);
 
     return timetablesForExaminer;
