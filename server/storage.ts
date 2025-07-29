@@ -47,6 +47,9 @@ import {
   type InsertQualificationAssessmentType,
   type BankDetails,
   type InsertBankDetails,
+  systemSettings,
+  type SystemSetting,
+  type InsertSystemSetting,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, sql, inArray, count, gt, gte, lte, or, ne, isNull } from "drizzle-orm";
@@ -152,6 +155,11 @@ export interface IStorage {
   createBankDetails(details: InsertBankDetails): Promise<BankDetails>;
   updateBankDetails(id: string, details: Partial<InsertBankDetails>): Promise<BankDetails>;
   deleteBankDetails(id: string): Promise<void>;
+  
+  // System settings operations
+  getSystemSetting(key: string): Promise<SystemSetting | undefined>;
+  getSystemSettings(): Promise<SystemSetting[]>;
+  upsertSystemSetting(setting: InsertSystemSetting): Promise<SystemSetting>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1765,6 +1773,32 @@ export class DatabaseStorage implements IStorage {
 
   async deleteBankDetails(id: string): Promise<void> {
     await db.delete(bankDetails).where(eq(bankDetails.id, id));
+  }
+  
+  // System settings operations
+  async getSystemSetting(key: string): Promise<SystemSetting | undefined> {
+    const [setting] = await db.select().from(systemSettings).where(eq(systemSettings.key, key));
+    return setting;
+  }
+  
+  async getSystemSettings(): Promise<SystemSetting[]> {
+    return await db.select().from(systemSettings).orderBy(asc(systemSettings.key));
+  }
+  
+  async upsertSystemSetting(settingData: InsertSystemSetting): Promise<SystemSetting> {
+    const [setting] = await db
+      .insert(systemSettings)
+      .values(settingData)
+      .onConflictDoUpdate({
+        target: systemSettings.key,
+        set: {
+          value: settingData.value,
+          description: settingData.description,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return setting;
   }
 }
 

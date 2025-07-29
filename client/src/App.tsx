@@ -19,6 +19,7 @@ import TimetableBuilder from "@/pages/timetable-builder";
 import TimetablePreview from "@/pages/timetable-preview";
 import TimetablePayments from "@/pages/timetable-payments";
 import PaymentManagement from "@/pages/payment-management";
+import SystemSettings from "@/pages/system-settings";
 import Students from "@/pages/students";
 import StudentPreview from "@/pages/student-preview";
 import Venues from "@/pages/venues";
@@ -52,6 +53,7 @@ function Router() {
               <Route path="/users" component={UserManagement} />
               <Route path="/examiner-management" component={ExaminerManagement} />
               <Route path="/payment-management" component={PaymentManagement} />
+              <Route path="/system-settings" component={SystemSettings} />
               <Route path="/timetables" component={Timetables} />
               <Route path="/timetables/:id/builder" component={TimetableBuilder} />
               <Route path="/timetables/:id/preview" component={TimetablePreview} />

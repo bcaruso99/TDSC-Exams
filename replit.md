@@ -221,3 +221,12 @@ The application follows a monorepo structure with clear separation between clien
 - **Corrected Breakpoint Logic**: Fixed duration calculation to use "≤ breakpoint" for base duration and "> breakpoint" for max duration (e.g., 1-3 students = base, 4+ students = max)
 - **Updated Documentation**: Enhanced UI text and help descriptions to accurately reflect the corrected breakpoint behavior
 - **System Stability**: All student assignment and duration calculation features now working correctly with proper validation
+
+### July 29, 2025 - Configurable Break and Lunch Duration System
+- **System Settings Infrastructure**: Added complete system settings table and API routes for configurable application defaults
+- **Configurable Break/Lunch Durations**: System administrators can now set default durations for break (30 min) and lunch (60 min) slots
+- **Dynamic Default Loading**: Add Slot Modal now fetches current default durations from system settings instead of using hardcoded values
+- **System Settings Page**: Created dedicated admin interface for managing break and lunch default durations with validation and real-time updates
+- **API Integration**: Added public endpoint for fetching default durations and admin-only endpoints for managing system settings
+- **Database Schema**: Created system_settings table with key-value storage for configurable system defaults
+- **User Interface**: Added System Settings navigation item to admin menu with proper role-based access control

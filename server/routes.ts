@@ -1587,6 +1587,84 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // System settings routes (admin only)
+  app.get('/api/admin/system-settings', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Only system admins can access system settings" });
+      }
+      
+      const settings = await storage.getSystemSettings();
+      res.json(settings);
+    } catch (error) {
+      console.error("Error fetching system settings:", error);
+      res.status(500).json({ message: "Failed to fetch system settings" });
+    }
+  });
+
+  app.get('/api/admin/system-settings/:key', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Only system admins can access system settings" });
+      }
+      
+      const setting = await storage.getSystemSetting(req.params.key);
+      if (!setting) {
+        return res.status(404).json({ message: "Setting not found" });
+      }
+      res.json(setting);
+    } catch (error) {
+      console.error("Error fetching system setting:", error);
+      res.status(500).json({ message: "Failed to fetch system setting" });
+    }
+  });
+
+  app.put('/api/admin/system-settings/:key', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Only system admins can manage system settings" });
+      }
+      
+      const { value, description } = req.body;
+      const settingData = {
+        key: req.params.key,
+        value: value.toString(),
+        description,
+      };
+      
+      const setting = await storage.upsertSystemSetting(settingData);
+      res.json(setting);
+    } catch (error) {
+      console.error("Error updating system setting:", error);
+      res.status(400).json({ message: "Failed to update system setting" });
+    }
+  });
+
+  // Public endpoint to get break/lunch default durations
+  app.get('/api/settings/default-durations', async (req, res) => {
+    try {
+      const breakSetting = await storage.getSystemSetting('default_break_duration');
+      const lunchSetting = await storage.getSystemSetting('default_lunch_duration');
+      
+      res.json({
+        breakDuration: breakSetting?.value ? parseInt(breakSetting.value) : 30,
+        lunchDuration: lunchSetting?.value ? parseInt(lunchSetting.value) : 60,
+      });
+    } catch (error) {
+      console.error("Error fetching default durations:", error);
+      res.status(500).json({ message: "Failed to fetch default durations" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

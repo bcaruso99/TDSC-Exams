@@ -65,6 +65,7 @@ export default function AddSlotModal({
   const [availableLevels, setAvailableLevels] = useState<string[]>([]);
   const [availableAssessmentTypes, setAvailableAssessmentTypes] = useState<string[]>([]);
   const [selectedQualification, setSelectedQualification] = useState<any>(null);
+  const [defaultDurations, setDefaultDurations] = useState({ breakDuration: 30, lunchDuration: 60 });
   
   const isSystemAdmin = user?.role === 'system_admin';
 
@@ -85,6 +86,20 @@ export default function AddSlotModal({
   useEffect(() => {
     const genres = Array.from(new Set(qualifications.map(q => q.genre))).sort();
     setAvailableGenres(genres);
+    
+    // Fetch default durations for breaks and lunches
+    const fetchDefaultDurations = async () => {
+      try {
+        const res = await apiRequest('GET', '/api/settings/default-durations');
+        const data = await res.json();
+        setDefaultDurations(data);
+      } catch (error) {
+        console.error('Failed to fetch default durations:', error);
+        // Keep defaults if fetch fails
+      }
+    };
+    
+    fetchDefaultDurations();
   }, [qualifications]);
 
   // Update available levels and assessment types when genre changes
@@ -190,8 +205,8 @@ export default function AddSlotModal({
           type: data.slotType as "break" | "lunch",
           dayNumber: data.dayNumber,
           startTime: "09:00", // Will be auto-calculated by backend
-          duration: data.duration || (data.slotType === "lunch" ? 60 : 30), // Default durations
-          baseDuration: data.duration || (data.slotType === "lunch" ? 60 : 30),
+          duration: data.duration || (data.slotType === "lunch" ? defaultDurations.lunchDuration : defaultDurations.breakDuration),
+          baseDuration: data.duration || (data.slotType === "lunch" ? defaultDurations.lunchDuration : defaultDurations.breakDuration),
           title: data.title || (data.slotType === "lunch" ? "Lunch Break" : "Break"),
           sortOrder: nextSortOrder,
           timetableId,
@@ -462,7 +477,7 @@ export default function AddSlotModal({
                           min="5"
                           max="120"
                           {...field} 
-                          placeholder={selectedSlotType === "lunch" ? "60" : "30"}
+                          placeholder={selectedSlotType === "lunch" ? defaultDurations.lunchDuration.toString() : defaultDurations.breakDuration.toString()}
                           data-testid="input-slot-duration"
                         />
                       </FormControl>

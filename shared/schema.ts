@@ -400,3 +400,16 @@ export type QualificationLevel = typeof qualificationLevels.$inferSelect;
 export type QualificationGenre = typeof qualificationGenres.$inferSelect;
 export type QualificationAssessmentType = typeof qualificationAssessmentTypes.$inferSelect;
 export type BankDetails = typeof bankDetails.$inferSelect;
+
+// System settings table for configurable values
+export const systemSettings = pgTable("system_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  key: varchar("key").notNull().unique(),
+  value: varchar("value").notNull(),
+  description: varchar("description"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertSystemSettingSchema = createInsertSchema(systemSettings).omit({ id: true, updatedAt: true });
+export type InsertSystemSetting = z.infer<typeof insertSystemSettingSchema>;
+export type SystemSetting = typeof systemSettings.$inferSelect;
