@@ -214,7 +214,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Examiner dashboard operations
-  async getTimetablesForExaminer(examinerEmail: string): Promise<any[]> {
+  async getTimetablesForExaminer(userId: string): Promise<any[]> {
     const timetablesForExaminer = await db
       .select({
         id: timetables.id,
@@ -237,17 +237,17 @@ export class DatabaseStorage implements IStorage {
           address: venues.address,
         },
         examiner: {
-          id: examiners.id,
-          firstName: examiners.firstName,
-          lastName: examiners.lastName,
-          email: examiners.email,
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          email: users.email,
         }
       })
       .from(timetables)
       .innerJoin(schools, eq(timetables.schoolId, schools.id))
       .innerJoin(venues, eq(timetables.venueId, venues.id))
-      .innerJoin(examiners, eq(timetables.examinerId, examiners.id))
-      .where(sql`LOWER(${examiners.email}) = LOWER(${examinerEmail})`)
+      .innerJoin(users, eq(timetables.examinerId, users.id))
+      .where(eq(timetables.examinerId, userId))
       .orderBy(timetables.startDate);
 
     return timetablesForExaminer;
@@ -1399,13 +1399,23 @@ export class DatabaseStorage implements IStorage {
   }
 
   async assignExaminerToTimetable(timetableId: string, examinerId: string, numberOfDays: number): Promise<Timetable> {
-    // Get examiner daily rate
-    const [examiner] = await db.select().from(examiners).where(eq(examiners.id, examinerId));
-    if (!examiner) {
-      throw new Error('Examiner not found');
+    // Check if user exists and has examiner role
+    const [user] = await db.select().from(users).where(eq(users.id, examinerId));
+    if (!user) {
+      throw new Error('User not found');
     }
 
-    const examinerCost = examiner.dailyRate * numberOfDays;
+    // Check if user has examiner role
+    const userRoles = await this.getUserRoles(examinerId);
+    const allRoles = [user.role, ...userRoles.map(ur => ur.role)];
+    
+    if (!allRoles.includes("examiner")) {
+      throw new Error('User does not have examiner role');
+    }
+
+    // Use default daily rate (£300) - this could be made configurable later
+    const defaultDailyRate = 30000; // £300 in cents
+    const examinerCost = defaultDailyRate * numberOfDays;
 
     const [updated] = await db
       .update(timetables)

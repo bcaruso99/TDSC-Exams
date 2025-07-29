@@ -154,11 +154,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Only examiners can access this endpoint" });
       }
       
-      if (!user?.email) {
-        return res.status(400).json({ message: "User email not found" });
-      }
-      
-      const timetables = await storage.getTimetablesForExaminer(user.email);
+      const timetables = await storage.getTimetablesForExaminer(userId);
       res.json(timetables);
     } catch (error) {
       console.error("Error fetching examiner timetables:", error);
@@ -879,6 +875,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Examiner routes (system admin only)
+  // Get all users with examiner role (for admin)
+  app.get('/api/users/examiners', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+      
+      const examiners = await storage.getUsersWithRole('examiner');
+      res.json(examiners);
+    } catch (error) {
+      console.error("Error fetching examiners:", error);
+      res.status(500).json({ message: "Failed to fetch examiners" });
+    }
+  });
+  
   app.get('/api/examiners', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
@@ -979,7 +993,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(updatedTimetable);
     } catch (error) {
       console.error("Error assigning examiner:", error);
-      res.status(400).json({ message: "Failed to assign examiner" });
+      res.status(400).json({ message: error instanceof Error ? error.message : "Failed to assign examiner" });
     }
   });
 

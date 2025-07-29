@@ -39,12 +39,12 @@ type TimetableWithDetails = {
   examinerName: string | null;
 };
 
-type Examiner = {
+type ExaminerUser = {
   id: string;
   firstName: string;
   lastName: string;
   email: string;
-  dailyRate: number;
+  role: string;
   isActive: boolean;
 };
 
@@ -106,7 +106,7 @@ export default function AdminDashboard() {
   });
 
   const { data: examiners = [], isLoading: examinersLoading } = useQuery({
-    queryKey: ["/api/examiners"],
+    queryKey: ["/api/users/examiners"],
     enabled: user?.role === 'system_admin',
   });
 
@@ -330,7 +330,7 @@ export default function AdminDashboard() {
             <SelectItem value="all">All Examiners</SelectItem>
             <SelectItem value="assigned">Has Examiner</SelectItem>
             <SelectItem value="unassigned">No Examiner</SelectItem>
-            {(examiners as Examiner[]).map((examiner: Examiner) => (
+            {(examiners as ExaminerUser[]).map((examiner: ExaminerUser) => (
               <SelectItem key={examiner.id} value={examiner.id}>
                 {examiner.firstName} {examiner.lastName}
               </SelectItem>
@@ -477,12 +477,12 @@ export default function AdminDashboard() {
                     <SelectValue placeholder="Choose an examiner..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {(examiners as Examiner[]).map((examiner: Examiner) => (
+                    {(examiners as ExaminerUser[]).map((examiner: ExaminerUser) => (
                       <SelectItem key={examiner.id} value={examiner.id}>
                         <div className="flex justify-between items-center w-full">
                           <span>{examiner.firstName} {examiner.lastName}</span>
                           <span className="text-xs text-muted-foreground ml-4">
-                            {formatCurrency(examiner.dailyRate)}/day
+                            {examiner.email}
                           </span>
                         </div>
                       </SelectItem>
