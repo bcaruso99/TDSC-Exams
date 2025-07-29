@@ -17,6 +17,7 @@ import {
   insertQualificationLevelSchema,
   insertQualificationGenreSchema,
   insertQualificationAssessmentTypeSchema,
+  insertBankDetailsSchema,
 } from "@shared/schema";
 import { z } from "zod";
 import Stripe from "stripe";
@@ -1486,6 +1487,87 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting qualification assessment type:", error);
       res.status(500).json({ message: "Failed to delete qualification assessment type" });
+    }
+  });
+
+  // Bank Details Management Routes (Admin only)
+  app.get('/api/admin/bank-details', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Only system admins can manage bank details" });
+      }
+      
+      const details = await storage.getAllBankDetails();
+      res.json(details);
+    } catch (error) {
+      console.error("Error fetching bank details:", error);
+      res.status(500).json({ message: "Failed to fetch bank details" });
+    }
+  });
+
+  app.get('/api/bank-details/active', isAuthenticated, async (req: any, res) => {
+    try {
+      const details = await storage.getActiveBankDetails();
+      res.json(details);
+    } catch (error) {
+      console.error("Error fetching active bank details:", error);
+      res.status(500).json({ message: "Failed to fetch active bank details" });
+    }
+  });
+
+  app.post('/api/admin/bank-details', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Only system admins can manage bank details" });
+      }
+      
+      const detailsData = insertBankDetailsSchema.parse(req.body);
+      const details = await storage.createBankDetails(detailsData);
+      res.json(details);
+    } catch (error) {
+      console.error("Error creating bank details:", error);
+      res.status(400).json({ message: "Failed to create bank details" });
+    }
+  });
+
+  app.put('/api/admin/bank-details/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Only system admins can manage bank details" });
+      }
+      
+      const detailsData = insertBankDetailsSchema.partial().parse(req.body);
+      const details = await storage.updateBankDetails(req.params.id, detailsData);
+      res.json(details);
+    } catch (error) {
+      console.error("Error updating bank details:", error);
+      res.status(400).json({ message: "Failed to update bank details" });
+    }
+  });
+
+  app.delete('/api/admin/bank-details/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Only system admins can manage bank details" });
+      }
+      
+      await storage.deleteBankDetails(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting bank details:", error);
+      res.status(500).json({ message: "Failed to delete bank details" });
     }
   });
 

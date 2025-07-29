@@ -38,12 +38,15 @@ import {
   qualificationLevels,
   qualificationGenres,
   qualificationAssessmentTypes,
+  bankDetails,
   type QualificationLevel,
   type InsertQualificationLevel,
   type QualificationGenre,
   type InsertQualificationGenre,
   type QualificationAssessmentType,
   type InsertQualificationAssessmentType,
+  type BankDetails,
+  type InsertBankDetails,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, sql } from "drizzle-orm";
@@ -142,6 +145,13 @@ export interface IStorage {
   createQualificationAssessmentType(type: InsertQualificationAssessmentType): Promise<QualificationAssessmentType>;
   updateQualificationAssessmentType(id: string, type: Partial<InsertQualificationAssessmentType>): Promise<QualificationAssessmentType>;
   deleteQualificationAssessmentType(id: string): Promise<void>;
+
+  // Bank details operations (admin only)
+  getAllBankDetails(): Promise<BankDetails[]>;
+  getActiveBankDetails(): Promise<BankDetails | null>;
+  createBankDetails(details: InsertBankDetails): Promise<BankDetails>;
+  updateBankDetails(id: string, details: Partial<InsertBankDetails>): Promise<BankDetails>;
+  deleteBankDetails(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1721,6 +1731,34 @@ export class DatabaseStorage implements IStorage {
 
   async deleteQualificationAssessmentType(id: string): Promise<void> {
     await db.delete(qualificationAssessmentTypes).where(eq(qualificationAssessmentTypes.id, id));
+  }
+
+  // Bank details operations (admin only)
+  async getAllBankDetails(): Promise<BankDetails[]> {
+    return await db.select().from(bankDetails).orderBy(asc(bankDetails.createdAt));
+  }
+
+  async getActiveBankDetails(): Promise<BankDetails | null> {
+    const [details] = await db.select().from(bankDetails).where(eq(bankDetails.isActive, true)).limit(1);
+    return details || null;
+  }
+
+  async createBankDetails(details: InsertBankDetails): Promise<BankDetails> {
+    const [newDetails] = await db.insert(bankDetails).values(details).returning();
+    return newDetails;
+  }
+
+  async updateBankDetails(id: string, details: Partial<InsertBankDetails>): Promise<BankDetails> {
+    const [updatedDetails] = await db
+      .update(bankDetails)
+      .set({ ...details, updatedAt: new Date() })
+      .where(eq(bankDetails.id, id))
+      .returning();
+    return updatedDetails;
+  }
+
+  async deleteBankDetails(id: string): Promise<void> {
+    await db.delete(bankDetails).where(eq(bankDetails.id, id));
   }
 }
 

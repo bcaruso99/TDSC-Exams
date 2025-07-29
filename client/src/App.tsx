@@ -10,6 +10,7 @@ import Dashboard from "@/pages/dashboard";
 import AdminDashboard from "@/pages/admin-dashboard";
 import QualificationManagement from "@/pages/fee-management";
 import QualificationAttributes from "@/pages/qualification-attributes";
+import BankDetails from "@/pages/bank-details";
 import SchoolManagement from "@/pages/school-management";
 import UserManagement from "@/pages/user-management";
 import ExaminerManagement from "@/pages/examiner-management";
@@ -46,6 +47,7 @@ function Router() {
               <Route path="/admin" component={AdminDashboard} />
               <Route path="/qualifications" component={QualificationManagement} />
               <Route path="/qualification-attributes" component={QualificationAttributes} />
+              <Route path="/bank-details" component={BankDetails} />
               <Route path="/schools" component={SchoolManagement} />
               <Route path="/users" component={UserManagement} />
               <Route path="/examiner-management" component={ExaminerManagement} />

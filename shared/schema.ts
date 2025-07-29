@@ -100,6 +100,17 @@ export const qualificationAssessmentTypes = pgTable("qualification_assessment_ty
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const bankDetails = pgTable("bank_details", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  bankName: varchar("bank_name").notNull(),
+  accountName: varchar("account_name").notNull(),
+  accountNumber: varchar("account_number").notNull(),
+  sortCode: varchar("sort_code").notNull(),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Qualifications table
 export const qualifications = pgTable("qualifications", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -352,12 +363,14 @@ export const insertPaymentSchema = createInsertSchema(payments).omit({ id: true,
 export const insertQualificationLevelSchema = createInsertSchema(qualificationLevels).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertQualificationGenreSchema = createInsertSchema(qualificationGenres).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertQualificationAssessmentTypeSchema = createInsertSchema(qualificationAssessmentTypes).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertBankDetailsSchema = createInsertSchema(bankDetails).omit({ id: true, createdAt: true, updatedAt: true });
 export type InsertExaminer = z.infer<typeof insertExaminerSchema>;
 export type InsertStudentTransfer = z.infer<typeof insertStudentTransferSchema>;
 export type InsertPayment = z.infer<typeof insertPaymentSchema>;
 export type InsertQualificationLevel = z.infer<typeof insertQualificationLevelSchema>;
 export type InsertQualificationGenre = z.infer<typeof insertQualificationGenreSchema>;
 export type InsertQualificationAssessmentType = z.infer<typeof insertQualificationAssessmentTypeSchema>;
+export type InsertBankDetails = z.infer<typeof insertBankDetailsSchema>;
 
 // Types
 export type UpsertUser = typeof users.$inferInsert;
@@ -384,3 +397,4 @@ export type Payment = typeof payments.$inferSelect;
 export type QualificationLevel = typeof qualificationLevels.$inferSelect;
 export type QualificationGenre = typeof qualificationGenres.$inferSelect;
 export type QualificationAssessmentType = typeof qualificationAssessmentTypes.$inferSelect;
+export type BankDetails = typeof bankDetails.$inferSelect;

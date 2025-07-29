@@ -21,7 +21,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { Link, useLocation } from "wouter";
-import { Calendar, Users, MapPin, Home, ChevronDown, GraduationCap, Building2, UserCog, UserCheck, CreditCard, Menu, Settings } from "lucide-react";
+import { Calendar, Users, MapPin, Home, ChevronDown, GraduationCap, Building2, UserCog, UserCheck, CreditCard, Menu, Settings, Landmark } from "lucide-react";
 
 // Top Header Component
 function TopHeader() {
@@ -110,6 +110,7 @@ function AppSidebar() {
     { href: "/", label: "Admin Dashboard", icon: Home },
     { href: "/qualifications", label: "Qualification Management", icon: GraduationCap },
     { href: "/qualification-attributes", label: "Qualification Attributes", icon: Settings },
+    { href: "/bank-details", label: "Bank Details", icon: Landmark },
     { href: "/schools", label: "School Management", icon: Building2 },
     { href: "/users", label: "User Management", icon: UserCog },
     { href: "/examiner-management", label: "Examiner Management", icon: UserCheck },

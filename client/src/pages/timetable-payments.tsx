@@ -70,6 +70,11 @@ export default function TimetablePayments() {
     retry: false,
   });
 
+  const { data: bankDetails } = useQuery<{ bankName: string; accountName: string; accountNumber: string; sortCode: string } | null>({
+    queryKey: ["/api/bank-details/active"],
+    retry: false,
+  });
+
   const form = useForm<CreatePaymentForm>({
     resolver: zodResolver(createPaymentSchema),
     defaultValues: {
@@ -285,6 +290,49 @@ export default function TimetablePayments() {
                 <DialogHeader>
                   <DialogTitle>Bank Transfer Payment</DialogTitle>
                 </DialogHeader>
+                
+                {/* Bank Details Section */}
+                {bankDetails ? (
+                  <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg mb-4" data-testid="bank-details-info">
+                    <h3 className="font-medium text-blue-900 mb-3">Bank Transfer Details</h3>
+                    <div className="space-y-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-blue-800 font-medium">Bank:</span>
+                        <span className="text-blue-900" data-testid="bank-name">{bankDetails.bankName}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-blue-800 font-medium">Account Name:</span>
+                        <span className="text-blue-900" data-testid="account-name">{bankDetails.accountName}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-blue-800 font-medium">Sort Code:</span>
+                        <span className="text-blue-900 font-mono" data-testid="sort-code">{bankDetails.sortCode}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-blue-800 font-medium">Account Number:</span>
+                        <span className="text-blue-900 font-mono" data-testid="account-number">{bankDetails.accountNumber}</span>
+                      </div>
+                      <div className="mt-3 p-2 bg-white border border-blue-200 rounded">
+                        <div className="flex justify-between">
+                          <span className="text-blue-800 font-medium">Payment Reference:</span>
+                          <span className="text-blue-900 font-mono" data-testid="payment-reference-display">
+                            {form.watch("paymentReference") || "Will be auto-generated"}
+                          </span>
+                        </div>
+                      </div>
+                      <p className="text-xs text-blue-700 mt-2">
+                        Please use the exact payment reference shown above when making your bank transfer.
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg mb-4">
+                    <p className="text-yellow-800 text-sm">
+                      Bank details are not currently configured. Please contact support for payment instructions.
+                    </p>
+                  </div>
+                )}
+                
                 <Form {...form}>
                   <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                     <FormField
