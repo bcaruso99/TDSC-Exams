@@ -271,7 +271,7 @@ export default function QualificationAttributes() {
 
   // Mutations for levels
   const createLevelMutation = useMutation({
-    mutationFn: (data: any) => apiRequest("/api/admin/qualification-levels", "POST", data),
+    mutationFn: (data: any) => apiRequest("POST", "/api/admin/qualification-levels", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/qualification-levels"] });
       toast({ title: "Level created successfully" });
@@ -285,7 +285,7 @@ export default function QualificationAttributes() {
 
   const updateLevelMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: any }) => 
-      apiRequest(`/api/admin/qualification-levels/${id}`, "PUT", data),
+      apiRequest("PUT", `/api/admin/qualification-levels/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/qualification-levels"] });
       toast({ title: "Level updated successfully" });
@@ -296,7 +296,7 @@ export default function QualificationAttributes() {
   });
 
   const deleteLevelMutation = useMutation({
-    mutationFn: (id: string) => apiRequest(`/api/admin/qualification-levels/${id}`, "DELETE"),
+    mutationFn: (id: string) => apiRequest("DELETE", `/api/admin/qualification-levels/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/qualification-levels"] });
       toast({ title: "Level deleted successfully" });
@@ -308,7 +308,7 @@ export default function QualificationAttributes() {
 
   // Mutations for genres
   const createGenreMutation = useMutation({
-    mutationFn: (data: any) => apiRequest("/api/admin/qualification-genres", "POST", data),
+    mutationFn: (data: any) => apiRequest("POST", "/api/admin/qualification-genres", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/qualification-genres"] });
       toast({ title: "Genre created successfully" });
@@ -322,7 +322,7 @@ export default function QualificationAttributes() {
 
   const updateGenreMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: any }) => 
-      apiRequest(`/api/admin/qualification-genres/${id}`, "PUT", data),
+      apiRequest("PUT", `/api/admin/qualification-genres/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/qualification-genres"] });
       toast({ title: "Genre updated successfully" });
@@ -333,7 +333,7 @@ export default function QualificationAttributes() {
   });
 
   const deleteGenreMutation = useMutation({
-    mutationFn: (id: string) => apiRequest(`/api/admin/qualification-genres/${id}`, "DELETE"),
+    mutationFn: (id: string) => apiRequest("DELETE", `/api/admin/qualification-genres/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/qualification-genres"] });
       toast({ title: "Genre deleted successfully" });
@@ -345,7 +345,7 @@ export default function QualificationAttributes() {
 
   // Mutations for assessment types
   const createAssessmentTypeMutation = useMutation({
-    mutationFn: (data: any) => apiRequest("/api/admin/qualification-assessment-types", "POST", data),
+    mutationFn: (data: any) => apiRequest("POST", "/api/admin/qualification-assessment-types", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/qualification-assessment-types"] });
       toast({ title: "Assessment type created successfully" });
@@ -359,7 +359,7 @@ export default function QualificationAttributes() {
 
   const updateAssessmentTypeMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: any }) => 
-      apiRequest(`/api/admin/qualification-assessment-types/${id}`, "PUT", data),
+      apiRequest("PUT", `/api/admin/qualification-assessment-types/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/qualification-assessment-types"] });
       toast({ title: "Assessment type updated successfully" });
@@ -370,7 +370,7 @@ export default function QualificationAttributes() {
   });
 
   const deleteAssessmentTypeMutation = useMutation({
-    mutationFn: (id: string) => apiRequest(`/api/admin/qualification-assessment-types/${id}`, "DELETE"),
+    mutationFn: (id: string) => apiRequest("DELETE", `/api/admin/qualification-assessment-types/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/qualification-assessment-types"] });
       toast({ title: "Assessment type deleted successfully" });

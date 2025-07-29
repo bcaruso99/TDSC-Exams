@@ -1301,9 +1301,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/admin/qualification-levels', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
+      console.log("User ID from request:", userId);
       const user = await storage.getUser(userId);
+      console.log("User from database:", user);
       
       if (user?.role !== 'system_admin') {
+        console.log("User role check failed. User role:", user?.role);
         return res.status(403).json({ message: "Only system admins can manage qualification attributes" });
       }
       
@@ -1316,8 +1319,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error creating qualification level:", error);
       if (error instanceof Error) {
+        console.error("Error message:", error.message);
+        console.error("Error stack:", error.stack);
         res.status(400).json({ message: error.message });
       } else {
+        console.error("Unknown error:", error);
         res.status(400).json({ message: "Failed to create qualification level" });
       }
     }

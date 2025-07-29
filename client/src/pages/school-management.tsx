@@ -36,7 +36,7 @@ export default function SchoolManagement() {
 
   const updateSchoolMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: UpdateSchoolForm }) => {
-      return await apiRequest(`/api/schools/${id}`, "PUT", data);
+      return await apiRequest("PUT", `/api/schools/${id}`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/schools"] });
