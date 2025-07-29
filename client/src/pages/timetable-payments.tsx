@@ -71,7 +71,7 @@ export default function TimetablePayments() {
   const form = useForm<CreatePaymentForm>({
     resolver: zodResolver(createPaymentSchema),
     defaultValues: {
-      amount: balance?.balance ? balance.balance / 100 : 0,
+      amount: 0,
       paymentMethod: "",
       paymentReference: "",
       paymentDate: new Date().toISOString().split('T')[0],
@@ -97,11 +97,12 @@ export default function TimetablePayments() {
   }, [watchPaymentMethod, timetable, id, form]);
 
   // Update default amount when balance changes
-  useState(() => {
+  useEffect(() => {
     if (balance?.balance) {
-      form.setValue("amount", balance.balance / 100);
+      const balanceAmount = balance.balance > 0 ? balance.balance / 100 : 0;
+      form.setValue("amount", balanceAmount);
     }
-  });
+  }, [balance, form]);
 
   const createPaymentMutation = useMutation({
     mutationFn: async (data: CreatePaymentForm) => {
@@ -296,10 +297,14 @@ export default function TimetablePayments() {
                           step="0.01"
                           placeholder="0.00"
                           {...field}
-                          onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                          readOnly
+                          className="bg-gray-50"
                           data-testid="input-amount"
                         />
                       </FormControl>
+                      <p className="text-sm text-blue-600">
+                        Payment amount is automatically set to the outstanding balance
+                      </p>
                       <FormMessage />
                     </FormItem>
                   )}
