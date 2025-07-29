@@ -16,6 +16,15 @@ import {
   insertPaymentSchema,
 } from "@shared/schema";
 import { z } from "zod";
+import Stripe from "stripe";
+
+// Initialize Stripe
+if (!process.env.STRIPE_SECRET_KEY) {
+  throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
+}
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+  apiVersion: "2024-06-20",
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
   try {
@@ -1134,6 +1143,132 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching all payments:", error);
       res.status(500).json({ message: "Failed to fetch all payments" });
+    }
+  });
+
+  // Stripe payment routes
+  app.post('/api/stripe/create-payment-intent', isAuthenticated, async (req: any, res) => {
+    try {
+      const { timetableId } = req.body;
+      const userId = req.user.claims.sub;
+      
+      // Get timetable balance
+      const balance = await storage.getTimetableBalance(timetableId);
+      if (!balance || balance.outstandingBalance <= 0) {
+        return res.status(400).json({ message: "No outstanding balance for this timetable" });
+      }
+      
+      // Create payment intent with Stripe
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: Math.round(balance.outstandingBalance * 100), // Convert to cents
+        currency: 'gbp',
+        metadata: {
+          timetableId,
+          userId,
+        },
+      });
+      
+      res.json({ 
+        clientSecret: paymentIntent.client_secret,
+        amount: balance.outstandingBalance
+      });
+    } catch (error) {
+      console.error("Error creating payment intent:", error);
+      res.status(500).json({ message: "Failed to create payment intent" });
+    }
+  });
+
+  app.post('/api/stripe/confirm-payment', isAuthenticated, async (req: any, res) => {
+    try {
+      const { paymentIntentId, timetableId } = req.body;
+      const userId = req.user.claims.sub;
+      
+      // Retrieve payment intent from Stripe to verify it succeeded
+      const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+      
+      if (paymentIntent.status !== 'succeeded') {
+        return res.status(400).json({ message: "Payment not successful" });
+      }
+      
+      // Create payment record in database
+      const paymentData = {
+        timetableId,
+        amount: paymentIntent.amount / 100, // Convert back from cents
+        paymentMethod: 'card',
+        paymentReference: paymentIntent.id,
+        paymentDate: new Date().toISOString(),
+        notes: `Stripe payment: ${paymentIntent.id}`,
+        status: 'confirmed' as const,
+        confirmedById: userId,
+        confirmedAt: new Date().toISOString(),
+        createdById: userId,
+      };
+      
+      const payment = await storage.createPayment(paymentData);
+      res.json(payment);
+    } catch (error) {
+      console.error("Error confirming Stripe payment:", error);
+      res.status(500).json({ message: "Failed to confirm payment" });
+    }
+  });
+
+  // Stripe payment intent routes
+  app.post("/api/create-payment-intent", isAuthenticated, async (req: any, res) => {
+    try {
+      const { amount, timetableId } = req.body;
+      
+      if (!amount || amount <= 0) {
+        return res.status(400).json({ message: "Valid amount is required" });
+      }
+      
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: Math.round(amount), // Amount in cents
+        currency: "gbp",
+        metadata: {
+          timetableId: timetableId,
+          userId: req.user.claims.sub
+        }
+      });
+      
+      res.json({ clientSecret: paymentIntent.client_secret });
+    } catch (error: any) {
+      console.error("Error creating payment intent:", error);
+      res.status(500).json({ message: "Error creating payment intent: " + error.message });
+    }
+  });
+
+  // Handle successful payments from Stripe webhook or client confirmation
+  app.post("/api/confirm-stripe-payment", isAuthenticated, async (req: any, res) => {
+    try {
+      const { paymentIntentId, timetableId } = req.body;
+      
+      if (!paymentIntentId || !timetableId) {
+        return res.status(400).json({ message: "Payment intent ID and timetable ID are required" });
+      }
+      
+      // Verify the payment with Stripe
+      const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+      
+      if (paymentIntent.status !== 'succeeded') {
+        return res.status(400).json({ message: "Payment not successful" });
+      }
+      
+      // Create payment record in database
+      const paymentData = {
+        timetableId: parseInt(timetableId),
+        amount: paymentIntent.amount,
+        paymentMethod: "card" as const,
+        paymentReference: paymentIntentId,
+        paymentDate: new Date().toISOString().split('T')[0],
+        status: "confirmed" as const,
+        notes: "Card payment processed via Stripe"
+      };
+      
+      const payment = await storage.createPayment(paymentData);
+      res.json(payment);
+    } catch (error: any) {
+      console.error("Error confirming Stripe payment:", error);
+      res.status(500).json({ message: "Error confirming payment: " + error.message });
     }
   });
 

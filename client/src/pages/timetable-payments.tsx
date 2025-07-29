@@ -19,6 +19,7 @@ import { format, parseISO } from "date-fns";
 import { z } from "zod";
 import type { Payment } from "@shared/schema";
 import { useAuth } from "@/hooks/useAuth";
+import StripePaymentWrapper from "@/components/stripe-payment-wrapper";
 
 const createPaymentSchema = z.object({
   amount: z.number().min(1, "Amount must be greater than 0"),
@@ -48,6 +49,7 @@ interface TimetableBalance {
 export default function TimetablePayments() {
   const { id } = useParams();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isCardPaymentMode, setIsCardPaymentMode] = useState(false);
   const { toast } = useToast();
   const { user } = useAuth();
   
@@ -108,6 +110,7 @@ export default function TimetablePayments() {
     mutationFn: async (data: CreatePaymentForm) => {
       const res = await apiRequest("POST", `/api/timetables/${id}/payments`, {
         ...data,
+        paymentMethod: "bank_transfer", // Bank transfer only in this form
         amount: Math.round(data.amount * 100), // Convert to cents
       });
       return res.json();
@@ -272,103 +275,75 @@ export default function TimetablePayments() {
             <p className="text-gray-600">Manage payments for this examination timetable</p>
           </div>
         </div>
-        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-          <DialogTrigger asChild>
-            <Button data-testid="button-add-payment">
-              <Plus className="h-4 w-4 mr-2" />
-              Make Payment
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Make Payment</DialogTitle>
-            </DialogHeader>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="amount"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Amount (£)</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          step="0.01"
-                          placeholder="0.00"
-                          {...field}
-                          readOnly
-                          className="bg-gray-50"
-                          data-testid="input-amount"
-                        />
-                      </FormControl>
-                      <p className="text-sm text-blue-600">
-                        Payment amount is automatically set to the outstanding balance
-                      </p>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="paymentMethod"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Payment Method</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger data-testid="select-payment-method">
-                            <SelectValue placeholder="Select payment method" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
-                          <SelectItem value="card">Card Payment</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="paymentReference"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>
-                        Payment Reference
-                        {form.watch("paymentMethod") === "bank_transfer" && (
-                          <span className="text-red-500 ml-1">*</span>
-                        )}
-                      </FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder={
-                            form.watch("paymentMethod") === "bank_transfer"
-                              ? "Bank reference number (auto-populated)"
-                              : "Transaction ID or reference number"
-                          }
-                          {...field}
-                          data-testid="input-payment-reference"
-                          readOnly={form.watch("paymentMethod") === "bank_transfer"}
-                          className={form.watch("paymentMethod") === "bank_transfer" ? "bg-gray-50" : ""}
-                          maxLength={18}
-                        />
-                      </FormControl>
-                      {form.watch("paymentMethod") === "bank_transfer" && (
-                        <p className="text-sm text-blue-600">
-                          Bank transfers require administrator approval before appearing in balance calculations. 
-                          Reference is auto-generated from timetable details (max 18 characters).
-                        </p>
+        {balance && balance.balance > 0 ? (
+          <div className="flex gap-2">
+            <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" data-testid="button-bank-payment">
+                  <Receipt className="h-4 w-4 mr-2" />
+                  Bank Transfer
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Bank Transfer Payment</DialogTitle>
+                </DialogHeader>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="amount"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Amount (£)</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              placeholder="0.00"
+                              {...field}
+                              readOnly
+                              className="bg-gray-50"
+                              data-testid="input-amount"
+                            />
+                          </FormControl>
+                          <p className="text-sm text-blue-600">
+                            Payment amount is automatically set to the outstanding balance
+                          </p>
+                          <FormMessage />
+                        </FormItem>
                       )}
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="paymentDate"
-                  render={({ field }) => (
+                    />
+                    <FormField
+                      control={form.control}
+                      name="paymentReference"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>
+                            Payment Reference <span className="text-red-500 ml-1">*</span>
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="Bank reference number (auto-populated)"
+                              {...field}
+                              data-testid="input-payment-reference"
+                              readOnly
+                              className="bg-gray-50"
+                              maxLength={18}
+                            />
+                          </FormControl>
+                          <p className="text-sm text-blue-600">
+                            Bank transfers require administrator approval before appearing in balance calculations. 
+                            Reference is auto-generated from timetable details (max 18 characters).
+                          </p>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="paymentDate"
+                      render={({ field }) => (
                     <FormItem>
                       <FormLabel>Payment Date</FormLabel>
                       <FormControl>
@@ -415,11 +390,23 @@ export default function TimetablePayments() {
                     {createPaymentMutation.isPending ? "Recording..." : "Record Payment"}
                   </Button>
                 </div>
-              </form>
-            </Form>
-          </DialogContent>
-        </Dialog>
-      </div>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
+            <Button 
+              onClick={() => setIsCardPaymentMode(true)}
+              data-testid="button-card-payment"
+            >
+              <CreditCard className="h-4 w-4 mr-2" />
+              Pay by Card
+            </Button>
+          </div>
+        ) : (
+          <div className="text-sm text-gray-500">
+            No outstanding balance
+          </div>
+        )}
 
       {/* Balance Summary */}
       {balance && (
@@ -460,6 +447,60 @@ export default function TimetablePayments() {
             </CardContent>
           </Card>
         </div>
+      )}
+
+      {/* Card Payment Interface */}
+      {isCardPaymentMode && balance && balance.balance > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center justify-between">
+              <span className="flex items-center">
+                <CreditCard className="h-5 w-5 mr-2" />
+                Pay by Card
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsCardPaymentMode(false)}
+              >
+                Cancel
+              </Button>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="p-4 bg-blue-50 rounded-lg">
+                <p className="text-sm text-blue-800 font-medium">
+                  Payment Amount: {formatCurrency(balance.balance)}
+                </p>
+                <p className="text-xs text-blue-600 mt-1">
+                  Card payments are processed immediately and will appear in your payment history once confirmed.
+                </p>
+              </div>
+              <StripePaymentWrapper
+                amount={balance.balance}
+                timetableId={id!}
+                onPaymentSuccess={() => {
+                  setIsCardPaymentMode(false);
+                  toast({
+                    title: "Payment Successful",
+                    description: "Your card payment has been processed successfully.",
+                  });
+                  // Refresh the data
+                  queryClient.invalidateQueries({ queryKey: [`/api/timetables/${id}/payments`] });
+                  queryClient.invalidateQueries({ queryKey: [`/api/timetables/${id}/balance`] });
+                }}
+                onPaymentError={(error) => {
+                  toast({
+                    title: "Payment Failed",
+                    description: error || "There was an error processing your payment.",
+                    variant: "destructive",
+                  });
+                }}
+              />
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       {/* Payments List */}
@@ -543,6 +584,7 @@ export default function TimetablePayments() {
           )}
         </CardContent>
       </Card>
+    </div>
     </div>
   );
 }
