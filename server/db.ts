@@ -21,20 +21,32 @@ export async function validateDatabaseConnection(): Promise<void> {
     // Test basic connection with a simple query
     await db.execute(sql`SELECT 1 as test`);
     
-    // Test if we can access our main tables (basic schema validation)
-    await db.execute(sql`SELECT COUNT(*) FROM users LIMIT 1`);
+    // Check if tables exist, if not, we'll run push to create them
+    try {
+      await db.execute(sql`SELECT COUNT(*) FROM users LIMIT 1`);
+      console.log("Database connection and schema validation successful");
+    } catch (schemaError: any) {
+      if (schemaError.message.includes('does not exist') || schemaError.message.includes('relation')) {
+        console.log("Database schema not found, tables need to be created");
+        // This is expected on first run - tables will be created by db:push
+        throw new Error("Database schema not found. Run 'npm run db:push' to create tables.");
+      } else {
+        throw schemaError;
+      }
+    }
     
-    console.log("Database connection and schema validation successful");
   } catch (error: any) {
     console.error("Database validation failed:", error.message);
     
-    // Provide more specific error messages
-    if (error.message.includes('ENOTFOUND')) {
+    // Handle Neon-specific errors
+    if (error.message.includes('endpoint has been disabled')) {
+      throw new Error("Neon database endpoint is disabled. The database may need to be reactivated or recreated.");
+    } else if (error.message.includes('ENOTFOUND')) {
       throw new Error("Database host not found. Check DATABASE_URL hostname.");
     } else if (error.message.includes('authentication')) {
       throw new Error("Database authentication failed. Check DATABASE_URL credentials.");
-    } else if (error.message.includes('does not exist')) {
-      throw new Error("Database schema not found. Run database migrations first.");
+    } else if (error.message.includes('does not exist') || error.message.includes('relation')) {
+      throw new Error("Database schema not found. Run 'npm run db:push' to create tables.");
     } else if (error.message.includes('timeout')) {
       throw new Error("Database connection timeout. Check network connectivity.");
     } else {
