@@ -3,6 +3,7 @@ import type { User, School } from "@shared/schema";
 
 interface UserWithSchool extends User {
   school?: School | null;
+  roles?: string[];
 }
 
 export function useAuth() {

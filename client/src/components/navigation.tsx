@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/sidebar";
 import { Link, useLocation } from "wouter";
 import { Calendar, Users, MapPin, Home, ChevronDown, GraduationCap, Building2, UserCog, UserCheck, CreditCard, Menu, Settings, Landmark, ClipboardCheck } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
 
 // Top Header Component
 function TopHeader() {
@@ -108,13 +107,7 @@ function AppSidebar() {
   const [location] = useLocation();
 
   // Check if user has examiner role (either primary or additional)
-  const { data: userRoles = [] } = useQuery({
-    queryKey: [`/api/users/${user?.id}/roles`],
-    enabled: !!user?.id && user?.role !== "system_admin",
-    retry: false,
-  });
-
-  const hasExaminerRole = user?.role === "examiner" || userRoles.some((role: any) => role.role === "examiner");
+  const hasExaminerRole = user?.role === "examiner" || (user?.roles && (user as any).roles.includes("examiner"));
 
   const baseNavItems = user?.role === "system_admin" ? [
     { href: "/", label: "Admin Dashboard", icon: Home },
