@@ -71,7 +71,11 @@ export function DroppableExamSlot({ onDrop, disabled = false, children }: Droppa
   };
 
   const handleDrop = (e: React.DragEvent) => {
-    if (disabled) return;
+    console.log('DroppableExamSlot handleDrop:', { disabled });
+    if (disabled) {
+      console.log('Drop disabled, returning early');
+      return;
+    }
     
     try {
       const dragDataStr = e.dataTransfer.getData('text/plain');

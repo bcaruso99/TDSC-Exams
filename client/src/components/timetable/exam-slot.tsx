@@ -175,6 +175,14 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
   };
 
   const handleStudentDrop = (studentData: any) => {
+    console.log('handleStudentDrop called:', {
+      studentData,
+      isFull,
+      maxStudents,
+      currentCount,
+      assignments: assignments.length
+    });
+    
     // Check if student is already assigned to this slot
     const isAlreadyAssigned = assignments.some((assignment: any) => assignment.studentId === studentData.id);
     if (isAlreadyAssigned) {
