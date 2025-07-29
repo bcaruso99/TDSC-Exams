@@ -984,8 +984,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Unauthorized" });
       }
       
-      const examinerData = insertExaminerSchema.partial().parse(req.body);
-      console.log("Examiner update - Parsed data:", examinerData);
+      let examinerData;
+      try {
+        examinerData = insertExaminerSchema.partial().parse(req.body);
+        console.log("Examiner update - Parsed data:", examinerData);
+      } catch (validationError) {
+        console.error("Examiner update - Validation error:", validationError);
+        if (validationError instanceof Error) {
+          return res.status(400).json({ 
+            message: "Validation failed", 
+            error: validationError.message,
+            details: validationError
+          });
+        }
+        throw validationError;
+      }
       
       const examiner = await storage.updateExaminer(req.params.id, examinerData);
       console.log("Examiner update - Success:", examiner);
@@ -1009,15 +1022,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
       
+      console.log("Examiner delete - User ID:", userId, "User role:", user?.role);
+      console.log("Examiner delete - Examiner ID:", req.params.id);
+      
       if (user?.role !== 'system_admin') {
         return res.status(403).json({ message: "Unauthorized" });
       }
       
       await storage.deleteExaminer(req.params.id);
+      console.log("Examiner delete - Success");
       res.json({ message: "Examiner deleted successfully" });
     } catch (error) {
       console.error("Error deleting examiner:", error);
-      res.status(400).json({ message: "Failed to delete examiner" });
+      if (error instanceof Error) {
+        console.error("Delete error details:", error.message);
+        console.error("Delete stack trace:", error.stack);
+      }
+      res.status(400).json({ 
+        message: "Failed to delete examiner", 
+        error: error instanceof Error ? error.message : "Unknown error" 
+      });
     }
   });
 

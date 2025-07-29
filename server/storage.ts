@@ -1379,7 +1379,16 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteExaminer(id: string): Promise<void> {
-    await db.update(examiners).set({ isActive: false, updatedAt: new Date() }).where(eq(examiners.id, id));
+    console.log("Storage deleteExaminer - ID:", id);
+    
+    // Check if examiner exists first
+    const existing = await db.select().from(examiners).where(eq(examiners.id, id)).limit(1);
+    if (existing.length === 0) {
+      throw new Error(`Examiner with ID ${id} not found`);
+    }
+    
+    const result = await db.update(examiners).set({ isActive: false, updatedAt: new Date() }).where(eq(examiners.id, id));
+    console.log("Storage deleteExaminer - Success, rows affected:", result.rowCount);
   }
 
   async getExaminerByEmail(email: string): Promise<Examiner | null> {
