@@ -121,7 +121,7 @@ export default function ExaminerDashboard() {
       </div>
 
       {/* Overview Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Upcoming Exams</CardTitle>
@@ -158,17 +158,7 @@ export default function ExaminerDashboard() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Earnings</CardTitle>
-            <Building2 className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold" data-testid="text-total-earnings">
-              {formatCurrency(timetables.reduce((sum, t) => sum + (t.examinerCost || 0), 0))}
-            </div>
-          </CardContent>
-        </Card>
+
       </div>
 
       {/* Timetables Table */}
@@ -188,8 +178,6 @@ export default function ExaminerDashboard() {
                 <TableHead>Date & Time</TableHead>
                 <TableHead>Venue</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Payment</TableHead>
-                <TableHead>Earnings</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -237,16 +225,8 @@ export default function ExaminerDashboard() {
                     {getStatusBadge(timetable.status)}
                   </TableCell>
                   <TableCell>
-                    {getPaymentStatusBadge(timetable.paymentStatus)}
-                  </TableCell>
-                  <TableCell>
-                    <div className="font-medium">
-                      {formatCurrency(timetable.examinerCost || 0)}
-                    </div>
-                  </TableCell>
-                  <TableCell>
                     <div className="flex gap-2">
-                      <Link href={`/timetables/${timetable.id}/preview`}>
+                      <Link href={`/examiner/timetables/${timetable.id}`}>
                         <Button
                           size="sm"
                           variant="outline"
@@ -262,7 +242,7 @@ export default function ExaminerDashboard() {
               ))}
               {timetables.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-8 text-gray-500">
+                  <TableCell colSpan={6} className="text-center py-8 text-gray-500">
                     <div className="flex flex-col items-center space-y-2">
                       <Calendar className="h-8 w-8 text-gray-300" />
                       <p>No examination timetables assigned yet</p>

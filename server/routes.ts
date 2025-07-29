@@ -600,6 +600,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Examiner-specific timetable view (no financial info)
+  app.get('/api/timetables/:id/examiner-view', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      // Check if user has examiner role
+      const userRoles = await storage.getUserRoles(userId);
+      const allRoles = [user?.role, ...userRoles.map(ur => ur.role)];
+      
+      if (!allRoles.includes("examiner")) {
+        return res.status(403).json({ message: "Only examiners can access this endpoint" });
+      }
+      
+      const timetable = await storage.getTimetableById(req.params.id);
+      if (!timetable) {
+        return res.status(404).json({ message: "Timetable not found" });
+      }
+      
+      // Check if this examiner is assigned to this timetable
+      if (timetable.examinerId !== userId) {
+        return res.status(403).json({ message: "You are not assigned to this timetable" });
+      }
+      
+      res.json(timetable);
+    } catch (error) {
+      console.error("Error fetching examiner timetable view:", error);
+      res.status(500).json({ message: "Failed to fetch timetable" });
+    }
+  });
+
   // Timetable routes
   app.get('/api/timetables', isAuthenticated, async (req: any, res) => {
     try {
