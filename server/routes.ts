@@ -936,7 +936,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('Transfer request body:', req.body);
       const transferData = insertStudentTransferSchema.parse({
         ...req.body,
-        fromSchoolId: school.id,
+        fromSchoolId: school!.id,
         requestDate: new Date(),
         status: 'pending',
       });
@@ -946,11 +946,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(transfer);
     } catch (error) {
       console.error("Error creating student transfer:", error);
-      if (error.issues) {
-        console.error("Validation errors:", error.issues);
-        res.status(400).json({ message: "Validation failed", errors: error.issues });
-      } else {
+      if (error instanceof Error && 'issues' in error) {
+        console.error("Validation errors:", (error as any).issues);
+        res.status(400).json({ message: "Validation failed", errors: (error as any).issues });
+      } else if (error instanceof Error) {
         res.status(400).json({ message: "Failed to create student transfer", error: error.message });
+      } else {
+        res.status(400).json({ message: "Failed to create student transfer" });
       }
     }
   });
@@ -1158,13 +1160,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Get timetable balance
       const balance = await storage.getTimetableBalance(timetableId);
-      if (!balance || balance.outstandingBalance <= 0) {
+      if (!balance || balance.balance <= 0) {
         return res.status(400).json({ message: "No outstanding balance for this timetable" });
       }
       
       // Create payment intent with Stripe
       const paymentIntent = await stripe.paymentIntents.create({
-        amount: Math.round(balance.outstandingBalance * 100), // Convert to cents
+        amount: Math.round(balance.balance * 100), // Convert to cents
         currency: 'gbp',
         metadata: {
           timetableId,
@@ -1174,7 +1176,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json({ 
         clientSecret: paymentIntent.client_secret,
-        amount: balance.outstandingBalance
+        amount: balance.balance
       });
     } catch (error) {
       console.error("Error creating payment intent:", error);
@@ -1204,7 +1206,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         notes: `Stripe payment: ${paymentIntent.id}`,
         status: 'confirmed' as const,
         confirmedById: userId,
-        confirmedAt: new Date().toISOString(),
+        confirmedAt: new Date(),
         createdById: userId,
       };
       
@@ -1265,7 +1267,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         paymentReference: paymentIntentId,
         paymentDate: new Date().toISOString().split('T')[0],
         status: "confirmed" as const,
-        notes: "Card payment processed via Stripe"
+        notes: "Card payment processed via Stripe",
+        createdById: req.user.claims.sub
       };
       
       const payment = await storage.createPayment(paymentData);
