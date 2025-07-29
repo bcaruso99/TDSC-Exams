@@ -14,6 +14,9 @@ import {
   insertExaminerSchema,
   insertStudentTransferSchema,
   insertPaymentSchema,
+  insertQualificationLevelSchema,
+  insertQualificationGenreSchema,
+  insertQualificationAssessmentTypeSchema,
 } from "@shared/schema";
 import { z } from "zod";
 import Stripe from "stripe";
@@ -1269,6 +1272,220 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error confirming Stripe payment:", error);
       res.status(500).json({ message: "Error confirming payment: " + error.message });
+    }
+  });
+
+  // Qualification Attributes Management Routes (Admin only)
+  // Levels
+  app.get('/api/admin/qualification-levels', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Only system admins can manage qualification attributes" });
+      }
+      
+      const levels = await storage.getAllQualificationLevels();
+      res.json(levels);
+    } catch (error) {
+      console.error("Error fetching qualification levels:", error);
+      res.status(500).json({ message: "Failed to fetch qualification levels" });
+    }
+  });
+
+  app.post('/api/admin/qualification-levels', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Only system admins can manage qualification attributes" });
+      }
+      
+      const levelData = insertQualificationLevelSchema.parse(req.body);
+      const level = await storage.createQualificationLevel(levelData);
+      res.json(level);
+    } catch (error) {
+      console.error("Error creating qualification level:", error);
+      res.status(400).json({ message: "Failed to create qualification level" });
+    }
+  });
+
+  app.put('/api/admin/qualification-levels/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Only system admins can manage qualification attributes" });
+      }
+      
+      const levelData = insertQualificationLevelSchema.partial().parse(req.body);
+      const level = await storage.updateQualificationLevel(req.params.id, levelData);
+      res.json(level);
+    } catch (error) {
+      console.error("Error updating qualification level:", error);
+      res.status(400).json({ message: "Failed to update qualification level" });
+    }
+  });
+
+  app.delete('/api/admin/qualification-levels/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Only system admins can manage qualification attributes" });
+      }
+      
+      await storage.deleteQualificationLevel(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting qualification level:", error);
+      res.status(500).json({ message: "Failed to delete qualification level" });
+    }
+  });
+
+  // Genres
+  app.get('/api/admin/qualification-genres', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Only system admins can manage qualification attributes" });
+      }
+      
+      const genres = await storage.getAllQualificationGenres();
+      res.json(genres);
+    } catch (error) {
+      console.error("Error fetching qualification genres:", error);
+      res.status(500).json({ message: "Failed to fetch qualification genres" });
+    }
+  });
+
+  app.post('/api/admin/qualification-genres', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Only system admins can manage qualification attributes" });
+      }
+      
+      const genreData = insertQualificationGenreSchema.parse(req.body);
+      const genre = await storage.createQualificationGenre(genreData);
+      res.json(genre);
+    } catch (error) {
+      console.error("Error creating qualification genre:", error);
+      res.status(400).json({ message: "Failed to create qualification genre" });
+    }
+  });
+
+  app.put('/api/admin/qualification-genres/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Only system admins can manage qualification attributes" });
+      }
+      
+      const genreData = insertQualificationGenreSchema.partial().parse(req.body);
+      const genre = await storage.updateQualificationGenre(req.params.id, genreData);
+      res.json(genre);
+    } catch (error) {
+      console.error("Error updating qualification genre:", error);
+      res.status(400).json({ message: "Failed to update qualification genre" });
+    }
+  });
+
+  app.delete('/api/admin/qualification-genres/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Only system admins can manage qualification attributes" });
+      }
+      
+      await storage.deleteQualificationGenre(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting qualification genre:", error);
+      res.status(500).json({ message: "Failed to delete qualification genre" });
+    }
+  });
+
+  // Assessment Types
+  app.get('/api/admin/qualification-assessment-types', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Only system admins can manage qualification attributes" });
+      }
+      
+      const types = await storage.getAllQualificationAssessmentTypes();
+      res.json(types);
+    } catch (error) {
+      console.error("Error fetching qualification assessment types:", error);
+      res.status(500).json({ message: "Failed to fetch qualification assessment types" });
+    }
+  });
+
+  app.post('/api/admin/qualification-assessment-types', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Only system admins can manage qualification attributes" });
+      }
+      
+      const typeData = insertQualificationAssessmentTypeSchema.parse(req.body);
+      const type = await storage.createQualificationAssessmentType(typeData);
+      res.json(type);
+    } catch (error) {
+      console.error("Error creating qualification assessment type:", error);
+      res.status(400).json({ message: "Failed to create qualification assessment type" });
+    }
+  });
+
+  app.put('/api/admin/qualification-assessment-types/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Only system admins can manage qualification attributes" });
+      }
+      
+      const typeData = insertQualificationAssessmentTypeSchema.partial().parse(req.body);
+      const type = await storage.updateQualificationAssessmentType(req.params.id, typeData);
+      res.json(type);
+    } catch (error) {
+      console.error("Error updating qualification assessment type:", error);
+      res.status(400).json({ message: "Failed to update qualification assessment type" });
+    }
+  });
+
+  app.delete('/api/admin/qualification-assessment-types/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Only system admins can manage qualification attributes" });
+      }
+      
+      await storage.deleteQualificationAssessmentType(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting qualification assessment type:", error);
+      res.status(500).json({ message: "Failed to delete qualification assessment type" });
     }
   });
 

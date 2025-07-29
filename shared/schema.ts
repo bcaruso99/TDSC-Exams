@@ -71,6 +71,35 @@ export const assessmentTypeEnum = pgEnum("assessment_type", [
   "rosette"
 ]);
 
+// Qualification attributes tables for admin management
+export const qualificationLevels = pgTable("qualification_levels", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name").notNull().unique(),
+  sortOrder: integer("sort_order").notNull().default(0),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const qualificationGenres = pgTable("qualification_genres", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name").notNull().unique(),
+  sortOrder: integer("sort_order").notNull().default(0),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const qualificationAssessmentTypes = pgTable("qualification_assessment_types", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name").notNull().unique(),
+  label: varchar("label").notNull(), // Display label like "Medal Test" for "medal_test"
+  sortOrder: integer("sort_order").notNull().default(0),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Qualifications table
 export const qualifications = pgTable("qualifications", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -320,9 +349,15 @@ export const insertSlotAssignmentSchema = createInsertSchema(slotAssignments).om
 export const insertExaminerSchema = createInsertSchema(examiners).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertStudentTransferSchema = createInsertSchema(studentTransfers).omit({ id: true, transferCode: true, createdAt: true, updatedAt: true });
 export const insertPaymentSchema = createInsertSchema(payments).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertQualificationLevelSchema = createInsertSchema(qualificationLevels).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertQualificationGenreSchema = createInsertSchema(qualificationGenres).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertQualificationAssessmentTypeSchema = createInsertSchema(qualificationAssessmentTypes).omit({ id: true, createdAt: true, updatedAt: true });
 export type InsertExaminer = z.infer<typeof insertExaminerSchema>;
 export type InsertStudentTransfer = z.infer<typeof insertStudentTransferSchema>;
 export type InsertPayment = z.infer<typeof insertPaymentSchema>;
+export type InsertQualificationLevel = z.infer<typeof insertQualificationLevelSchema>;
+export type InsertQualificationGenre = z.infer<typeof insertQualificationGenreSchema>;
+export type InsertQualificationAssessmentType = z.infer<typeof insertQualificationAssessmentTypeSchema>;
 
 // Types
 export type UpsertUser = typeof users.$inferInsert;
@@ -346,3 +381,6 @@ export type InsertSlotAssignment = z.infer<typeof insertSlotAssignmentSchema>;
 export type SlotAssignment = typeof slotAssignments.$inferSelect;
 export type StudentTransfer = typeof studentTransfers.$inferSelect;
 export type Payment = typeof payments.$inferSelect;
+export type QualificationLevel = typeof qualificationLevels.$inferSelect;
+export type QualificationGenre = typeof qualificationGenres.$inferSelect;
+export type QualificationAssessmentType = typeof qualificationAssessmentTypes.$inferSelect;

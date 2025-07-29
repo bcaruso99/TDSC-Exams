@@ -9,6 +9,7 @@ import Landing from "@/pages/landing";
 import Dashboard from "@/pages/dashboard";
 import AdminDashboard from "@/pages/admin-dashboard";
 import QualificationManagement from "@/pages/fee-management";
+import QualificationAttributes from "@/pages/qualification-attributes";
 import SchoolManagement from "@/pages/school-management";
 import UserManagement from "@/pages/user-management";
 import ExaminerManagement from "@/pages/examiner-management";
@@ -44,6 +45,7 @@ function Router() {
               <Route path="/" component={AdminDashboard} />
               <Route path="/admin" component={AdminDashboard} />
               <Route path="/qualifications" component={QualificationManagement} />
+              <Route path="/qualification-attributes" component={QualificationAttributes} />
               <Route path="/schools" component={SchoolManagement} />
               <Route path="/users" component={UserManagement} />
               <Route path="/examiner-management" component={ExaminerManagement} />

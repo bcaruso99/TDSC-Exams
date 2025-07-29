@@ -35,6 +35,15 @@ import {
   type InsertStudentTransfer,
   type Payment,
   type InsertPayment,
+  qualificationLevels,
+  qualificationGenres,
+  qualificationAssessmentTypes,
+  type QualificationLevel,
+  type InsertQualificationLevel,
+  type QualificationGenre,
+  type InsertQualificationGenre,
+  type QualificationAssessmentType,
+  type InsertQualificationAssessmentType,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, sql } from "drizzle-orm";
@@ -117,6 +126,22 @@ export interface IStorage {
   confirmPayment(paymentId: string, confirmedById: string): Promise<Payment>;
   rejectPayment(paymentId: string, confirmedById: string, notes?: string): Promise<Payment>;
   getPendingPayments(): Promise<Payment[]>;
+
+  // Qualification attributes operations (admin only)
+  getAllQualificationLevels(): Promise<QualificationLevel[]>;
+  createQualificationLevel(level: InsertQualificationLevel): Promise<QualificationLevel>;
+  updateQualificationLevel(id: string, level: Partial<InsertQualificationLevel>): Promise<QualificationLevel>;
+  deleteQualificationLevel(id: string): Promise<void>;
+  
+  getAllQualificationGenres(): Promise<QualificationGenre[]>;
+  createQualificationGenre(genre: InsertQualificationGenre): Promise<QualificationGenre>;
+  updateQualificationGenre(id: string, genre: Partial<InsertQualificationGenre>): Promise<QualificationGenre>;
+  deleteQualificationGenre(id: string): Promise<void>;
+  
+  getAllQualificationAssessmentTypes(): Promise<QualificationAssessmentType[]>;
+  createQualificationAssessmentType(type: InsertQualificationAssessmentType): Promise<QualificationAssessmentType>;
+  updateQualificationAssessmentType(id: string, type: Partial<InsertQualificationAssessmentType>): Promise<QualificationAssessmentType>;
+  deleteQualificationAssessmentType(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1629,6 +1654,73 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(timetables, eq(payments.timetableId, timetables.id))
       .leftJoin(schools, eq(timetables.schoolId, schools.id))
       .orderBy(desc(payments.createdAt));
+  }
+
+  // Qualification attributes operations (admin only)
+  async getAllQualificationLevels(): Promise<QualificationLevel[]> {
+    return await db.select().from(qualificationLevels).orderBy(asc(qualificationLevels.sortOrder));
+  }
+
+  async createQualificationLevel(level: InsertQualificationLevel): Promise<QualificationLevel> {
+    const [newLevel] = await db.insert(qualificationLevels).values(level).returning();
+    return newLevel;
+  }
+
+  async updateQualificationLevel(id: string, level: Partial<InsertQualificationLevel>): Promise<QualificationLevel> {
+    const [updatedLevel] = await db
+      .update(qualificationLevels)
+      .set({ ...level, updatedAt: new Date() })
+      .where(eq(qualificationLevels.id, id))
+      .returning();
+    return updatedLevel;
+  }
+
+  async deleteQualificationLevel(id: string): Promise<void> {
+    await db.delete(qualificationLevels).where(eq(qualificationLevels.id, id));
+  }
+
+  async getAllQualificationGenres(): Promise<QualificationGenre[]> {
+    return await db.select().from(qualificationGenres).orderBy(asc(qualificationGenres.sortOrder));
+  }
+
+  async createQualificationGenre(genre: InsertQualificationGenre): Promise<QualificationGenre> {
+    const [newGenre] = await db.insert(qualificationGenres).values(genre).returning();
+    return newGenre;
+  }
+
+  async updateQualificationGenre(id: string, genre: Partial<InsertQualificationGenre>): Promise<QualificationGenre> {
+    const [updatedGenre] = await db
+      .update(qualificationGenres)
+      .set({ ...genre, updatedAt: new Date() })
+      .where(eq(qualificationGenres.id, id))
+      .returning();
+    return updatedGenre;
+  }
+
+  async deleteQualificationGenre(id: string): Promise<void> {
+    await db.delete(qualificationGenres).where(eq(qualificationGenres.id, id));
+  }
+
+  async getAllQualificationAssessmentTypes(): Promise<QualificationAssessmentType[]> {
+    return await db.select().from(qualificationAssessmentTypes).orderBy(asc(qualificationAssessmentTypes.sortOrder));
+  }
+
+  async createQualificationAssessmentType(type: InsertQualificationAssessmentType): Promise<QualificationAssessmentType> {
+    const [newType] = await db.insert(qualificationAssessmentTypes).values(type).returning();
+    return newType;
+  }
+
+  async updateQualificationAssessmentType(id: string, type: Partial<InsertQualificationAssessmentType>): Promise<QualificationAssessmentType> {
+    const [updatedType] = await db
+      .update(qualificationAssessmentTypes)
+      .set({ ...type, updatedAt: new Date() })
+      .where(eq(qualificationAssessmentTypes.id, id))
+      .returning();
+    return updatedType;
+  }
+
+  async deleteQualificationAssessmentType(id: string): Promise<void> {
+    await db.delete(qualificationAssessmentTypes).where(eq(qualificationAssessmentTypes.id, id));
   }
 }
 
