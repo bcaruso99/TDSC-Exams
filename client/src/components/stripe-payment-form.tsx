@@ -1,10 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useStripe, useElements, PaymentElement } from '@stripe/react-stripe-js';
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { CreditCard, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 interface StripePaymentFormProps {
   timetableId: string;
@@ -30,6 +29,7 @@ export default function StripePaymentForm({
 
     if (!stripe || !elements) {
       console.error("Stripe not loaded or elements not ready");
+      onPaymentError("Payment system not ready. Please try again.");
       return;
     }
 
@@ -37,20 +37,13 @@ export default function StripePaymentForm({
     setPaymentFailed(false);
 
     try {
-      // First, submit the form to ensure all elements are ready
-      const { error: submitError } = await elements.submit();
-      if (submitError) {
-        console.error("Form submission error:", submitError);
-        setPaymentFailed(true);
-        onPaymentError(submitError.message || "Please check your payment information and try again.");
-        setIsProcessing(false);
-        return;
-      }
-
-      // Then confirm the payment with Stripe
+      // Confirm the payment directly with Stripe
       const { error, paymentIntent } = await stripe.confirmPayment({
         elements,
         redirect: 'if_required',
+        confirmParams: {
+          return_url: window.location.origin,
+        },
       });
 
       if (error) {
@@ -89,15 +82,12 @@ export default function StripePaymentForm({
   return (
     <div className="w-full">
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="min-h-[200px] p-4 border rounded-lg">
+        <div className="min-h-[150px] p-3 border rounded-lg bg-white">
           <PaymentElement 
             options={{
-              layout: 'tabs',
-              fields: {
-                billingDetails: 'never',
-              },
-              terms: {
-                card: 'never',
+              layout: {
+                type: 'tabs',
+                defaultCollapsed: false,
               },
             }}
           />
@@ -112,7 +102,7 @@ export default function StripePaymentForm({
         <div className="flex gap-3">
           <Button
             type="submit"
-            disabled={!stripe || isProcessing}
+            disabled={!stripe || !elements || isProcessing}
             className="flex-1"
             data-testid="button-pay-now"
           >

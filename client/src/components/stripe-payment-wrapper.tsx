@@ -8,7 +8,10 @@ import StripePaymentForm from "./stripe-payment-form";
 import { Loader2 } from "lucide-react";
 
 // Initialize Stripe
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY!);
+if (!import.meta.env.VITE_STRIPE_PUBLIC_KEY) {
+  throw new Error('Missing VITE_STRIPE_PUBLIC_KEY environment variable');
+}
+const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
 
 interface StripePaymentWrapperProps {
   timetableId: string;
@@ -87,15 +90,6 @@ export default function StripePaymentWrapper({
     clientSecret,
     appearance: {
       theme: 'stripe' as const,
-      variables: {
-        colorPrimary: '#0F172A',
-        colorBackground: '#ffffff',
-        colorText: '#0F172A',
-        colorDanger: '#dc2626',
-        fontFamily: 'system-ui, sans-serif',
-        spacingUnit: '4px',
-        borderRadius: '6px',
-      },
     },
   };
 
