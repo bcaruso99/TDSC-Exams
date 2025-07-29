@@ -80,11 +80,16 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <div className="min-h-screen bg-gray-50">
-          {isAuthenticated && <Navigation />}
-          <Router />
-        </div>
         <Toaster />
+        {isAuthenticated ? (
+          <Navigation>
+            <Router />
+          </Navigation>
+        ) : (
+          <div className="min-h-screen bg-gray-50">
+            <Router />
+          </div>
+        )}
       </TooltipProvider>
     </QueryClientProvider>
   );
