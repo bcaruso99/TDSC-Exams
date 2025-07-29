@@ -1095,9 +1095,15 @@ export class DatabaseStorage implements IStorage {
           newDuration = 0; // No students = no duration
         } else {
           const qualification = qualificationsMap.get(currentSlot.qualificationId);
-          const durationPerStudent = qualification?.durationPerStudent || 0;
-          // Formula: base duration + (students - 1) * duration per student
-          newDuration = currentSlot.baseDuration + (studentCount - 1) * durationPerStudent;
+          const breakpoint = qualification?.studentQuantityBreakpoint || 3;
+          const maxDuration = qualification?.maxDuration || 30;
+          
+          // New duration system: if student count < breakpoint, use base duration; otherwise use max duration
+          if (studentCount < breakpoint) {
+            newDuration = currentSlot.baseDuration;
+          } else {
+            newDuration = maxDuration;
+          }
         }
       }
 

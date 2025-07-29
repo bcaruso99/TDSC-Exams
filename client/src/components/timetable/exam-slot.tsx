@@ -196,9 +196,15 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
                 Duration: <span className="font-medium">{slot.duration} min</span>
                 <span className="text-xs text-gray-500 ml-1">
                   {currentCount > 0 ? (
-                    currentCount === 1 
-                      ? `(${slot.baseDuration} base)`
-                      : `(${slot.baseDuration} + ${currentCount - 1} × ${qualification?.durationPerStudent || 0})`
+                    (() => {
+                      const breakpoint = qualification?.studentQuantityBreakpoint || 3;
+                      const maxDuration = qualification?.maxDuration || 30;
+                      if (currentCount < breakpoint) {
+                        return `(${slot.baseDuration} base, < ${breakpoint} students)`;
+                      } else {
+                        return `(${maxDuration} max, ≥ ${breakpoint} students)`;
+                      }
+                    })()
                   ) : '(0 students)'}
                 </span>
               </span>

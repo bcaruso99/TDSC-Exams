@@ -40,12 +40,14 @@ interface Qualification {
   assessmentType: "exam" | "presentation" | "medal_test" | "rosette";
   baseDuration: number;
   durationPerStudent: number;
+  studentQuantityBreakpoint: number;
+  maxDuration: number;
   maxStudents: number;
   examFee: number;
   isActive: boolean;
 }
 
-type SortField = 'level' | 'genre' | 'baseDuration' | 'maxStudents' | 'examFee';
+type SortField = 'level' | 'genre' | 'baseDuration' | 'studentQuantityBreakpoint' | 'maxDuration' | 'maxStudents' | 'examFee';
 type SortDirection = 'asc' | 'desc';
 
 export default function QualificationManagement() {
@@ -123,6 +125,8 @@ export default function QualificationManagement() {
       assessmentType: "exam" | "presentation" | "medal_test" | "rosette";
       baseDuration: number;
       durationPerStudent: number;
+      studentQuantityBreakpoint: number;
+      maxDuration: number;
       maxStudents: number;
       examFee: number;
       saveAndAddAnother?: boolean;
@@ -133,6 +137,8 @@ export default function QualificationManagement() {
         assessmentType: data.assessmentType,
         baseDuration: data.baseDuration,
         durationPerStudent: data.durationPerStudent,
+        studentQuantityBreakpoint: data.studentQuantityBreakpoint,
+        maxDuration: data.maxDuration,
         maxStudents: data.maxStudents,
         examFee: data.examFee,
       });
@@ -282,6 +288,8 @@ export default function QualificationManagement() {
       assessmentType: assessmentTypeValue as "exam" | "presentation" | "medal_test" | "rosette",
       baseDuration: parseInt(formData.get("baseDuration") as string),
       durationPerStudent: parseInt(formData.get("durationPerStudent") as string),
+      studentQuantityBreakpoint: parseInt(formData.get("studentQuantityBreakpoint") as string),
+      maxDuration: parseInt(formData.get("maxDuration") as string),
       maxStudents: parseInt(formData.get("maxStudents") as string),
       examFee: Math.round(parseFloat(formData.get("examFee") as string) * 100),
       saveAndAddAnother,
@@ -386,45 +394,79 @@ export default function QualificationManagement() {
               {/* Timing & Capacity */}
               <div className="space-y-4">
                 <h4 className="text-sm font-medium text-gray-900">Timing & Capacity</h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="baseDuration">Base Duration (minutes)</Label>
+                    <Input
+                      id="baseDuration"
+                      name="baseDuration"
+                      type="number"
+                      defaultValue="15"
+                      required
+                      data-testid="input-base-duration"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">Duration when student count is below breakpoint</p>
+                  </div>
+                  <div>
+                    <Label htmlFor="studentQuantityBreakpoint">Student Quantity Breakpoint</Label>
+                    <Input
+                      id="studentQuantityBreakpoint"
+                      name="studentQuantityBreakpoint"
+                      type="number"
+                      defaultValue="3"
+                      required
+                      data-testid="input-student-quantity-breakpoint"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">Threshold for switching to max duration</p>
+                  </div>
+                </div>
                 <div className="grid grid-cols-3 gap-4">
-                <div>
-                  <Label htmlFor="baseDuration">Base Duration (minutes)</Label>
-                  <Input
-                    id="baseDuration"
-                    name="baseDuration"
-                    type="number"
-                    defaultValue="15"
-                    required
-                    data-testid="input-base-duration"
-                  />
+                  <div>
+                    <Label htmlFor="maxDuration">Max Duration (minutes)</Label>
+                    <Input
+                      id="maxDuration"
+                      name="maxDuration"
+                      type="number"
+                      defaultValue="30"
+                      required
+                      data-testid="input-max-duration"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">Duration when student count ≥ breakpoint</p>
+                  </div>
+                  <div>
+                    <Label htmlFor="durationPerStudent">Per Student (minutes)</Label>
+                    <Input
+                      id="durationPerStudent"
+                      name="durationPerStudent"
+                      type="number"
+                      defaultValue="5"
+                      required
+                      data-testid="input-duration-per-student"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">Legacy field (kept for compatibility)</p>
+                  </div>
+                  <div>
+                    <Label htmlFor="maxStudents">Max Students</Label>
+                    <Input
+                      id="maxStudents"
+                      name="maxStudents"
+                      type="number"
+                      defaultValue="4"
+                      required
+                      data-testid="input-max-students"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <Label htmlFor="durationPerStudent">Per Student (minutes)</Label>
-                  <Input
-                    id="durationPerStudent"
-                    name="durationPerStudent"
-                    type="number"
-                    defaultValue="5"
-                    required
-                    data-testid="input-duration-per-student"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="maxStudents">Max Students</Label>
-                  <Input
-                    id="maxStudents"
-                    name="maxStudents"
-                    type="number"
-                    defaultValue="4"
-                    required
-                    data-testid="input-max-students"
-                  />
-                </div>
-                </div>
-                <div className="text-xs text-gray-500 bg-gray-50 p-3 rounded-md">
-                  <strong>Duration Formula:</strong> Base Duration + (Students - 1) × Duration per Student
+                <div className="text-xs text-gray-500 bg-blue-50 p-3 rounded-md">
+                  <strong>New Duration System:</strong>
                   <br />
-                  <strong>Example:</strong> 15 min + (4 - 1) × 5 min = 30 minutes total
+                  • If student count &lt; breakpoint: Use <strong>Base Duration</strong>
+                  <br />
+                  • If student count ≥ breakpoint: Use <strong>Max Duration</strong>
+                  <br />
+                  <strong>Example:</strong> Breakpoint = 3, Base = 15 min, Max = 30 min
+                  <br />
+                  → 2 students = 15 min, 3+ students = 30 min
                 </div>
               </div>
 
@@ -477,6 +519,8 @@ export default function QualificationManagement() {
                           assessmentType: assessmentTypeValue as "exam" | "presentation" | "medal_test" | "rosette",
                           baseDuration: parseInt(formData.get("baseDuration") as string),
                           durationPerStudent: parseInt(formData.get("durationPerStudent") as string),
+                          studentQuantityBreakpoint: parseInt(formData.get("studentQuantityBreakpoint") as string),
+                          maxDuration: parseInt(formData.get("maxDuration") as string),
                           maxStudents: parseInt(formData.get("maxStudents") as string),
                           examFee: Math.round(parseFloat(formData.get("examFee") as string) * 100),
                           saveAndAddAnother: true,
@@ -585,7 +629,26 @@ export default function QualificationManagement() {
                       {getSortIcon('baseDuration')}
                     </button>
                   </TableHead>
-                  <TableHead>Per Student</TableHead>
+                  <TableHead>
+                    <button
+                      className="flex items-center hover:text-blue-600 transition-colors"
+                      onClick={() => handleSort('studentQuantityBreakpoint')}
+                      data-testid="sort-breakpoint"
+                    >
+                      Breakpoint
+                      {getSortIcon('studentQuantityBreakpoint')}
+                    </button>
+                  </TableHead>
+                  <TableHead>
+                    <button
+                      className="flex items-center hover:text-blue-600 transition-colors"
+                      onClick={() => handleSort('maxDuration')}
+                      data-testid="sort-max-duration"
+                    >
+                      Max Duration
+                      {getSortIcon('maxDuration')}
+                    </button>
+                  </TableHead>
                   <TableHead>
                     <button
                       className="flex items-center hover:text-blue-600 transition-colors"
@@ -621,7 +684,8 @@ export default function QualificationManagement() {
                       </Badge>
                     </TableCell>
                     <TableCell>{qualification.baseDuration} min</TableCell>
-                    <TableCell>{qualification.durationPerStudent} min</TableCell>
+                    <TableCell>{qualification.studentQuantityBreakpoint}</TableCell>
+                    <TableCell>{qualification.maxDuration} min</TableCell>
                     <TableCell>{qualification.maxStudents}</TableCell>
                     <TableCell className="font-mono">
                       {formatCurrency(qualification.examFee)}

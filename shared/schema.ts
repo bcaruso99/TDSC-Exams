@@ -117,8 +117,10 @@ export const qualifications = pgTable("qualifications", {
   level: varchar("level").notNull(), // Grade 1, Grade 2, etc.
   genre: varchar("genre").notNull(), // Ballet, Tap, Modern, Jazz, etc.
   assessmentType: assessmentTypeEnum("assessment_type").notNull().default("exam"),
-  baseDuration: integer("base_duration").notNull(), // base minutes for first student
-  durationPerStudent: integer("duration_per_student").notNull(), // additional minutes per student
+  baseDuration: integer("base_duration").notNull(), // base minutes when student count < breakpoint
+  durationPerStudent: integer("duration_per_student").notNull(), // additional minutes per student (legacy, kept for compatibility)
+  studentQuantityBreakpoint: integer("student_quantity_breakpoint").notNull().default(3), // threshold for switching to max duration
+  maxDuration: integer("max_duration").notNull(), // duration when student count >= breakpoint
   maxStudents: integer("max_students").default(4),
   examFee: integer("exam_fee").notNull().default(0), // fee in cents to avoid floating point issues
   isActive: boolean("is_active").notNull().default(true),

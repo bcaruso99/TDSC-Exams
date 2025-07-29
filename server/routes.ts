@@ -27,7 +27,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
 }
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2024-06-20",
+  apiVersion: "2025-06-30.basil",
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -1261,7 +1261,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Create payment record in database
       const paymentData = {
-        timetableId: parseInt(timetableId),
+        timetableId: timetableId,
         amount: paymentIntent.amount,
         paymentMethod: "card" as const,
         paymentReference: paymentIntentId,
