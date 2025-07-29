@@ -49,6 +49,12 @@ export default function TimetableBuilder() {
     retry: false,
   });
 
+  // Fetch default durations from system settings
+  const { data: defaultDurations = { breakDuration: 15, lunchDuration: 60 } } = useQuery({
+    queryKey: ["/api/settings/default-durations"],
+    retry: false,
+  });
+
   useEffect(() => {
     if (timetableData?.name) {
       setTimetableName(timetableData.name);
@@ -419,14 +425,14 @@ export default function TimetableBuilder() {
                   e.dataTransfer.setData("application/json", JSON.stringify({
                     type: "break",
                     title: "Coffee Break",
-                    duration: 15
+                    duration: defaultDurations.breakDuration
                   }));
                 }}
                 className="flex items-center px-3 py-2 bg-orange-50 text-orange-700 border border-orange-200 rounded-md cursor-move hover:bg-orange-100 transition-colors"
                 data-testid="draggable-break"
               >
                 <Coffee className="h-4 w-4 mr-2" />
-                Break (Drag to slot)
+                Break ({defaultDurations.breakDuration} min)
               </div>
               
               <div
@@ -435,14 +441,14 @@ export default function TimetableBuilder() {
                   e.dataTransfer.setData("application/json", JSON.stringify({
                     type: "lunch",
                     title: "Lunch Break", 
-                    duration: 60
+                    duration: defaultDurations.lunchDuration
                   }));
                 }}
                 className="flex items-center px-3 py-2 bg-purple-50 text-purple-700 border border-purple-200 rounded-md cursor-move hover:bg-purple-100 transition-colors"
                 data-testid="draggable-lunch"
               >
                 <Utensils className="h-4 w-4 mr-2" />
-                Lunch (Drag to slot)
+                Lunch ({defaultDurations.lunchDuration} min)
               </div>
             </div>
 

@@ -1,5 +1,6 @@
 import {
   users,
+  userRoles,
   schools,
   venues,
   qualifications,
@@ -13,6 +14,8 @@ import {
   payments,
   type User,
   type UpsertUser,
+  type UserRole,
+  type InsertUserRole,
   type School,
   type InsertSchool,
   type Venue,
@@ -58,6 +61,12 @@ export interface IStorage {
   // User operations (mandatory for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
+  
+  // User role operations
+  getUserRoles(userId: string): Promise<UserRole[]>;
+  addUserRole(userRole: InsertUserRole): Promise<UserRole>;
+  removeUserRole(userId: string, role: string): Promise<void>;
+  getUsersWithRole(role: string): Promise<User[]>;
   
   // School operations
   getSchoolByOwnerId(ownerId: string): Promise<School | undefined>;
@@ -182,6 +191,44 @@ export class DatabaseStorage implements IStorage {
       })
       .returning();
     return user;
+  }
+
+  // User role operations
+  async getUserRoles(userId: string): Promise<UserRole[]> {
+    return await db.select().from(userRoles).where(eq(userRoles.userId, userId));
+  }
+
+  async addUserRole(userRoleData: InsertUserRole): Promise<UserRole> {
+    const [userRole] = await db
+      .insert(userRoles)
+      .values(userRoleData)
+      .onConflictDoNothing()
+      .returning();
+    return userRole;
+  }
+
+  async removeUserRole(userId: string, role: string): Promise<void> {
+    await db
+      .delete(userRoles)
+      .where(and(eq(userRoles.userId, userId), eq(userRoles.role, role)));
+  }
+
+  async getUsersWithRole(role: string): Promise<User[]> {
+    const usersWithRole = await db
+      .select({
+        id: users.id,
+        email: users.email,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        profileImageUrl: users.profileImageUrl,
+        createdAt: users.createdAt,
+        updatedAt: users.updatedAt,
+      })
+      .from(users)
+      .innerJoin(userRoles, eq(users.id, userRoles.userId))
+      .where(eq(userRoles.role, role));
+    
+    return usersWithRole;
   }
 
   // School operations

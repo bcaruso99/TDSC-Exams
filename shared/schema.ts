@@ -34,12 +34,30 @@ export const users = pgTable("users", {
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
-  role: varchar("role").default("school_admin").notNull(), // school_admin, dance_board, system_admin
+  role: varchar("role").default("school_admin").notNull(), // Primary role for backward compatibility
   schoolId: varchar("school_id"),
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
+
+// Role enum for user roles
+export const userRoleEnum = pgEnum("user_role", [
+  "school_admin",
+  "system_admin", 
+  "examiner"
+]);
+
+// User roles junction table for multiple roles per user
+export const userRoles = pgTable("user_roles", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  role: userRoleEnum("role").notNull(),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique("unique_user_role").on(table.userId, table.role)
+]);
 
 // Dance schools table
 export const schools = pgTable("schools", {
@@ -366,6 +384,7 @@ export const insertQualificationLevelSchema = createInsertSchema(qualificationLe
 export const insertQualificationGenreSchema = createInsertSchema(qualificationGenres).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertQualificationAssessmentTypeSchema = createInsertSchema(qualificationAssessmentTypes).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertBankDetailsSchema = createInsertSchema(bankDetails).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertUserRoleSchema = createInsertSchema(userRoles).omit({ id: true, createdAt: true });
 export type InsertExaminer = z.infer<typeof insertExaminerSchema>;
 export type InsertStudentTransfer = z.infer<typeof insertStudentTransferSchema>;
 export type InsertPayment = z.infer<typeof insertPaymentSchema>;
@@ -373,6 +392,8 @@ export type InsertQualificationLevel = z.infer<typeof insertQualificationLevelSc
 export type InsertQualificationGenre = z.infer<typeof insertQualificationGenreSchema>;
 export type InsertQualificationAssessmentType = z.infer<typeof insertQualificationAssessmentTypeSchema>;
 export type InsertBankDetails = z.infer<typeof insertBankDetailsSchema>;
+export type InsertUserRole = z.infer<typeof insertUserRoleSchema>;
+export type UserRole = typeof userRoles.$inferSelect;
 
 // Types
 export type UpsertUser = typeof users.$inferInsert;
