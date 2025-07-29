@@ -1113,6 +1113,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/admin/all-payments', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only system admins can view all payments" });
+      }
+
+      const payments = await storage.getAllPayments();
+      res.json(payments);
+    } catch (error) {
+      console.error("Error fetching all payments:", error);
+      res.status(500).json({ message: "Failed to fetch all payments" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

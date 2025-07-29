@@ -1579,6 +1579,37 @@ export class DatabaseStorage implements IStorage {
       .where(eq(payments.status, "pending"))
       .orderBy(desc(payments.createdAt));
   }
+
+  async getAllPayments(): Promise<Payment[]> {
+    return await db
+      .select({
+        id: payments.id,
+        timetableId: payments.timetableId,
+        amount: payments.amount,
+        paymentMethod: payments.paymentMethod,
+        paymentReference: payments.paymentReference,
+        paymentDate: payments.paymentDate,
+        notes: payments.notes,
+        status: payments.status,
+        confirmedById: payments.confirmedById,
+        confirmedAt: payments.confirmedAt,
+        createdById: payments.createdById,
+        createdAt: payments.createdAt,
+        updatedAt: payments.updatedAt,
+        timetable: {
+          id: timetables.id,
+          name: timetables.name,
+          school: {
+            id: schools.id,
+            name: schools.name,
+          }
+        }
+      })
+      .from(payments)
+      .leftJoin(timetables, eq(payments.timetableId, timetables.id))
+      .leftJoin(schools, eq(timetables.schoolId, schools.id))
+      .orderBy(desc(payments.createdAt));
+  }
 }
 
 export const storage = new DatabaseStorage();
