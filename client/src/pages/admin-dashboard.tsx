@@ -80,6 +80,7 @@ export default function AdminDashboard() {
   const [schoolFilter, setSchoolFilter] = useState<string>("");
   const [selectedTimetable, setSelectedTimetable] = useState<TimetableWithDetails | null>(null);
   const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
+  const [isReassignDialogOpen, setIsReassignDialogOpen] = useState(false);
   const [selectedExaminerId, setSelectedExaminerId] = useState<string>("");
   const [isApprovalDialogOpen, setIsApprovalDialogOpen] = useState(false);
   const [transferStatusFilter, setTransferStatusFilter] = useState<string>("all");
@@ -117,6 +118,7 @@ export default function AdminDashboard() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/timetables"] });
       setIsAssignDialogOpen(false);
+      setIsReassignDialogOpen(false);
       setSelectedTimetable(null);
       toast({
         title: "Success",
@@ -157,6 +159,11 @@ export default function AdminDashboard() {
   const handleAssignExaminer = (timetable: TimetableWithDetails) => {
     setSelectedTimetable(timetable);
     setIsAssignDialogOpen(true);
+  };
+
+  const handleReassignExaminer = (timetable: TimetableWithDetails) => {
+    setSelectedTimetable(timetable);
+    setIsReassignDialogOpen(true);
   };
 
   const handleApproveTimetable = (timetable: TimetableWithDetails) => {
@@ -438,6 +445,17 @@ export default function AdminDashboard() {
                         Assign Examiner
                       </Button>
                     )}
+                    {timetable.examinerName && (timetable.status === 'approved' || timetable.status === 'examiner_assigned') && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleReassignExaminer(timetable)}
+                        data-testid={`button-reassign-examiner-${timetable.id}`}
+                      >
+                        <ArrowRightLeft className="mr-2 h-4 w-4" />
+                        Reassign
+                      </Button>
+                    )}
                   </div>
                 </div>
               </CardContent>
@@ -475,6 +493,60 @@ export default function AdminDashboard() {
                 >
                   <SelectTrigger data-testid="select-examiner">
                     <SelectValue placeholder="Choose an examiner..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(examiners as ExaminerUser[]).map((examiner: ExaminerUser) => (
+                      <SelectItem key={examiner.id} value={examiner.id}>
+                        <div className="flex justify-between items-center w-full">
+                          <span>{examiner.firstName} {examiner.lastName}</span>
+                          <span className="text-xs text-muted-foreground ml-4">
+                            {examiner.email}
+                          </span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Reassign Examiner Dialog */}
+      <Dialog open={isReassignDialogOpen} onOpenChange={setIsReassignDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reassign Examiner</DialogTitle>
+            <DialogDescription>
+              Change the examiner assigned to this timetable. The examiner cost will be recalculated automatically.
+            </DialogDescription>
+          </DialogHeader>
+          {selectedTimetable && (
+            <div className="space-y-4">
+              <div>
+                <h4 className="font-medium">Timetable: {selectedTimetable.name}</h4>
+                <p className="text-sm text-muted-foreground">
+                  {selectedTimetable.schoolName} • {formatDate(selectedTimetable.startDate)} • {selectedTimetable.numberOfDays} day(s)
+                </p>
+                <p className="text-sm">
+                  <span className="text-muted-foreground">Currently assigned to:</span>{" "}
+                  <span className="font-medium">{selectedTimetable.examinerName}</span>
+                </p>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Select New Examiner:</label>
+                <Select
+                  onValueChange={(examinerId) => {
+                    assignExaminerMutation.mutate({
+                      timetableId: selectedTimetable.id,
+                      examinerId,
+                    });
+                    setIsReassignDialogOpen(false);
+                  }}
+                >
+                  <SelectTrigger data-testid="select-reassign-examiner">
+                    <SelectValue placeholder="Choose a different examiner..." />
                   </SelectTrigger>
                   <SelectContent>
                     {(examiners as ExaminerUser[]).map((examiner: ExaminerUser) => (

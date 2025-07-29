@@ -251,3 +251,6 @@ The application follows a monorepo structure with clear separation between clien
 - **API Endpoint Security**: Added role-based access control ensuring only assigned examiners can view their specific timetables
 - **Cleaner Interface**: Removed payment status, earnings columns, and financial overview cards from examiner interface
 - **Focused Functionality**: Examiner interface now concentrates on core examination duties without financial distractions
+- **Examiner Reassignment System**: Administrators can now reassign examiners to different timetables through dedicated "Reassign" button and dialog
+- **Marking Button Interface**: Added marking buttons to examiner timetable view for future marking functionality implementation
+- **Enhanced Error Handling**: Improved null safety checks in examiner timetable view to prevent crashes from incomplete data

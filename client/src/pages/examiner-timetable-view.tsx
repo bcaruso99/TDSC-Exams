@@ -146,13 +146,13 @@ export default function ExaminerTimetableView() {
   }
 
   // Group slots by day
-  const slotsByDay = timetable.slots.reduce((acc, slot) => {
+  const slotsByDay = (timetable?.slots || []).reduce((acc, slot) => {
     if (!acc[slot.day]) {
       acc[slot.day] = [];
     }
     acc[slot.day].push(slot);
     return acc;
-  }, {} as Record<number, typeof timetable.slots>);
+  }, {} as Record<number, any[]>);
 
   // Sort slots within each day by start time
   Object.keys(slotsByDay).forEach(day => {
@@ -176,7 +176,7 @@ export default function ExaminerTimetableView() {
             </h1>
           </div>
           <p className="text-lg text-gray-600" data-testid="text-school-name">
-            {timetable.school.name}
+            {timetable.school?.name || 'School information unavailable'}
           </p>
         </div>
         <div className="flex items-center space-x-3">
