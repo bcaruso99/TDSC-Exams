@@ -63,6 +63,17 @@ export default function TimetablePreview() {
     retry: false,
   });
 
+  // Fetch payment balance data
+  const { data: balance } = useQuery<{
+    totalFees: number;
+    totalPaid: number;
+    balance: number;
+  }>({
+    queryKey: [`/api/timetables/${id}/balance`],
+    retry: false,
+    enabled: !!id,
+  });
+
   const generatePDF = async () => {
     if (!timetable) return;
     
@@ -248,6 +259,20 @@ export default function TimetablePreview() {
               <span className="text-sm font-medium text-gray-500">Total Fee:</span>
               <p className="font-medium text-lg">{formatCurrency(timetable.totalFee)}</p>
             </div>
+            {balance && (
+              <>
+                <div>
+                  <span className="text-sm font-medium text-gray-500">Total Paid:</span>
+                  <p className="font-medium text-lg text-green-600">{formatCurrency(balance.totalPaid)}</p>
+                </div>
+                <div>
+                  <span className="text-sm font-medium text-gray-500">Outstanding Balance:</span>
+                  <p className={`font-medium text-lg ${balance.balance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                    {formatCurrency(balance.balance)}
+                  </p>
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
 
