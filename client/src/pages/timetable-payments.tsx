@@ -14,17 +14,27 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
-import { ArrowLeft, Plus, Trash2, CreditCard, Receipt, DollarSign } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, CreditCard, Receipt, DollarSign, CheckCircle, XCircle, Clock } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { z } from "zod";
 import type { Payment } from "@shared/schema";
+import { useAuth } from "@/hooks/useAuth";
 
 const createPaymentSchema = z.object({
   amount: z.number().min(1, "Amount must be greater than 0"),
-  paymentMethod: z.string().optional(),
+  paymentMethod: z.string().min(1, "Payment method is required"),
   paymentReference: z.string().optional(),
   paymentDate: z.string(),
   notes: z.string().optional(),
+}).refine((data) => {
+  // Require payment reference for bank transfers
+  if (data.paymentMethod === "bank_transfer" && !data.paymentReference) {
+    return false;
+  }
+  return true;
+}, {
+  message: "Payment reference is required for bank transfers",
+  path: ["paymentReference"],
 });
 
 type CreatePaymentForm = z.infer<typeof createPaymentSchema>;
@@ -39,6 +49,9 @@ export default function TimetablePayments() {
   const { id } = useParams();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const { toast } = useToast();
+  const { user } = useAuth();
+  
+  const isSystemAdmin = user?.role === "system_admin";
 
   const { data: payments = [], isLoading: paymentsLoading } = useQuery<Payment[]>({
     queryKey: [`/api/timetables/${id}/payments`],
@@ -54,7 +67,7 @@ export default function TimetablePayments() {
     resolver: zodResolver(createPaymentSchema),
     defaultValues: {
       amount: balance?.balance ? balance.balance / 100 : 0,
-      paymentMethod: "bank_transfer",
+      paymentMethod: "",
       paymentReference: "",
       paymentDate: new Date().toISOString().split('T')[0],
       notes: "",
@@ -138,8 +151,99 @@ export default function TimetablePayments() {
     },
   });
 
+  const confirmPaymentMutation = useMutation({
+    mutationFn: async (paymentId: string) => {
+      await apiRequest("POST", `/api/payments/${paymentId}/confirm`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/timetables/${id}/payments`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/timetables/${id}/balance`] });
+      toast({
+        title: "Success",
+        description: "Payment confirmed successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to confirm payment",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const rejectPaymentMutation = useMutation({
+    mutationFn: async ({ paymentId, notes }: { paymentId: string; notes?: string }) => {
+      await apiRequest("POST", `/api/payments/${paymentId}/reject`, { notes });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/timetables/${id}/payments`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/timetables/${id}/balance`] });
+      toast({
+        title: "Success",
+        description: "Payment rejected successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to reject payment",
+        variant: "destructive",
+      });
+    },
+  });
+
   const onSubmit = (data: CreatePaymentForm) => {
     createPaymentMutation.mutate(data);
+  };
+
+  const getPaymentStatusBadge = (status: string) => {
+    switch (status) {
+      case "confirmed":
+        return (
+          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 border border-green-200">
+            <CheckCircle className="h-3 w-3 mr-1" />
+            Confirmed
+          </span>
+        );
+      case "rejected":
+        return (
+          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800 border border-red-200">
+            <XCircle className="h-3 w-3 mr-1" />
+            Rejected
+          </span>
+        );
+      case "pending":
+      default:
+        return (
+          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 border border-yellow-200">
+            <Clock className="h-3 w-3 mr-1" />
+            Pending Approval
+          </span>
+        );
+    }
   };
 
   const formatCurrency = (cents: number) => {
@@ -237,14 +341,28 @@ export default function TimetablePayments() {
                   name="paymentReference"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Payment Reference</FormLabel>
+                      <FormLabel>
+                        Payment Reference
+                        {form.watch("paymentMethod") === "bank_transfer" && (
+                          <span className="text-red-500 ml-1">*</span>
+                        )}
+                      </FormLabel>
                       <FormControl>
                         <Input
-                          placeholder="Transaction ID or reference number"
+                          placeholder={
+                            form.watch("paymentMethod") === "bank_transfer"
+                              ? "Bank reference number (required for bank transfers)"
+                              : "Transaction ID or reference number"
+                          }
                           {...field}
                           data-testid="input-payment-reference"
                         />
                       </FormControl>
+                      {form.watch("paymentMethod") === "bank_transfer" && (
+                        <p className="text-sm text-blue-600">
+                          Bank transfers require administrator approval before appearing in balance calculations.
+                        </p>
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}
@@ -368,28 +486,57 @@ export default function TimetablePayments() {
                   data-testid={`payment-${payment.id}`}
                 >
                   <div className="flex-1">
-                    <div className="flex items-center space-x-4">
-                      <div>
-                        <p className="font-semibold text-lg">{formatCurrency(payment.amount)}</p>
-                        <p className="text-sm text-gray-600">
-                          {format(parseISO(payment.paymentDate), 'dd/MM/yyyy')}
-                        </p>
-                      </div>
-                      <div>
-                        {payment.paymentMethod && (
-                          <p className="text-sm font-medium capitalize">
-                            {payment.paymentMethod.replace('_', ' ')}
-                          </p>
-                        )}
-                        {payment.paymentReference && (
-                          <p className="text-sm text-gray-600">Ref: {payment.paymentReference}</p>
-                        )}
-                      </div>
-                      {payment.notes && (
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-4">
                         <div>
-                          <p className="text-sm text-gray-600">{payment.notes}</p>
+                          <p className="font-semibold text-lg">{formatCurrency(payment.amount)}</p>
+                          <p className="text-sm text-gray-600">
+                            {format(parseISO(payment.paymentDate), 'dd/MM/yyyy')}
+                          </p>
                         </div>
-                      )}
+                        <div>
+                          {payment.paymentMethod && (
+                            <p className="text-sm font-medium capitalize">
+                              {payment.paymentMethod.replace('_', ' ')}
+                            </p>
+                          )}
+                          {payment.paymentReference && (
+                            <p className="text-sm text-gray-600">Ref: {payment.paymentReference}</p>
+                          )}
+                        </div>
+                        {payment.notes && (
+                          <div>
+                            <p className="text-sm text-gray-600">{payment.notes}</p>
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        {getPaymentStatusBadge(payment.status || "pending")}
+                        {isSystemAdmin && payment.status === "pending" && (
+                          <div className="flex space-x-1">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => confirmPaymentMutation.mutate(payment.id)}
+                              disabled={confirmPaymentMutation.isPending}
+                              data-testid={`button-confirm-${payment.id}`}
+                              className="text-green-600 hover:bg-green-50"
+                            >
+                              <CheckCircle className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => rejectPaymentMutation.mutate({ paymentId: payment.id })}
+                              disabled={rejectPaymentMutation.isPending}
+                              data-testid={`button-reject-${payment.id}`}
+                              className="text-red-600 hover:bg-red-50"
+                            >
+                              <XCircle className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
                   <Button

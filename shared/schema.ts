@@ -209,6 +209,9 @@ export const payments = pgTable("payments", {
   paymentReference: varchar("payment_reference"), // Reference number or transaction ID
   paymentDate: date("payment_date").notNull(),
   notes: text("notes"), // Optional notes about the payment
+  status: varchar("status", { enum: ["pending", "confirmed", "rejected"] }).notNull().default("pending"),
+  confirmedById: varchar("confirmed_by_id").references(() => users.id),
+  confirmedAt: timestamp("confirmed_at"),
   createdById: varchar("created_by_id").references(() => users.id).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -219,6 +222,8 @@ export const usersRelations = relations(users, ({ many }) => ({
   ownedSchools: many(schools),
   createdTimetables: many(timetables, { relationName: "createdTimetables" }),
   approvedTimetables: many(timetables, { relationName: "approvedTimetables" }),
+  createdPayments: many(payments, { relationName: "createdPayments" }),
+  confirmedPayments: many(payments, { relationName: "confirmedPayments" }),
 }));
 
 export const schoolsRelations = relations(schools, ({ one, many }) => ({
@@ -288,7 +293,8 @@ export const studentTransfersRelations = relations(studentTransfers, ({ one }) =
 
 export const paymentsRelations = relations(payments, ({ one }) => ({
   timetable: one(timetables, { fields: [payments.timetableId], references: [timetables.id] }),
-  createdBy: one(users, { fields: [payments.createdById], references: [users.id] }),
+  createdBy: one(users, { fields: [payments.createdById], references: [users.id], relationName: "createdPayments" }),
+  confirmedBy: one(users, { fields: [payments.confirmedById], references: [users.id], relationName: "confirmedPayments" }),
 }));
 
 // Insert schemas

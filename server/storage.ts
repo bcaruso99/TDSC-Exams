@@ -114,6 +114,9 @@ export interface IStorage {
   getPaymentsByTimetableId(timetableId: string): Promise<Payment[]>;
   getTimetableBalance(timetableId: string): Promise<{ totalFees: number; totalPaid: number; balance: number }>;
   deletePayment(id: string): Promise<void>;
+  confirmPayment(paymentId: string, confirmedById: string): Promise<Payment>;
+  rejectPayment(paymentId: string, confirmedById: string, notes?: string): Promise<Payment>;
+  getPendingPayments(): Promise<Payment[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1493,10 +1496,14 @@ export class DatabaseStorage implements IStorage {
       return { totalFees: 0, totalPaid: 0, balance: 0 };
     }
 
+    // Only count confirmed payments in the balance calculation
     const paymentsResult = await db
       .select({ totalPaid: sql<number>`COALESCE(SUM(amount), 0)` })
       .from(payments)
-      .where(eq(payments.timetableId, timetableId));
+      .where(and(
+        eq(payments.timetableId, timetableId),
+        eq(payments.status, "confirmed")
+      ));
 
     const totalPaid = paymentsResult[0]?.totalPaid || 0;
     const balance = timetable.totalFees - totalPaid;
@@ -1510,6 +1517,67 @@ export class DatabaseStorage implements IStorage {
 
   async deletePayment(id: string): Promise<void> {
     await db.delete(payments).where(eq(payments.id, id));
+  }
+
+  async confirmPayment(paymentId: string, confirmedById: string): Promise<Payment> {
+    const [confirmedPayment] = await db
+      .update(payments)
+      .set({
+        status: "confirmed",
+        confirmedById,
+        confirmedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(payments.id, paymentId))
+      .returning();
+    return confirmedPayment;
+  }
+
+  async rejectPayment(paymentId: string, confirmedById: string, notes?: string): Promise<Payment> {
+    const [rejectedPayment] = await db
+      .update(payments)
+      .set({
+        status: "rejected",
+        confirmedById,
+        confirmedAt: new Date(),
+        notes: notes || null,
+        updatedAt: new Date(),
+      })
+      .where(eq(payments.id, paymentId))
+      .returning();
+    return rejectedPayment;
+  }
+
+  async getPendingPayments(): Promise<Payment[]> {
+    return await db
+      .select({
+        id: payments.id,
+        timetableId: payments.timetableId,
+        amount: payments.amount,
+        paymentMethod: payments.paymentMethod,
+        paymentReference: payments.paymentReference,
+        paymentDate: payments.paymentDate,
+        notes: payments.notes,
+        status: payments.status,
+        confirmedById: payments.confirmedById,
+        confirmedAt: payments.confirmedAt,
+        createdById: payments.createdById,
+        createdAt: payments.createdAt,
+        updatedAt: payments.updatedAt,
+        timetable: {
+          id: timetables.id,
+          name: timetables.name,
+          school: {
+            id: schools.id,
+            name: schools.name,
+          }
+        }
+      })
+      .from(payments)
+      .leftJoin(timetables, eq(payments.timetableId, timetables.id))
+      .leftJoin(schools, eq(timetables.schoolId, schools.id))
+      .where(eq(payments.status, "pending"))
+      .orderBy(desc(payments.createdAt));
   }
 }
 

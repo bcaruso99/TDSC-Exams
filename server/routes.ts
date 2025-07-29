@@ -1061,6 +1061,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post('/api/payments/:id/confirm', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only system admins can confirm payments" });
+      }
+
+      const payment = await storage.confirmPayment(req.params.id, userId);
+      res.json(payment);
+    } catch (error) {
+      console.error("Error confirming payment:", error);
+      res.status(500).json({ message: "Failed to confirm payment" });
+    }
+  });
+
+  app.post('/api/payments/:id/reject', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only system admins can reject payments" });
+      }
+
+      const { notes } = req.body;
+      const payment = await storage.rejectPayment(req.params.id, userId, notes);
+      res.json(payment);
+    } catch (error) {
+      console.error("Error rejecting payment:", error);
+      res.status(500).json({ message: "Failed to reject payment" });
+    }
+  });
+
+  app.get('/api/admin/pending-payments', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only system admins can view pending payments" });
+      }
+
+      const payments = await storage.getPendingPayments();
+      res.json(payments);
+    } catch (error) {
+      console.error("Error fetching pending payments:", error);
+      res.status(500).json({ message: "Failed to fetch pending payments" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
