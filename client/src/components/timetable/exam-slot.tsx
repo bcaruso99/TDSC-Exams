@@ -237,12 +237,14 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
                   studentId: assignment.studentId,
                   currentIndex: index
                 });
-                e.dataTransfer.setData('text/plain', JSON.stringify({
+                const reorderData = {
                   type: 'reorder',
                   slotId: slot.id,
                   studentId: assignment.studentId,
                   currentIndex: index
-                }));
+                };
+                e.dataTransfer.setData('text/plain', JSON.stringify(reorderData));
+                e.dataTransfer.setData('application/reorder', JSON.stringify(reorderData));
                 e.dataTransfer.effectAllowed = 'move';
               }}
               onDragOver={(e) => {
@@ -254,7 +256,14 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
                 e.stopPropagation();
                 console.log('Student reorder drop event triggered');
                 try {
-                  const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+                  // Try to get reorder data first
+                  let data;
+                  const reorderDataStr = e.dataTransfer.getData('application/reorder');
+                  if (reorderDataStr) {
+                    data = JSON.parse(reorderDataStr);
+                  } else {
+                    data = JSON.parse(e.dataTransfer.getData('text/plain'));
+                  }
                   console.log('Drag data:', data);
                   if (data.type === 'reorder' && data.slotId === slot.id) {
                     const fromIndex = data.currentIndex;

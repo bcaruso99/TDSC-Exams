@@ -52,16 +52,11 @@ export function DroppableExamSlot({ onDrop, disabled = false, children }: Droppa
   const handleDragOver = (e: React.DragEvent) => {
     if (disabled) return;
     
-    try {
-      const dragDataStr = e.dataTransfer.getData('text/plain');
-      const dragData = JSON.parse(dragDataStr);
-      
-      // Don't handle reorder events - let them bubble to the assignment components
-      if (dragData.type === 'reorder') {
-        return;
-      }
-    } catch (error) {
-      // If we can't parse, continue with normal handling
+    // Check if this is a reorder operation by looking at the drag effect or types
+    // Don't access getData during dragover as it's not reliable in all browsers
+    const types = Array.from(e.dataTransfer.types);
+    if (types.includes('application/reorder')) {
+      return; // Let reorder events pass through
     }
     
     e.preventDefault();
@@ -84,6 +79,12 @@ export function DroppableExamSlot({ onDrop, disabled = false, children }: Droppa
 
   const handleDrop = (e: React.DragEvent) => {
     if (disabled) return;
+    
+    // Check if this is a reorder operation
+    const types = Array.from(e.dataTransfer.types);
+    if (types.includes('application/reorder')) {
+      return; // Let reorder events pass through
+    }
     
     try {
       const dragDataStr = e.dataTransfer.getData('text/plain');
