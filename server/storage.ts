@@ -388,15 +388,15 @@ export class DatabaseStorage implements IStorage {
           ownerId: schools.ownerId,
         },
         examinerId: timetables.examinerId,
-        examinerFirstName: sql<string | null>`examiner_users.first_name`,
-        examinerLastName: sql<string | null>`examiner_users.last_name`,
-        examinerEmail: sql<string | null>`examiner_users.email`,
-        examinerPhone: sql<string | null>`NULL`
+        examinerFirstName: sql<string | null>`examiner_records.first_name`,
+        examinerLastName: sql<string | null>`examiner_records.last_name`,
+        examinerEmail: sql<string | null>`examiner_records.email`,
+        examinerPhone: sql<string | null>`examiner_records.phone`
       })
       .from(timetables)
       .leftJoin(venues, eq(timetables.venueId, venues.id))
       .leftJoin(schools, eq(timetables.schoolId, schools.id))
-      .leftJoin(sql`users as examiner_users`, sql`${timetables.examinerId} = examiner_users.id`)
+      .leftJoin(sql`examiners as examiner_records`, sql`${timetables.examinerId} = examiner_records.id`)
       .where(eq(timetables.id, id));
 
     if (timetableResult.length === 0) {
@@ -1409,29 +1409,34 @@ export class DatabaseStorage implements IStorage {
     await db.update(examiners).set({ isActive: false, updatedAt: new Date() }).where(eq(examiners.id, id));
   }
 
-  async assignExaminerToTimetable(timetableId: string, examinerId: string, numberOfDays: number): Promise<Timetable> {
+  async assignExaminerToTimetable(timetableId: string, userId: string, numberOfDays: number): Promise<Timetable> {
     // Check if user exists and has examiner role
-    const [user] = await db.select().from(users).where(eq(users.id, examinerId));
+    const [user] = await db.select().from(users).where(eq(users.id, userId));
     if (!user) {
       throw new Error('User not found');
     }
 
     // Check if user has examiner role
-    const userRoles = await this.getUserRoles(examinerId);
+    const userRoles = await this.getUserRoles(userId);
     const allRoles = [user.role, ...userRoles.map(ur => ur.role)];
     
     if (!allRoles.includes("examiner")) {
       throw new Error('User does not have examiner role');
     }
 
-    // Use default daily rate (£300) - this could be made configurable later
-    const defaultDailyRate = 30000; // £300 in cents
-    const examinerCost = defaultDailyRate * numberOfDays;
+    // Find the examiner record linked to this user
+    const [examiner] = await db.select().from(examiners).where(eq(examiners.email, user.email));
+    if (!examiner) {
+      throw new Error('No examiner record found for this user');
+    }
+
+    // Calculate examiner cost using their daily rate
+    const examinerCost = examiner.dailyRate * numberOfDays;
 
     const [updated] = await db
       .update(timetables)
       .set({ 
-        examinerId, 
+        examinerId: examiner.id, // Use examiner ID, not user ID
         examinerCost,
         status: 'examiner_assigned',
         updatedAt: new Date() 
@@ -1442,8 +1447,6 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllTimetablesWithDetails(): Promise<any[]> {
-    const examinerUsers = users; // Create an alias for examiner users
-    
     const result = await db
       .select({
         id: timetables.id,
@@ -1460,13 +1463,13 @@ export class DatabaseStorage implements IStorage {
         schoolName: schools.name,
         schoolOwner: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
         venueName: venues.name,
-        examinerName: sql<string>`examiner_users.first_name || ' ' || examiner_users.last_name`,
+        examinerName: sql<string>`examiner_records.first_name || ' ' || examiner_records.last_name`,
       })
       .from(timetables)
       .leftJoin(schools, eq(timetables.schoolId, schools.id))
       .leftJoin(users, eq(schools.ownerId, users.id))
       .leftJoin(venues, eq(timetables.venueId, venues.id))
-      .leftJoin(sql`users as examiner_users`, sql`${timetables.examinerId} = examiner_users.id`)
+      .leftJoin(sql`examiners as examiner_records`, sql`${timetables.examinerId} = examiner_records.id`)
       .orderBy(desc(timetables.createdAt));
 
     return result;
