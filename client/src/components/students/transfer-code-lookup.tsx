@@ -26,7 +26,7 @@ export function TransferCodeLookup() {
 
   const approveMutation = useMutation({
     mutationFn: async (data: { transferId: string; approved: boolean; notes?: string }) => {
-      return apiRequest('POST', `/api/student-transfers/${data.transferId}/approve`, { 
+      return apiRequest(`/api/student-transfers/${data.transferId}/approve`, 'POST', { 
         approved: data.approved, 
         notes: data.notes 
       });

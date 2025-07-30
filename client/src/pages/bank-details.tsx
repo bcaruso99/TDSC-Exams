@@ -40,7 +40,7 @@ export default function BankDetailsManagement() {
   });
 
   const createMutation = useMutation({
-    mutationFn: (data: any) => apiRequest("POST", "/api/admin/bank-details", data),
+    mutationFn: (data: any) => apiRequest("/api/admin/bank-details", "POST", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/bank-details"] });
       toast({ title: "Bank details created successfully" });
@@ -54,7 +54,7 @@ export default function BankDetailsManagement() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: any }) => 
-      apiRequest("PUT", `/api/admin/bank-details/${id}`, data),
+      apiRequest(`/api/admin/bank-details/${id}`, "PUT", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/bank-details"] });
       toast({ title: "Bank details updated successfully" });
@@ -66,7 +66,7 @@ export default function BankDetailsManagement() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => apiRequest("DELETE", `/api/admin/bank-details/${id}`),
+    mutationFn: (id: string) => apiRequest(`/api/admin/bank-details/${id}`, "DELETE"),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/bank-details"] });
       toast({ title: "Bank details deleted successfully" });

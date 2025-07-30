@@ -32,8 +32,7 @@ export default function SchoolOnboarding() {
 
   const createSchoolMutation = useMutation({
     mutationFn: async (data: SchoolFormData) => {
-      const response = await apiRequest('POST', '/api/schools', data);
-      return await response.json();
+      return apiRequest('/api/schools', 'POST', data);
     },
     onSuccess: () => {
       toast({

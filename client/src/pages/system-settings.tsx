@@ -51,7 +51,7 @@ export default function SystemSettings() {
 
   const updateSettingMutation = useMutation({
     mutationFn: async ({ key, value, description }: { key: string; value: string; description: string }) => {
-      const res = await apiRequest('PUT', `/api/admin/system-settings/${key}`, {
+      const res = await apiRequest(`/api/admin/system-settings/${key}`, 'PUT', {
         value,
         description,
       });

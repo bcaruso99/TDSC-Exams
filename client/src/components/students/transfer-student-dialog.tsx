@@ -25,7 +25,7 @@ export function TransferStudentDialog({ student, trigger }: TransferStudentDialo
   const transferMutation = useMutation({
     mutationFn: async (data: { studentId: string; reason: string }) => {
       console.log('Making transfer request with data:', data);
-      return apiRequest('POST', '/api/student-transfers', data);
+      return apiRequest('/api/student-transfers', 'POST', data);
     },
     onSuccess: async (response: Response) => {
       const transfer = await response.json();
