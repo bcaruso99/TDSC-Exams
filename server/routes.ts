@@ -2124,8 +2124,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userRoles = await storage.getUserRoles(userId);
       const allRoles = [user?.role, ...userRoles.map(ur => ur.role)];
       
-      if (!allRoles.includes("examiner")) {
-        return res.status(403).json({ message: "Only examiners can create student results" });
+      if (!allRoles.includes("examiner") && user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only examiners and admins can create student results" });
       }
       
       const resultData = insertStudentResultSchema.parse(req.body);
@@ -2137,15 +2137,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/marking/student-results/:resultId', isAuthenticated, async (req: any, res) => {
+  // Update student result by slot assignment ID
+  app.put('/api/marking/student-results/:slotAssignmentId', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
       const userRoles = await storage.getUserRoles(userId);
       const allRoles = [user?.role, ...userRoles.map(ur => ur.role)];
       
-      if (!allRoles.includes("examiner")) {
-        return res.status(403).json({ message: "Only examiners can update student results" });
+      if (!allRoles.includes("examiner") && user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only examiners and admins can update student results" });
+      }
+      
+      // Find existing result by slot assignment ID
+      const existingResult = await storage.getStudentResultBySlotAssignmentId(req.params.slotAssignmentId);
+      if (!existingResult) {
+        return res.status(404).json({ message: "Student result not found" });
+      }
+      
+      const resultData = req.body;
+      const result = await storage.updateStudentResult(existingResult.id, resultData);
+      res.json(result);
+    } catch (error) {
+      console.error("Error updating student result:", error);
+      res.status(400).json({ message: "Failed to update student result" });
+    }
+  });
+
+  app.put('/api/marking/student-results/by-id/:resultId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const userRoles = await storage.getUserRoles(userId);
+      const allRoles = [user?.role, ...userRoles.map(ur => ur.role)];
+      
+      if (!allRoles.includes("examiner") && user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only examiners and admins can update student results" });
       }
       
       const resultData = req.body;

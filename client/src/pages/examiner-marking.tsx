@@ -179,19 +179,28 @@ export default function ExaminerMarking() {
         });
       }
       
-      // Calculate total marks and create result
+      // Calculate total marks and upsert result
       const totalMarks = markEntries.reduce((sum, mark) => {
         return sum + (mark.isAbsent ? 0 : (mark.marksAwarded || 0));
       }, 0);
       
       const isAbsent = markEntries.every(mark => mark.isAbsent);
       
-      await apiRequest("/api/marking/student-results", "POST", {
-        slotAssignmentId,
-        totalMarks: isAbsent ? null : totalMarks,
-        isAbsent,
-        finalGrade: null, // To be calculated by admin based on grade boundaries
-      });
+      // Try to update existing result first, create if doesn't exist
+      try {
+        await apiRequest(`/api/marking/student-results/${slotAssignmentId}`, "PUT", {
+          totalMarks: isAbsent ? null : totalMarks,
+          isAbsent,
+        });
+      } catch (error) {
+        // If result doesn't exist, create it
+        await apiRequest("/api/marking/student-results", "POST", {
+          slotAssignmentId,
+          totalMarks: isAbsent ? null : totalMarks,
+          isAbsent,
+          finalGrade: null,
+        });
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/examiner/timetables", timetableId, "students"] });
@@ -393,6 +402,27 @@ export default function ExaminerMarking() {
                       <p className="text-xs text-muted-foreground" data-testid={`text-time-${student.slotAssignmentId}`}>
                         {format(new Date(`2000-01-01T${student.slot.startTime}`), "HH:mm")}
                       </p>
+                      {/* Total Score and Grade Display */}
+                      {student.result && (
+                        <div className="mt-2 pt-2 border-t">
+                          {student.result.isAbsent ? (
+                            <p className="text-xs font-medium text-red-600">
+                              Absent
+                            </p>
+                          ) : (
+                            <>
+                              <p className="text-xs font-medium text-primary">
+                                Score: {student.result.totalMarks || 0}/{student.markscheme?.sections?.reduce((sum, section) => sum + section.targetScore, 0) || 0}
+                              </p>
+                              {student.result.finalGrade && (
+                                <p className="text-xs font-medium text-green-600">
+                                  Grade: {student.result.finalGrade}
+                                </p>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </CardContent>
                 </Card>
