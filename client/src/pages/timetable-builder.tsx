@@ -63,7 +63,7 @@ export default function TimetableBuilder() {
 
   const updateTimetableMutation = useMutation({
     mutationFn: async (data: { name?: string; status?: string }) => {
-      const res = await apiRequest("PUT", `/api/timetables/${timetableId}`, data);
+      const res = await apiRequest(`/api/timetables/${timetableId}`, "PUT", data);
       return res.json();
     },
     onSuccess: () => {
@@ -97,7 +97,7 @@ export default function TimetableBuilder() {
   const addBreakMutation = useMutation({
     mutationFn: async () => {
       const nextSortOrder = (timetableData?.timeSlots?.length || 0) + 1;
-      const res = await apiRequest("POST", `/api/timetables/${timetableId}/slots`, {
+      const res = await apiRequest(`/api/timetables/${timetableId}/slots`, "POST", {
         type: "break",
         startTime: "10:00",
         duration: 15,
@@ -136,7 +136,7 @@ export default function TimetableBuilder() {
   const addLunchMutation = useMutation({
     mutationFn: async () => {
       const nextSortOrder = (timetableData?.timeSlots?.length || 0) + 1;
-      const res = await apiRequest("POST", `/api/timetables/${timetableId}/slots`, {
+      const res = await apiRequest(`/api/timetables/${timetableId}/slots`, "POST", {
         type: "lunch",
         startTime: "12:00",
         duration: 60,
