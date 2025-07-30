@@ -2029,6 +2029,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Finalize timetable results (examiner only)
+  app.post('/api/examiner/timetables/:timetableId/finalize', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const userRoles = await storage.getUserRoles(userId);
+      const allRoles = [user?.role, ...userRoles.map(ur => ur.role)];
+      
+      if (!allRoles.includes("examiner")) {
+        return res.status(403).json({ message: "Only examiners can finalize results" });
+      }
+      
+      const timetableId = req.params.timetableId;
+      
+      // Get all students for this timetable to validate completion
+      const students = await storage.getStudentsForMarking(timetableId);
+      
+      // Check if all students have results (marked or absent)
+      const incompleteStudents = students.filter(student => !student.result);
+      if (incompleteStudents.length > 0) {
+        return res.status(400).json({ 
+          message: `Cannot finalize: ${incompleteStudents.length} student(s) not yet marked or marked absent` 
+        });
+      }
+      
+      // Calculate grades for all students based on grade boundaries
+      for (const student of students) {
+        if (student.result && !student.result.isAbsent && student.result.totalMarks !== null) {
+          // Get grade boundaries for this qualification
+          const boundaries = await storage.getGradeBoundariesByQualificationId(student.qualification.id);
+          
+          if (boundaries && boundaries.length > 0) {
+            // Sort boundaries by minimum marks descending to find the right grade
+            const sortedBoundaries = boundaries.sort((a, b) => b.minScore - a.minScore);
+            const grade = sortedBoundaries.find(boundary => student.result.totalMarks >= boundary.minScore);
+            
+            if (grade) {
+              // Update the result with the calculated grade
+              await storage.updateStudentResult(student.result.id, {
+                finalGrade: grade.gradeName,
+                isFinalized: true
+              });
+            }
+          }
+        } else if (student.result && student.result.isAbsent) {
+          // Mark absent students as finalized without grade
+          await storage.updateStudentResult(student.result.id, {
+            isFinalized: true
+          });
+        }
+      }
+      
+      // Update timetable status to "assessed"
+      await storage.updateTimetableStatus(timetableId, "assessed");
+      
+      res.json({ message: "Results finalized successfully", gradesCalculated: true });
+    } catch (error) {
+      console.error("Error finalizing results:", error);
+      res.status(500).json({ message: "Failed to finalize results" });
+    }
+  });
+
   // Student marking routes
   app.get('/api/marking/student-marks/:slotAssignmentId', isAuthenticated, async (req: any, res) => {
     try {

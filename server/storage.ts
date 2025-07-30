@@ -2078,6 +2078,16 @@ export class DatabaseStorage implements IStorage {
     await db.delete(gradeBoundaries).where(eq(gradeBoundaries.id, id));
   }
 
+  // Update timetable status
+  async updateTimetableStatus(id: string, status: string): Promise<Timetable> {
+    const [timetable] = await db
+      .update(timetables)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(timetables.id, id))
+      .returning();
+    return timetable;
+  }
+
   async getStudentMarksBySlotAssignmentId(slotAssignmentId: string): Promise<(StudentMark & { section: MarkschemeSection })[]> {
     return await db.select({
       id: studentMarks.id,

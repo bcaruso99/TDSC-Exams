@@ -32,7 +32,8 @@ import {
   BookOpen,
   ClipboardCheck,
   FileText,
-  User
+  User,
+  Award
 } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -266,6 +267,27 @@ export default function ExaminerMarking() {
     return selectedStudent.markscheme.sections.reduce((sum, section) => sum + section.targetScore, 0);
   };
 
+  // Finalize results mutation
+  const finalizeResultsMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest(`/api/examiner/timetables/${timetableId}/finalize`, "POST", {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/examiner/timetables", timetableId, "students"] });
+      toast({
+        title: "Success",
+        description: "Results finalized successfully. Grades have been calculated and timetable status updated to assessed.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to finalize results",
+        variant: "destructive",
+      });
+    },
+  });
+
   const isStudentAbsent = () => {
     // First check if there's an overall absence status in the result
     if (selectedStudent?.result?.isAbsent) {
@@ -275,6 +297,18 @@ export default function ExaminerMarking() {
     // Otherwise check if any individual section is marked as absent
     const marks = getCurrentStudentMarks();
     return Object.values(marks).some((mark: StudentMark) => mark.isAbsent);
+  };
+
+  // Check if all students are marked (either with scores or marked absent)
+  const areAllStudentsMarked = () => {
+    if (!students) return false;
+    return students.every(student => student.result);
+  };
+
+  // Check if all students are finalized
+  const areAllStudentsFinalized = () => {
+    if (!students) return false;
+    return students.every(student => student.result?.isFinalized);
   };
 
   // Early return for missing timetableId
@@ -365,6 +399,28 @@ export default function ExaminerMarking() {
             <Save className="h-4 w-4 mr-2" />
             {saveMarksMutation.isPending ? "Saving..." : "Save Marks"}
           </Button>
+          
+          {areAllStudentsFinalized() ? (
+            <Badge className="bg-green-100 text-green-800 px-3 py-1" data-testid="badge-results-finalized">
+              <CheckCircle2 className="h-4 w-4 mr-1" />
+              Results Finalized
+            </Badge>
+          ) : areAllStudentsMarked() ? (
+            <Button
+              onClick={() => finalizeResultsMutation.mutate()}
+              disabled={finalizeResultsMutation.isPending}
+              className="bg-green-600 hover:bg-green-700"
+              data-testid="button-finalize-results"
+            >
+              <Award className="h-4 w-4 mr-2" />
+              {finalizeResultsMutation.isPending ? "Finalizing..." : "Finalize Results"}
+            </Button>
+          ) : (
+            <Badge variant="outline" className="px-3 py-1" data-testid="badge-marking-in-progress">
+              <AlertCircle className="h-4 w-4 mr-1" />
+              Marking In Progress ({students.filter(s => s.result).length}/{students.length} complete)
+            </Badge>
+          )}
         </div>
       </div>
 
