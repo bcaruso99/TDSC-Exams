@@ -91,14 +91,9 @@ interface StudentMark {
 }
 
 export default function ExaminerMarking() {
-  // Add immediate console log to test if component renders
-  console.log("ExaminerMarking component is rendering!");
-  
   const [, params] = useRoute("/examiner/marking/:timetableId");
   const timetableId = params?.timetableId;
   const { toast } = useToast();
-  
-  console.log("Route params:", params, "timetableId:", timetableId);
   
   const [selectedStudentIndex, setSelectedStudentIndex] = useState(0);
   const [studentMarks, setStudentMarks] = useState<Record<string, Record<string, StudentMark>>>({});
@@ -110,7 +105,7 @@ export default function ExaminerMarking() {
     enabled: !!timetableId,
   });
 
-  console.log("Query state:", { studentsLoading, studentsError, studentsCount: students?.length });
+
 
   const selectedStudent = students && students.length > 0 ? students[selectedStudentIndex] : null;
 
@@ -178,7 +173,7 @@ export default function ExaminerMarking() {
         await apiRequest("/api/marking/student-marks", "POST", {
           slotAssignmentId,
           sectionId: mark.sectionId,
-          marksAwarded: mark.marksAwarded,
+          score: mark.marksAwarded || 0,
           isAbsent: mark.isAbsent,
           comments: mark.comments,
         });
@@ -266,7 +261,6 @@ export default function ExaminerMarking() {
 
   // Early return for missing timetableId
   if (!timetableId) {
-    console.log("No timetableId found, returning early");
     return (
       <div className="container mx-auto p-6 space-y-6">
         <div className="text-center">

@@ -2056,8 +2056,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userRoles = await storage.getUserRoles(userId);
       const allRoles = [user?.role, ...userRoles.map(ur => ur.role)];
       
-      if (!allRoles.includes("examiner")) {
-        return res.status(403).json({ message: "Only examiners can create student marks" });
+      if (!allRoles.includes("examiner") && user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only examiners and admins can create student marks" });
       }
       
       const markData = insertStudentMarkSchema.parse({
@@ -2081,8 +2081,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userRoles = await storage.getUserRoles(userId);
       const allRoles = [user?.role, ...userRoles.map(ur => ur.role)];
       
-      if (!allRoles.includes("examiner")) {
-        return res.status(403).json({ message: "Only examiners can update student marks" });
+      if (!allRoles.includes("examiner") && user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only examiners and admins can update student marks" });
       }
       
       const { score } = req.body;
