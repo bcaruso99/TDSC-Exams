@@ -2159,93 +2159,82 @@ export class DatabaseStorage implements IStorage {
 
 
   async getStudentsForMarking(timetableId: string): Promise<any[]> {
-    // Get all slot assignments for this timetable with student and marking details
-    const results = await db.select({
-      slotAssignmentId: slotAssignments.id,
-      student: {
-        id: students.id,
-        studentId: students.studentId,
-        firstName: students.firstName,
-        lastName: students.lastName,
-      },
-      qualification: {
-        id: qualifications.id,
-        level: qualifications.level,
-        genre: qualifications.genre,
-        assessmentType: qualifications.assessmentType,
-      },
-      slot: {
-        id: timeSlots.id,
-        startTime: timeSlots.startTime,
-        type: timeSlots.type,
-      },
-      markscheme: {
-        id: markschemes.id,
-        name: markschemes.name,
-      }
-    })
-    .from(slotAssignments)
-    .innerJoin(students, eq(slotAssignments.studentId, students.id))
-    .innerJoin(qualifications, eq(slotAssignments.qualificationId, qualifications.id))
-    .leftJoin(markschemes, eq(qualifications.id, markschemes.qualificationId))
-    .innerJoin(timeSlots, eq(slotAssignments.slotId, timeSlots.id))
-    .where(eq(timeSlots.timetableId, timetableId))
-    .orderBy(asc(timeSlots.startTime), asc(students.lastName), asc(students.firstName));
+    // Step 1: Get time slots for this timetable
+    const timeSlotList = await db.select().from(timeSlots).where(eq(timeSlots.timetableId, timetableId));
+    
+    if (timeSlotList.length === 0) {
+      return [];
+    }
+    
+    const slotIds = timeSlotList.map(slot => slot.id);
+    
+    // Step 2: Get slot assignments for these slots
+    const assignmentList = await db.select().from(slotAssignments).where(inArray(slotAssignments.slotId, slotIds));
 
-    // Enhance results with markscheme sections and existing marks/results
-    const enhancedResults = [];
-    for (const result of results) {
-      let markschemeWithSections = null;
+    // Step 3: Build results by fetching related data individually
+    const results = [];
+    for (const assignment of assignmentList) {
+      // Get student
+      const [student] = await db.select().from(students).where(eq(students.id, assignment.studentId));
       
-      if (result.markscheme?.id) {
-        // Get markscheme sections
-        const sections = await db.select({
-          id: markschemeSections.id,
-          name: markschemeSections.name,
-          targetScore: markschemeSections.targetScore,
-          sortOrder: markschemeSections.sortOrder,
-        })
-        .from(markschemeSections)
-        .where(eq(markschemeSections.markschemeId, result.markscheme.id))
-        .orderBy(asc(markschemeSections.sortOrder));
-
-        markschemeWithSections = {
-          ...result.markscheme,
-          sections
-        };
+      // Get qualification
+      const [qualification] = await db.select().from(qualifications).where(eq(qualifications.id, assignment.qualificationId));
+      
+      // Get slot (find from our existing list)
+      const slot = timeSlotList.find(s => s.id === assignment.slotId);
+      
+      // Get markscheme
+      const [markscheme] = await db.select().from(markschemes).where(eq(markschemes.qualificationId, assignment.qualificationId));
+      
+      let markschemeWithSections = null;
+      if (markscheme) {
+        const sections = await db.select().from(markschemeSections)
+          .where(eq(markschemeSections.markschemeId, markscheme.id))
+          .orderBy(asc(markschemeSections.sortOrder));
+        
+        markschemeWithSections = { ...markscheme, sections };
       }
 
-      // Get existing marks for this student
-      const marks = await db.select({
-        id: studentMarks.id,
-        sectionId: studentMarks.sectionId,
-        marksAwarded: studentMarks.marksAwarded,
-        isAbsent: studentMarks.isAbsent,
-        comments: studentMarks.comments,
-      })
-      .from(studentMarks)
-      .where(eq(studentMarks.slotAssignmentId, result.slotAssignmentId));
+      // Get existing marks
+      const marks = await db.select().from(studentMarks)
+        .where(eq(studentMarks.slotAssignmentId, assignment.id));
 
-      // Get existing result for this student
-      const [studentResult] = await db.select({
-        id: studentResults.id,
-        totalMarks: studentResults.totalMarks,
-        finalGrade: studentResults.finalGrade,
-        isAbsent: studentResults.isAbsent,
-        isFinalized: studentResults.isFinalized,
-      })
-      .from(studentResults)
-      .where(eq(studentResults.slotAssignmentId, result.slotAssignmentId));
+      // Get existing result
+      const [result] = await db.select().from(studentResults)
+        .where(eq(studentResults.slotAssignmentId, assignment.id));
 
-      enhancedResults.push({
-        ...result,
+      results.push({
+        slotAssignmentId: assignment.id,
+        student: {
+          id: student.id,
+          studentId: student.studentId,
+          firstName: student.firstName,
+          lastName: student.lastName,
+        },
+        qualification: {
+          id: qualification.id,
+          level: qualification.level,
+          genre: qualification.genre,
+          assessmentType: qualification.assessmentType,
+        },
+        slot: {
+          id: slot.id,
+          startTime: slot.startTime,
+          type: slot.type,
+        },
         markscheme: markschemeWithSections,
         marks,
-        result: studentResult || null,
+        result: result || null,
       });
     }
 
-    return enhancedResults;
+    // Sort results by slot start time, then by student name
+    return results.sort((a, b) => {
+      const timeA = a.slot.startTime;
+      const timeB = b.slot.startTime;
+      if (timeA !== timeB) return timeA.localeCompare(timeB);
+      return a.student.lastName.localeCompare(b.student.lastName);
+    });
   }
 }
 
