@@ -290,7 +290,7 @@ export default function AddSlotModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-hidden flex flex-col">
+      <DialogContent className="sm:max-w-lg max-h-[95vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle>
             {selectedSlotType === "exam" ? "Add Exam Slot" : 
@@ -299,7 +299,7 @@ export default function AddSlotModal({
         </DialogHeader>
         
         <Form {...form}>
-          <div className="space-y-4 overflow-y-auto flex-1 pr-2" data-testid="form-add-slot">
+          <div className="space-y-4 overflow-y-auto flex-1 pr-2 min-h-0" data-testid="form-add-slot">
             {/* Slot Type Selection (System Admin Only) */}
             {isSystemAdmin && (
               <FormField
