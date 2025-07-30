@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { 
@@ -21,7 +22,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { Link, useLocation } from "wouter";
-import { Calendar, Users, MapPin, Home, ChevronDown, GraduationCap, Building2, UserCog, UserCheck, CreditCard, Menu, Settings, Landmark, ClipboardCheck } from "lucide-react";
+import { Calendar, Users, MapPin, Home, ChevronDown, ChevronRight, GraduationCap, Building2, UserCog, UserCheck, CreditCard, Menu, Settings, Landmark, ClipboardCheck } from "lucide-react";
 
 // Top Header Component
 function TopHeader() {
@@ -105,11 +106,24 @@ function TopHeader() {
 function AppSidebar() {
   const { user } = useAuth();
   const [location] = useLocation();
+  
+  // State for collapsible sections
+  const [schoolSectionOpen, setSchoolSectionOpen] = useState(true);
+  const [adminSectionOpen, setAdminSectionOpen] = useState(true);
+  const [examinerSectionOpen, setExaminerSectionOpen] = useState(true);
 
   // Check if user has examiner role (either primary or additional)
   const hasExaminerRole = user?.role === "examiner" || (user?.roles && (user as any).roles.includes("examiner"));
 
-  const baseNavItems = user?.role === "system_admin" ? [
+  // Define menu items by role groups
+  const schoolNavItems = [
+    { href: "/", label: "Dashboard", icon: Home },
+    { href: "/timetables", label: "Timetables", icon: Calendar },
+    { href: "/students", label: "Students", icon: Users },
+    { href: "/venues", label: "Venues", icon: MapPin },
+  ];
+
+  const systemAdminNavItems = [
     { href: "/", label: "Admin Dashboard", icon: Home },
     { href: "/qualifications", label: "Qualification Management", icon: GraduationCap },
     { href: "/qualification-attributes", label: "Qualification Attributes", icon: GraduationCap },
@@ -118,24 +132,14 @@ function AppSidebar() {
     { href: "/users", label: "User Management", icon: UserCog },
     { href: "/examiner-management", label: "User Role Management", icon: UserCheck },
     { href: "/examiner-admin", label: "Examiner Administration", icon: UserCog },
-    { href: "/examiner-dashboard", label: "Examiner Dashboard", icon: ClipboardCheck },
     { href: "/payment-management", label: "Payment Management", icon: CreditCard },
     { href: "/system-settings", label: "System Settings", icon: Settings },
     { href: "/timetables", label: "All Timetables", icon: Calendar },
-  ] : [
-    { href: "/", label: "Dashboard", icon: Home },
-    { href: "/timetables", label: "Timetables", icon: Calendar },
-    { href: "/students", label: "Students", icon: Users },
-    { href: "/venues", label: "Venues", icon: MapPin },
   ];
 
-  // Add examiner dashboard for non-admin users who have examiner role
-  const navItems = hasExaminerRole && user?.role !== "system_admin"
-    ? [
-        ...baseNavItems,
-        { href: "/examiner-dashboard", label: "Examiner Dashboard", icon: ClipboardCheck },
-      ]
-    : baseNavItems;
+  const examinerNavItems = [
+    { href: "/examiner-dashboard", label: "Examiner Dashboard", icon: ClipboardCheck },
+  ];
 
   const isActive = (href: string) => {
     if (href === "/") {
@@ -167,32 +171,137 @@ function AppSidebar() {
       </SidebarHeader>
       
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>
-            {user?.role === "system_admin" ? "Admin Navigation" : "Navigation"}
-          </SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton 
-                      asChild
-                      isActive={isActive(item.href)}
-                      data-testid={`sidebar-${item.label.toLowerCase().replace(/\s+/g, '-')}`}
-                    >
-                      <Link href={item.href}>
-                        <Icon className="h-4 w-4" />
-                        <span>{item.label}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {/* School Options Group - Show for school_admin and dance_board users */}
+        {(user?.role === "school_admin" || user?.role === "dance_board") && (
+          <SidebarGroup>
+            <SidebarGroupLabel asChild>
+              <Button
+                variant="ghost"
+                className="w-full justify-between px-2 py-1 h-auto font-medium text-left hover:bg-transparent"
+                onClick={() => setSchoolSectionOpen(!schoolSectionOpen)}
+                data-testid="toggle-school-section"
+              >
+                <span>School Options</span>
+                {schoolSectionOpen ? (
+                  <ChevronDown className="h-4 w-4" />
+                ) : (
+                  <ChevronRight className="h-4 w-4" />
+                )}
+              </Button>
+            </SidebarGroupLabel>
+            {schoolSectionOpen && (
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {schoolNavItems.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <SidebarMenuItem key={item.href}>
+                        <SidebarMenuButton 
+                          asChild
+                          isActive={isActive(item.href)}
+                          data-testid={`sidebar-${item.label.toLowerCase().replace(/\s+/g, '-')}`}
+                        >
+                          <Link href={item.href}>
+                            <Icon className="h-4 w-4" />
+                            <span>{item.label}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            )}
+          </SidebarGroup>
+        )}
+
+        {/* System Admin Options Group - Show only for system_admin users */}
+        {user?.role === "system_admin" && (
+          <SidebarGroup>
+            <SidebarGroupLabel asChild>
+              <Button
+                variant="ghost"
+                className="w-full justify-between px-2 py-1 h-auto font-medium text-left hover:bg-transparent"
+                onClick={() => setAdminSectionOpen(!adminSectionOpen)}
+                data-testid="toggle-admin-section"
+              >
+                <span>System Admin</span>
+                {adminSectionOpen ? (
+                  <ChevronDown className="h-4 w-4" />
+                ) : (
+                  <ChevronRight className="h-4 w-4" />
+                )}
+              </Button>
+            </SidebarGroupLabel>
+            {adminSectionOpen && (
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {systemAdminNavItems.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <SidebarMenuItem key={item.href}>
+                        <SidebarMenuButton 
+                          asChild
+                          isActive={isActive(item.href)}
+                          data-testid={`sidebar-${item.label.toLowerCase().replace(/\s+/g, '-')}`}
+                        >
+                          <Link href={item.href}>
+                            <Icon className="h-4 w-4" />
+                            <span>{item.label}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            )}
+          </SidebarGroup>
+        )}
+
+        {/* Examiner Options Group - Show for users with examiner role */}
+        {hasExaminerRole && (
+          <SidebarGroup>
+            <SidebarGroupLabel asChild>
+              <Button
+                variant="ghost"
+                className="w-full justify-between px-2 py-1 h-auto font-medium text-left hover:bg-transparent"
+                onClick={() => setExaminerSectionOpen(!examinerSectionOpen)}
+                data-testid="toggle-examiner-section"
+              >
+                <span>Examiner Options</span>
+                {examinerSectionOpen ? (
+                  <ChevronDown className="h-4 w-4" />
+                ) : (
+                  <ChevronRight className="h-4 w-4" />
+                )}
+              </Button>
+            </SidebarGroupLabel>
+            {examinerSectionOpen && (
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {examinerNavItems.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <SidebarMenuItem key={item.href}>
+                        <SidebarMenuButton 
+                          asChild
+                          isActive={isActive(item.href)}
+                          data-testid={`sidebar-${item.label.toLowerCase().replace(/\s+/g, '-')}`}
+                        >
+                          <Link href={item.href}>
+                            <Icon className="h-4 w-4" />
+                            <span>{item.label}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            )}
+          </SidebarGroup>
+        )}
       </SidebarContent>
       
       <SidebarFooter>

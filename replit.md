@@ -267,3 +267,6 @@ The application follows a monorepo structure with clear separation between clien
 - **API Parameter Order Fix**: Corrected all API request calls to use proper parameter order (url, method, data)
 - **Persistent Inline Entry**: Modified inline form to remain open after saving for faster multiple entry workflow
 - **Auto-Focus Management**: Automatically sets focus back to level field after successful save for immediate next entry
+- **Collapsible Role-Based Navigation**: Reorganized navigation menu into three collapsible groups: School Options, System Admin, and Examiner Options
+- **Dynamic Menu Visibility**: Each navigation group only shows to users with appropriate roles, with collapsible headers for better organization
+- **Enhanced Navigation UX**: Added chevron indicators and smooth expand/collapse functionality for better user experience
