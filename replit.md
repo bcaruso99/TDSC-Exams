@@ -257,3 +257,11 @@ The application follows a monorepo structure with clear separation between clien
 - **Unified Timetable Preview**: Removed financial information from timetable preview for examiners, allowing them to use the same preview page as schools
 - **Dynamic Navigation**: Preview page navigation adapts based on user role - examiners go back to examiner dashboard, schools to timetables page
 - **Role-Based Data Loading**: Financial data queries are disabled for examiners to improve performance and maintain clean interface separation
+
+### July 30, 2025 - Inline Qualification Entry System
+- **Inline Table Entry Row**: Added fast qualification entry directly in the table without opening dialog modal
+- **Streamlined Form Interface**: Click-to-activate inline form with compact input fields and dropdown selectors
+- **Real-time Validation**: Immediate validation feedback with clear error messages for missing required fields
+- **Auto-reset After Creation**: Automatic form reset and hide functionality after successful qualification creation
+- **Enhanced User Experience**: Toggle between "add entry" prompt and full inline form for faster data entry workflow
+- **API Parameter Order Fix**: Corrected all API request calls to use proper parameter order (url, method, data)

@@ -60,6 +60,17 @@ export default function QualificationManagement() {
   const [searchTerm, setSearchTerm] = useState('');
   const [genreFilter, setGenreFilter] = useState('all');
   const [formKey, setFormKey] = useState(0); // Used to force form re-render
+  const [showInlineForm, setShowInlineForm] = useState(false);
+  const [inlineFormData, setInlineFormData] = useState({
+    level: '',
+    genre: '',
+    assessmentType: 'exam' as "exam" | "presentation" | "medal_test" | "rosette",
+    baseDuration: '',
+    studentQuantityBreakpoint: '',
+    maxDuration: '',
+    maxStudents: '',
+    examFee: ''
+  });
 
   const { data: qualifications = [], isLoading } = useQuery<Qualification[]>({
     queryKey: ["/api/qualifications"],
@@ -96,7 +107,7 @@ export default function QualificationManagement() {
       examFee: number; 
       isActive: boolean 
     }) => {
-      const res = await apiRequest("PUT", `/api/qualifications/${data.id}`, {
+      const res = await apiRequest(`/api/qualifications/${data.id}`, "PUT", {
         level: data.level,
         genre: data.genre,
         assessmentType: data.assessmentType,
@@ -152,7 +163,7 @@ export default function QualificationManagement() {
       examFee: number;
       saveAndAddAnother?: boolean;
     }) => {
-      const res = await apiRequest("POST", "/api/qualifications", {
+      const res = await apiRequest("/api/qualifications", "POST", {
         level: data.level,
         genre: data.genre,
         assessmentType: data.assessmentType,
@@ -171,6 +182,22 @@ export default function QualificationManagement() {
         title: "Success",
         description: "Qualification created successfully",
       });
+      
+      // Handle inline form reset
+      if (showInlineForm) {
+        setShowInlineForm(false);
+        setInlineFormData({
+          level: '',
+          genre: '',
+          assessmentType: 'exam',
+          baseDuration: '',
+          studentQuantityBreakpoint: '',
+          maxDuration: '',
+          maxStudents: '',
+          examFee: ''
+        });
+      }
+      
       if (!data.saveAndAddAnother) {
         setIsCreateDialogOpen(false);
       }
@@ -708,6 +735,200 @@ export default function QualificationManagement() {
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {/* Inline Entry Row */}
+                {showInlineForm ? (
+                  <TableRow className="bg-blue-50 border-blue-200" data-testid="inline-entry-row">
+                    <TableCell>
+                      <Select
+                        value={inlineFormData.level}
+                        onValueChange={(value) => setInlineFormData(prev => ({ ...prev, level: value }))}
+                      >
+                        <SelectTrigger className="h-8 text-sm" data-testid="inline-select-level">
+                          <SelectValue placeholder="Level" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {levels.map((level) => (
+                            <SelectItem key={level.id} value={level.name}>
+                              {level.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                    <TableCell>
+                      <Select
+                        value={inlineFormData.genre}
+                        onValueChange={(value) => setInlineFormData(prev => ({ ...prev, genre: value }))}
+                      >
+                        <SelectTrigger className="h-8 text-sm" data-testid="inline-select-genre">
+                          <SelectValue placeholder="Genre" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {genres.map((genre) => (
+                            <SelectItem key={genre.id} value={genre.name}>
+                              {genre.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                    <TableCell>
+                      <Select
+                        value={inlineFormData.assessmentType}
+                        onValueChange={(value) => setInlineFormData(prev => ({ ...prev, assessmentType: value as "exam" | "presentation" | "medal_test" | "rosette" }))}
+                      >
+                        <SelectTrigger className="h-8 text-sm" data-testid="inline-select-assessment">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {assessmentTypes.map((type) => (
+                            <SelectItem key={type.id} value={type.name}>
+                              {type.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        type="number"
+                        placeholder="Base min"
+                        value={inlineFormData.baseDuration}
+                        onChange={(e) => setInlineFormData(prev => ({ ...prev, baseDuration: e.target.value }))}
+                        className="h-8 text-sm"
+                        data-testid="inline-input-base-duration"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        type="number"
+                        placeholder="Breakpoint"
+                        value={inlineFormData.studentQuantityBreakpoint}
+                        onChange={(e) => setInlineFormData(prev => ({ ...prev, studentQuantityBreakpoint: e.target.value }))}
+                        className="h-8 text-sm"
+                        data-testid="inline-input-breakpoint"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        type="number"
+                        placeholder="Max min"
+                        value={inlineFormData.maxDuration}
+                        onChange={(e) => setInlineFormData(prev => ({ ...prev, maxDuration: e.target.value }))}
+                        className="h-8 text-sm"
+                        data-testid="inline-input-max-duration"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        type="number"
+                        placeholder="Max"
+                        value={inlineFormData.maxStudents}
+                        onChange={(e) => setInlineFormData(prev => ({ ...prev, maxStudents: e.target.value }))}
+                        className="h-8 text-sm"
+                        data-testid="inline-input-max-students"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <div className="relative">
+                        <span className="absolute left-2 top-1/2 transform -translate-y-1/2 text-xs text-gray-500">
+                          £
+                        </span>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          placeholder="Fee"
+                          value={inlineFormData.examFee}
+                          onChange={(e) => setInlineFormData(prev => ({ ...prev, examFee: e.target.value }))}
+                          className="h-8 text-sm pl-6"
+                          data-testid="inline-input-exam-fee"
+                        />
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="default" className="text-xs">
+                        Active
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex gap-1">
+                        <Button
+                          size="sm"
+                          variant="default"
+                          onClick={() => {
+                            const isValid = inlineFormData.level && inlineFormData.genre && 
+                              inlineFormData.baseDuration && inlineFormData.studentQuantityBreakpoint && 
+                              inlineFormData.maxDuration && inlineFormData.maxStudents && 
+                              inlineFormData.examFee;
+                            
+                            if (!isValid) {
+                              toast({
+                                title: "Validation Error",
+                                description: "Please fill in all required fields",
+                                variant: "destructive",
+                              });
+                              return;
+                            }
+
+                            createQualificationMutation.mutate({
+                              level: inlineFormData.level,
+                              genre: inlineFormData.genre,
+                              assessmentType: inlineFormData.assessmentType,
+                              baseDuration: parseInt(inlineFormData.baseDuration),
+                              durationPerStudent: 0, // Legacy field
+                              studentQuantityBreakpoint: parseInt(inlineFormData.studentQuantityBreakpoint),
+                              maxDuration: parseInt(inlineFormData.maxDuration),
+                              maxStudents: parseInt(inlineFormData.maxStudents),
+                              examFee: Math.round(parseFloat(inlineFormData.examFee) * 100),
+                              saveAndAddAnother: false,
+                            });
+                          }}
+                          disabled={createQualificationMutation.isPending}
+                          className="h-7 px-2 text-xs"
+                          data-testid="inline-button-save"
+                        >
+                          ✓
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setShowInlineForm(false);
+                            setInlineFormData({
+                              level: '',
+                              genre: '',
+                              assessmentType: 'exam',
+                              baseDuration: '',
+                              studentQuantityBreakpoint: '',
+                              maxDuration: '',
+                              maxStudents: '',
+                              examFee: ''
+                            });
+                          }}
+                          className="h-7 px-2 text-xs"
+                          data-testid="inline-button-cancel"
+                        >
+                          ✕
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  <TableRow className="bg-gray-50 hover:bg-gray-100 cursor-pointer border-dashed" data-testid="add-entry-row">
+                    <TableCell colSpan={10} className="text-center py-4">
+                      <Button
+                        variant="ghost"
+                        onClick={() => setShowInlineForm(true)}
+                        className="text-sm text-gray-600 hover:text-blue-600"
+                        data-testid="button-show-inline-form"
+                      >
+                        <Plus className="h-4 w-4 mr-2" />
+                        Click to add new qualification
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                )}
+                
                 {filteredAndSortedQualifications.map((qualification) => (
                   <TableRow key={qualification.id} data-testid={`qualification-row-${qualification.id}`}>
                     <TableCell className="font-medium">{qualification.level}</TableCell>
