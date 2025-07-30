@@ -241,9 +241,9 @@ export default function ExaminerDashboard() {
               </div>
               {selectedTimetable && (
                 <Link href={`/examiner/marking/${selectedTimetableId}`}>
-                  <Button size="sm" data-testid="button-start-marking">
+                  <Button size="sm" data-testid="button-enter-marks">
                     <ClipboardCheck className="h-4 w-4 mr-2" />
-                    Start Marking
+                    Enter Marks
                   </Button>
                 </Link>
               )}

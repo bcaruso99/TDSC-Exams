@@ -190,7 +190,7 @@ export default function ExaminerTimetableView() {
             }}
           >
             <CheckSquare className="h-5 w-5 mr-2" />
-            Start Marking
+            Enter Marks
           </Button>
           <Badge className={getStatusColor(timetable.status)} data-testid="badge-status">
             {getStatusLabel(timetable.status)}
