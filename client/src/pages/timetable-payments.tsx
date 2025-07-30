@@ -109,7 +109,7 @@ export default function TimetablePayments() {
 
   const createPaymentMutation = useMutation({
     mutationFn: async (data: CreatePaymentForm) => {
-      const res = await apiRequest("POST", `/api/timetables/${id}/payments`, {
+      const res = await apiRequest(`/api/timetables/${id}/payments`, "POST", {
         ...data,
         paymentMethod: "bank_transfer", // Bank transfer only in this form
         amount: Math.round(data.amount * 100), // Convert to cents
@@ -150,7 +150,7 @@ export default function TimetablePayments() {
 
   const confirmPaymentMutation = useMutation({
     mutationFn: async (paymentId: string) => {
-      await apiRequest("POST", `/api/payments/${paymentId}/confirm`);
+      await apiRequest(`/api/payments/${paymentId}/confirm`, "POST");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/timetables/${id}/payments`] });
@@ -182,7 +182,7 @@ export default function TimetablePayments() {
 
   const rejectPaymentMutation = useMutation({
     mutationFn: async ({ paymentId, notes }: { paymentId: string; notes?: string }) => {
-      await apiRequest("POST", `/api/payments/${paymentId}/reject`, { notes });
+      await apiRequest(`/api/payments/${paymentId}/reject`, "POST", { notes });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/timetables/${id}/payments`] });
