@@ -48,11 +48,36 @@ interface StudentForMarking {
     id: string;
     level: string;
     genre: string;
+    assessmentType: string;
   };
   slot: {
     id: string;
     startTime: string;
     type: string;
+  };
+  markscheme?: {
+    id: string;
+    name: string;
+    sections: Array<{
+      id: string;
+      name: string;
+      targetScore: number;
+      sortOrder: number;
+    }>;
+  };
+  marks?: Array<{
+    id: string;
+    sectionId: string;
+    marksAwarded: number | null;
+    isAbsent: boolean;
+    comments: string | null;
+  }>;
+  result?: {
+    id: string;
+    totalMarks: number | null;
+    finalGrade: string | null;
+    isAbsent: boolean;
+    isFinalized: boolean;
   };
 }
 
@@ -246,6 +271,8 @@ export default function ExaminerDashboard() {
                       <TableHead className="text-xs">ID</TableHead>
                       <TableHead className="text-xs">Qualification</TableHead>
                       <TableHead className="text-xs">Time</TableHead>
+                      <TableHead className="text-xs">Score</TableHead>
+                      <TableHead className="text-xs">Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -264,6 +291,40 @@ export default function ExaminerDashboard() {
                           </TableCell>
                           <TableCell className="text-xs" data-testid={`cell-time-${student.slotAssignmentId}`}>
                             {format(new Date(`2000-01-01T${student.slot.startTime}`), "HH:mm")}
+                          </TableCell>
+                          <TableCell className="text-xs" data-testid={`cell-score-${student.slotAssignmentId}`}>
+                            {student.result ? (
+                              student.result.isAbsent ? (
+                                <span className="text-red-600 font-medium">Absent</span>
+                              ) : (
+                                <span className="text-primary font-medium">
+                                  {student.result.totalMarks || 0}/{student.markscheme?.sections?.reduce((sum, section) => sum + section.targetScore, 0) || 0}
+                                </span>
+                              )
+                            ) : (
+                              <span className="text-muted-foreground">Not marked</span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-xs" data-testid={`cell-status-${student.slotAssignmentId}`}>
+                            {student.result ? (
+                              student.result.finalGrade ? (
+                                <Badge variant="default" className="text-xs">
+                                  {student.result.finalGrade}
+                                </Badge>
+                              ) : student.result.isFinalized ? (
+                                <Badge variant="outline" className="text-xs">
+                                  Finalized
+                                </Badge>
+                              ) : (
+                                <Badge variant="secondary" className="text-xs">
+                                  Marked
+                                </Badge>
+                              )
+                            ) : (
+                              <Badge variant="outline" className="text-xs text-muted-foreground">
+                                Pending
+                              </Badge>
+                            )}
                           </TableCell>
                         </TableRow>
                       ))}
