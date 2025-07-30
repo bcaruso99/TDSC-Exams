@@ -1496,20 +1496,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTimetablesForExaminer(userId: string): Promise<any[]> {
-    // First find the examiner record linked to this user
-    const [user] = await db.select().from(users).where(eq(users.id, userId));
-    if (!user) {
-      return [];
-    }
-
-    if (!user.email) {
-      return [];
-    }
-    const examiner = await this.getExaminerByEmail(user.email);
-    if (!examiner) {
-      return [];  
-    }
-
+    // Get timetables assigned to this user as examiner (user-based system)
     const result = await db
       .select({
         id: timetables.id,
@@ -1525,7 +1512,7 @@ export class DatabaseStorage implements IStorage {
       .from(timetables)
       .leftJoin(schools, eq(timetables.schoolId, schools.id))
       .leftJoin(venues, eq(timetables.venueId, venues.id))
-      .where(eq(timetables.examinerId, examiner.id))
+      .where(eq(timetables.examinerId, userId))
       .orderBy(desc(timetables.createdAt));
 
     return result;
@@ -1616,7 +1603,7 @@ export class DatabaseStorage implements IStorage {
         qualificationGenre: qualTable.genre,
         examDate: timetables.startDate,
         dayNumber: timeSlots.dayNumber,
-        examinerName: sql<string>`COALESCE(CONCAT(${examiners.firstName}, ' ', ${examiners.lastName}), 'Not assigned')`,
+        examinerName: sql<string>`COALESCE(CONCAT(${users.firstName}, ' ', ${users.lastName}), 'Not assigned')`,
         timetableName: timetables.name,
         schoolName: schools.name,
         status: sql<string>`
@@ -1632,7 +1619,7 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(timetables, eq(timeSlots.timetableId, timetables.id))
       .innerJoin(qualTable, eq(slotAssignments.qualificationId, qualTable.id))
       .innerJoin(schools, eq(timetables.schoolId, schools.id))
-      .leftJoin(examiners, eq(timetables.examinerId, examiners.id))
+      .leftJoin(users, eq(timetables.examinerId, users.id))
       .where(eq(slotAssignments.studentId, studentId))
       .orderBy(desc(timetables.startDate));
 
@@ -2107,6 +2094,7 @@ export class DatabaseStorage implements IStorage {
         id: markschemeSections.id,
         markschemeId: markschemeSections.markschemeId,
         name: markschemeSections.name,
+        description: markschemeSections.description,
         targetScore: markschemeSections.targetScore,
         sortOrder: markschemeSections.sortOrder,
         createdAt: markschemeSections.createdAt,
@@ -2168,31 +2156,7 @@ export class DatabaseStorage implements IStorage {
       .where(inArray(studentResults.slotAssignmentId, slotAssignmentIds));
   }
 
-  async getTimetablesForExaminer(examinerId: string): Promise<any[]> {
-    // Get timetables assigned to this examiner
-    const timetableResults = await db.select({
-      id: timetables.id,
-      title: timetables.title,
-      examDate: timetables.examDate,
-      status: timetables.status,
-      venue: {
-        id: venues.id,
-        name: venues.name,
-        address: venues.address,
-      },
-      school: {
-        id: schools.id,
-        name: schools.name,
-      }
-    })
-    .from(timetables)
-    .innerJoin(venues, eq(timetables.venueId, venues.id))
-    .innerJoin(schools, eq(timetables.schoolId, schools.id))
-    .where(eq(timetables.examinerId, examinerId))
-    .orderBy(desc(timetables.examDate));
 
-    return timetableResults;
-  }
 
   async getStudentsForMarking(timetableId: string): Promise<any[]> {
     // Get all slot assignments for this timetable with student and marking details
@@ -2212,7 +2176,7 @@ export class DatabaseStorage implements IStorage {
       slot: {
         id: timeSlots.id,
         startTime: timeSlots.startTime,
-        examType: timeSlots.examType,
+        type: timeSlots.type,
       }
     })
     .from(slotAssignments)
