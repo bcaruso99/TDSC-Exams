@@ -44,7 +44,7 @@ export default function Venues() {
 
   const createVenueMutation = useMutation({
     mutationFn: async (data: CreateVenueForm) => {
-      const res = await apiRequest("POST", "/api/venues", data);
+      const res = await apiRequest("/api/venues", "POST", data);
       return res.json();
     },
     onSuccess: () => {

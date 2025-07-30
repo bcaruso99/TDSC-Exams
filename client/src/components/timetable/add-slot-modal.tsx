@@ -90,7 +90,7 @@ export default function AddSlotModal({
     // Fetch default durations for breaks and lunches
     const fetchDefaultDurations = async () => {
       try {
-        const res = await apiRequest('GET', '/api/settings/default-durations');
+        const res = await apiRequest('/api/settings/default-durations', 'GET');
         const data = await res.json();
         setDefaultDurations(data);
       } catch (error) {
@@ -232,7 +232,7 @@ export default function AddSlotModal({
         };
       }
 
-      const res = await apiRequest("POST", `/api/timetables/${timetableId}/slots`, slotData);
+      const res = await apiRequest(`/api/timetables/${timetableId}/slots`, "POST", slotData);
       return res.json();
     },
     onSuccess: (_, variables) => {

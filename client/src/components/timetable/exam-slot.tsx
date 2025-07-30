@@ -20,7 +20,7 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
 
   const removeAssignmentMutation = useMutation({
     mutationFn: async ({ slotId, studentId }: { slotId: string; studentId: string }) => {
-      await apiRequest("DELETE", `/api/slots/${slotId}/assignments/${studentId}`);
+      await apiRequest(`/api/slots/${slotId}/assignments/${studentId}`, "DELETE");
     },
     onSuccess: () => {
       // Use Promise.all to invalidate queries simultaneously
@@ -55,7 +55,7 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
 
   const reorderMutation = useMutation({
     mutationFn: async (studentSequences: { studentId: string; sequenceOrder: number }[]) => {
-      const res = await apiRequest("PATCH", `/api/slots/${slot.id}/reorder`, {
+      const res = await apiRequest(`/api/slots/${slot.id}/reorder`, "PATCH", {
         studentSequences,
       });
       return res.json();
@@ -99,7 +99,7 @@ export default function ExamSlot({ slot, timetableId, qualifications }: ExamSlot
         payload.sequenceOrder = sequenceOrder;
       }
       
-      const res = await apiRequest("POST", `/api/slots/${slot.id}/assignments`, payload);
+      const res = await apiRequest(`/api/slots/${slot.id}/assignments`, "POST", payload);
       return res.json();
     },
     onSuccess: () => {

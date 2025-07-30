@@ -135,7 +135,7 @@ export default function PaymentManagement() {
 
   const confirmPaymentMutation = useMutation({
     mutationFn: async (paymentId: string) => {
-      await apiRequest("POST", `/api/payments/${paymentId}/confirm`);
+      await apiRequest(`/api/payments/${paymentId}/confirm`, "POST");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/pending-payments"] });
@@ -167,7 +167,7 @@ export default function PaymentManagement() {
 
   const rejectPaymentMutation = useMutation({
     mutationFn: async ({ paymentId, notes }: { paymentId: string; notes?: string }) => {
-      await apiRequest("POST", `/api/payments/${paymentId}/reject`, { notes });
+      await apiRequest(`/api/payments/${paymentId}/reject`, "POST", { notes });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/pending-payments"] });

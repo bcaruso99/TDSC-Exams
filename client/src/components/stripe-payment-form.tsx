@@ -52,7 +52,7 @@ export default function StripePaymentForm({
         onPaymentError(error.message || "An error occurred while processing your payment.");
       } else if (paymentIntent && paymentIntent.status === 'succeeded') {
         // Confirm payment on backend
-        await apiRequest("POST", "/api/confirm-stripe-payment", {
+        await apiRequest("/api/confirm-stripe-payment", "POST", {
           paymentIntentId: paymentIntent.id,
           timetableId,
         });

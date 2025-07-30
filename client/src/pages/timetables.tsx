@@ -139,7 +139,7 @@ export default function Timetables() {
 
   const createTimetableMutation = useMutation({
     mutationFn: async (data: CreateTimetableForm) => {
-      const res = await apiRequest("POST", "/api/timetables", data);
+      const res = await apiRequest("/api/timetables", "POST", data);
       return res.json();
     },
     onSuccess: () => {

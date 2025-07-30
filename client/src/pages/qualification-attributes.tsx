@@ -271,7 +271,7 @@ export default function QualificationAttributes() {
 
   // Mutations for levels
   const createLevelMutation = useMutation({
-    mutationFn: (data: any) => apiRequest("POST", "/api/admin/qualification-levels", data),
+    mutationFn: (data: any) => apiRequest("/api/admin/qualification-levels", "POST", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/qualification-levels"] });
       toast({ title: "Level created successfully" });

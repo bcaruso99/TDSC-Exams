@@ -174,7 +174,7 @@ export default function TimetableBuilder() {
 
   const reorderSlotsMutation = useMutation({
     mutationFn: async (slotOrders: { slotId: string; sortOrder: number }[]) => {
-      const res = await apiRequest("PATCH", `/api/timetables/${timetableId}/reorder-slots`, {
+      const res = await apiRequest(`/api/timetables/${timetableId}/reorder-slots`, "PATCH", {
         slotOrders,
       });
       return res.json();
@@ -218,7 +218,7 @@ export default function TimetableBuilder() {
 
   const createBreakLunchMutation = useMutation({
     mutationFn: async (data: { type: string; title: string; duration: number; dayNumber: number; insertIndex: number }) => {
-      const res = await apiRequest("POST", `/api/timetables/${timetableId}/slots`, {
+      const res = await apiRequest(`/api/timetables/${timetableId}/slots`, "POST", {
         type: data.type,
         title: data.title,
         duration: data.duration,
@@ -258,7 +258,7 @@ export default function TimetableBuilder() {
 
   const deleteSlotMutation = useMutation({
     mutationFn: async (slotId: string) => {
-      const res = await apiRequest("DELETE", `/api/slots/${slotId}`);
+      const res = await apiRequest(`/api/slots/${slotId}`, "DELETE");
       return res.json();
     },
     onSuccess: () => {

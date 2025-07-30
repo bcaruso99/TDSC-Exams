@@ -95,7 +95,7 @@ export default function Students() {
 
   const createStudentMutation = useMutation({
     mutationFn: async (data: CreateStudentForm & { confirmDuplicate?: boolean }) => {
-      const res = await apiRequest("POST", "/api/students", data);
+      const res = await apiRequest("/api/students", "POST", data);
       return res.json();
     },
     onSuccess: () => {
@@ -244,7 +244,7 @@ export default function Students() {
 
   const addQualificationMutation = useMutation({
     mutationFn: async (data: any) => {
-      const res = await apiRequest("POST", `/api/students/${selectedStudent!.id}/qualifications`, data);
+      const res = await apiRequest(`/api/students/${selectedStudent!.id}/qualifications`, "POST", data);
       return res.json();
     },
     onSuccess: () => {
