@@ -26,18 +26,14 @@ import { format } from "date-fns";
 
 interface ExaminerTimetable {
   id: string;
-  title: string;
-  examDate: string;
+  name: string;
+  startDate: string;
+  startTime: string;
+  numberOfDays: number;
   status: string;
-  venue: {
-    id: string;
-    name: string;
-    address: string;
-  };
-  school: {
-    id: string;
-    name: string;
-  };
+  createdAt: string;
+  schoolName: string;
+  venueName: string;
 }
 
 interface StudentForMarking {
@@ -56,7 +52,7 @@ interface StudentForMarking {
   slot: {
     id: string;
     startTime: string;
-    examType: string;
+    type: string;
   };
 }
 
@@ -169,7 +165,7 @@ export default function ExaminerDashboard() {
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
                           <h3 className="font-semibold text-sm" data-testid={`text-timetable-title-${timetable.id}`}>
-                            {timetable.title}
+                            {timetable.name}
                           </h3>
                           <Badge className={getStatusColor(timetable.status)} data-testid={`badge-status-${timetable.id}`}>
                             {formatStatus(timetable.status)}
@@ -180,19 +176,19 @@ export default function ExaminerDashboard() {
                           <div className="flex items-center gap-1">
                             <Calendar className="h-3 w-3" />
                             <span data-testid={`text-exam-date-${timetable.id}`}>
-                              {format(new Date(timetable.examDate), "PPP")}
+                              {format(new Date(timetable.startDate), "PPP")}
                             </span>
                           </div>
                         </div>
                         
                         <div className="flex items-center gap-1 text-xs text-muted-foreground">
                           <School className="h-3 w-3" />
-                          <span data-testid={`text-school-${timetable.id}`}>{timetable.school.name}</span>
+                          <span data-testid={`text-school-${timetable.id}`}>{timetable.schoolName}</span>
                         </div>
                         
                         <div className="flex items-center gap-1 text-xs text-muted-foreground">
                           <MapPin className="h-3 w-3" />
-                          <span data-testid={`text-venue-${timetable.id}`}>{timetable.venue.name}</span>
+                          <span data-testid={`text-venue-${timetable.id}`}>{timetable.venueName}</span>
                         </div>
                       </div>
                     </CardContent>
@@ -241,7 +237,7 @@ export default function ExaminerDashboard() {
             ) : students.length > 0 ? (
               <div className="space-y-3">
                 <div className="text-sm font-medium text-muted-foreground mb-3">
-                  {selectedTimetable?.title}
+                  {selectedTimetable?.name}
                 </div>
                 <Table>
                   <TableHeader>
