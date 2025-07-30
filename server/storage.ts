@@ -1595,7 +1595,7 @@ export class DatabaseStorage implements IStorage {
       .where(eq(studentQualifications.studentId, studentId));
 
     // Get exam history from slot assignments - import qualifications table properly
-    const { qualifications: qualTable } = await import('@shared/schema');
+    const { qualifications: qualTable, studentResults } = await import('@shared/schema');
     const examHistory = await db
       .select({
         id: slotAssignments.id,
@@ -1606,6 +1606,10 @@ export class DatabaseStorage implements IStorage {
         examinerName: sql<string>`COALESCE(CONCAT(${users.firstName}, ' ', ${users.lastName}), 'Not assigned')`,
         timetableName: timetables.name,
         schoolName: schools.name,
+        totalMarks: studentResults.totalMarks,
+        finalGrade: studentResults.finalGrade,
+        isAbsent: studentResults.isAbsent,
+        isFinalized: studentResults.isFinalized,
         status: sql<string>`
           CASE 
             WHEN ${timetables.status} = 'completed' THEN 'completed'
@@ -1620,6 +1624,7 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(qualTable, eq(slotAssignments.qualificationId, qualTable.id))
       .innerJoin(schools, eq(timetables.schoolId, schools.id))
       .leftJoin(users, eq(timetables.examinerId, users.id))
+      .leftJoin(studentResults, eq(studentResults.slotAssignmentId, slotAssignments.id))
       .where(eq(slotAssignments.studentId, studentId))
       .orderBy(desc(timetables.startDate));
 

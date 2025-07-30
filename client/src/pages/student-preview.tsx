@@ -22,6 +22,14 @@ interface StudentExamHistory {
   schoolName: string;
   status: 'completed' | 'scheduled' | 'cancelled';
   dayNumber?: number;
+  totalMarks?: number;
+  finalGrade?: string;
+  isAbsent?: boolean;
+  isFinalized?: boolean;
+  totalMarks?: number;
+  finalGrade?: string;
+  isAbsent?: boolean;
+  isFinalized?: boolean;
 }
 
 interface StudentTransferHistory {
@@ -312,6 +320,8 @@ export default function StudentPreview() {
                     <TableHead>Qualification</TableHead>
                     <TableHead>School</TableHead>
                     <TableHead>Examiner</TableHead>
+                    <TableHead>Total Marks</TableHead>
+                    <TableHead>Final Grade</TableHead>
                     <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -337,6 +347,28 @@ export default function StudentPreview() {
                       </TableCell>
                       <TableCell data-testid={`text-exam-examiner-${exam.id}`}>
                         {exam.examinerName || 'Not assigned'}
+                      </TableCell>
+                      <TableCell data-testid={`text-exam-marks-${exam.id}`}>
+                        {exam.isAbsent ? (
+                          <Badge variant="outline" className="text-red-600">Absent</Badge>
+                        ) : exam.totalMarks !== null && exam.totalMarks !== undefined ? (
+                          <span className="font-medium">{exam.totalMarks}</span>
+                        ) : (
+                          <span className="text-gray-500">-</span>
+                        )}
+                      </TableCell>
+                      <TableCell data-testid={`text-exam-grade-${exam.id}`}>
+                        {exam.isAbsent ? (
+                          <span className="text-red-600">-</span>
+                        ) : exam.finalGrade ? (
+                          <Badge variant="default" className="bg-green-100 text-green-800">
+                            {exam.finalGrade}
+                          </Badge>
+                        ) : exam.isFinalized === false && exam.totalMarks !== null ? (
+                          <Badge variant="outline" className="text-yellow-600">Pending</Badge>
+                        ) : (
+                          <span className="text-gray-500">-</span>
+                        )}
                       </TableCell>
                       <TableCell data-testid={`badge-exam-status-${exam.id}`}>
                         {getStatusBadge(exam.status)}
