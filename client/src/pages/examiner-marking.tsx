@@ -99,11 +99,17 @@ export default function ExaminerMarking() {
   const [studentMarks, setStudentMarks] = useState<Record<string, Record<string, StudentMark>>>({});
   const [showSubmitDialog, setShowSubmitDialog] = useState(false);
 
+  // Debug logging
+  console.log("ExaminerMarking component - timetableId:", timetableId);
+
   // Fetch students for marking
-  const { data: students = [], isLoading: studentsLoading } = useQuery<MarkingStudent[]>({
-    queryKey: ["/api/examiner/timetables", timetableId, "students"],
+  const { data: students = [], isLoading: studentsLoading, error: studentsError } = useQuery<MarkingStudent[]>({
+    queryKey: [`/api/examiner/timetables/${timetableId}/students`],
     enabled: !!timetableId,
   });
+
+  // Debug logging
+  console.log("Students query - loading:", studentsLoading, "error:", studentsError, "data:", students);
 
   const selectedStudent = students[selectedStudentIndex];
 
