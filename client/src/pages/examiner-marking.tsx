@@ -1,0 +1,551 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useRoute } from "wouter";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { 
+  ArrowLeft, 
+  Save, 
+  CheckCircle2, 
+  AlertCircle, 
+  Users, 
+  BookOpen,
+  ClipboardCheck,
+  FileText,
+  User
+} from "lucide-react";
+import { Link } from "wouter";
+import { useToast } from "@/hooks/use-toast";
+import { format } from "date-fns";
+
+interface MarkingStudent {
+  slotAssignmentId: string;
+  student: {
+    id: string;
+    studentId: string;
+    firstName: string;
+    lastName: string;
+  };
+  qualification: {
+    id: string;
+    level: string;
+    genre: string;
+    assessmentType: string;
+  };
+  slot: {
+    id: string;
+    startTime: string;
+    examType: string;
+  };
+  markscheme?: {
+    id: string;
+    name: string;
+    sections: Array<{
+      id: string;
+      name: string;
+      targetScore: number;
+      sortOrder: number;
+    }>;
+  };
+  marks?: Array<{
+    id: string;
+    sectionId: string;
+    marksAwarded: number | null;
+    isAbsent: boolean;
+    comments: string | null;
+  }>;
+  result?: {
+    id: string;
+    totalMarks: number | null;
+    finalGrade: string | null;
+    isAbsent: boolean;
+    isFinalized: boolean;
+  };
+}
+
+interface StudentMark {
+  sectionId: string;
+  marksAwarded: number | null;
+  isAbsent: boolean;
+  comments: string;
+}
+
+export default function ExaminerMarking() {
+  const [, params] = useRoute("/examiner/marking/:timetableId");
+  const timetableId = params?.timetableId;
+  const { toast } = useToast();
+  
+  const [selectedStudentIndex, setSelectedStudentIndex] = useState(0);
+  const [studentMarks, setStudentMarks] = useState<Record<string, StudentMark>>({});
+  const [showSubmitDialog, setShowSubmitDialog] = useState(false);
+
+  // Fetch students for marking
+  const { data: students = [], isLoading: studentsLoading } = useQuery<MarkingStudent[]>({
+    queryKey: ["/api/examiner/timetables", timetableId, "students"],
+    enabled: !!timetableId,
+  });
+
+  const selectedStudent = students[selectedStudentIndex];
+
+  // Initialize marks for current student
+  useEffect(() => {
+    if (selectedStudent?.markscheme?.sections && !studentMarks[selectedStudent.slotAssignmentId]) {
+      const initialMarks: Record<string, StudentMark> = {};
+      
+      // Initialize from existing marks if available
+      if (selectedStudent.marks) {
+        selectedStudent.marks.forEach(mark => {
+          initialMarks[mark.sectionId] = {
+            sectionId: mark.sectionId,
+            marksAwarded: mark.marksAwarded,
+            isAbsent: mark.isAbsent,
+            comments: mark.comments || "",
+          };
+        });
+      }
+      
+      // Fill in any missing sections
+      selectedStudent.markscheme.sections.forEach(section => {
+        if (!initialMarks[section.id]) {
+          initialMarks[section.id] = {
+            sectionId: section.id,
+            marksAwarded: null,
+            isAbsent: false,
+            comments: "",
+          };
+        }
+      });
+      
+      setStudentMarks(prev => ({
+        ...prev,
+        [selectedStudent.slotAssignmentId]: initialMarks,
+      }));
+    }
+  }, [selectedStudent, studentMarks]);
+
+  // Update mark for current student
+  const updateMark = (sectionId: string, field: keyof StudentMark, value: any) => {
+    if (!selectedStudent) return;
+    
+    setStudentMarks(prev => ({
+      ...prev,
+      [selectedStudent.slotAssignmentId]: {
+        ...prev[selectedStudent.slotAssignmentId],
+        [sectionId]: {
+          ...prev[selectedStudent.slotAssignmentId]?.[sectionId],
+          [field]: value,
+        },
+      },
+    }));
+  };
+
+  // Save marks mutation
+  const saveMarksMutation = useMutation({
+    mutationFn: async ({ slotAssignmentId, marks }: { slotAssignmentId: string; marks: Record<string, StudentMark> }) => {
+      const markEntries = Object.values(marks);
+      
+      for (const mark of markEntries) {
+        await apiRequest("/api/marking/student-marks", "POST", {
+          slotAssignmentId,
+          sectionId: mark.sectionId,
+          marksAwarded: mark.marksAwarded,
+          isAbsent: mark.isAbsent,
+          comments: mark.comments,
+        });
+      }
+      
+      // Calculate total marks and create result
+      const totalMarks = markEntries.reduce((sum, mark) => {
+        return sum + (mark.isAbsent ? 0 : (mark.marksAwarded || 0));
+      }, 0);
+      
+      const isAbsent = markEntries.every(mark => mark.isAbsent);
+      
+      await apiRequest("/api/marking/student-results", "POST", {
+        slotAssignmentId,
+        totalMarks: isAbsent ? null : totalMarks,
+        isAbsent,
+        finalGrade: null, // To be calculated by admin based on grade boundaries
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/examiner/timetables", timetableId, "students"] });
+      toast({
+        title: "Success",
+        description: "Marks saved successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error", 
+        description: "Failed to save marks",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSaveMarks = () => {
+    if (!selectedStudent || !studentMarks[selectedStudent.slotAssignmentId]) return;
+    
+    saveMarksMutation.mutate({
+      slotAssignmentId: selectedStudent.slotAssignmentId,
+      marks: studentMarks[selectedStudent.slotAssignmentId],
+    });
+  };
+
+  const handleMarkAsAbsent = (isAbsent: boolean) => {
+    if (!selectedStudent?.markscheme?.sections) return;
+    
+    const updatedMarks = { ...studentMarks[selectedStudent.slotAssignmentId] };
+    selectedStudent.markscheme.sections.forEach(section => {
+      updatedMarks[section.id] = {
+        ...updatedMarks[section.id],
+        isAbsent,
+        marksAwarded: isAbsent ? null : updatedMarks[section.id]?.marksAwarded,
+      };
+    });
+    
+    setStudentMarks(prev => ({
+      ...prev,
+      [selectedStudent.slotAssignmentId]: updatedMarks,
+    }));
+  };
+
+  const getCurrentStudentMarks = () => {
+    if (!selectedStudent) return {};
+    return studentMarks[selectedStudent.slotAssignmentId] || {};
+  };
+
+  const getTotalMarks = () => {
+    const marks = getCurrentStudentMarks();
+    return Object.values(marks).reduce((sum, mark) => {
+      return sum + (mark.isAbsent ? 0 : (mark.marksAwarded || 0));
+    }, 0);
+  };
+
+  const getMaxPossibleMarks = () => {
+    if (!selectedStudent?.markscheme?.sections) return 0;
+    return selectedStudent.markscheme.sections.reduce((sum, section) => sum + section.targetScore, 0);
+  };
+
+  const isStudentAbsent = () => {
+    const marks = getCurrentStudentMarks();
+    return Object.values(marks).some(mark => mark.isAbsent);
+  };
+
+  if (studentsLoading) {
+    return (
+      <div className="container mx-auto p-6 space-y-6">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!students.length) {
+    return (
+      <div className="container mx-auto p-6 space-y-6" data-testid="page-examiner-marking">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Link href="/examiner-dashboard">
+              <Button variant="outline" size="sm">
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Back to Dashboard
+              </Button>
+            </Link>
+            <h1 className="text-3xl font-bold">Student Marking</h1>
+          </div>
+        </div>
+        <Card>
+          <CardContent className="text-center py-12">
+            <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <p className="text-muted-foreground">No students found for marking in this examination.</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto p-6 space-y-6" data-testid="page-examiner-marking">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Link href="/examiner-dashboard">
+            <Button variant="outline" size="sm" data-testid="button-back">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Dashboard
+            </Button>
+          </Link>
+          <div>
+            <h1 className="text-3xl font-bold" data-testid="text-page-title">Student Marking</h1>
+            <p className="text-muted-foreground">
+              Examination Assessment - {students.length} student{students.length !== 1 ? 's' : ''}
+            </p>
+          </div>
+        </div>
+        
+        <div className="flex items-center gap-2">
+          <Button
+            onClick={handleSaveMarks}
+            disabled={saveMarksMutation.isPending || !selectedStudent}
+            data-testid="button-save-marks"
+          >
+            <Save className="h-4 w-4 mr-2" />
+            {saveMarksMutation.isPending ? "Saving..." : "Save Marks"}
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        {/* Student List */}
+        <Card className="lg:col-span-1">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Users className="h-5 w-5" />
+              Students ({students.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              {students.map((student, index) => (
+                <Card
+                  key={student.slotAssignmentId}
+                  className={`cursor-pointer transition-colors ${
+                    selectedStudentIndex === index
+                      ? "ring-2 ring-primary bg-muted/50"
+                      : "hover:bg-muted/30"
+                  }`}
+                  onClick={() => setSelectedStudentIndex(index)}
+                  data-testid={`card-student-${student.slotAssignmentId}`}
+                >
+                  <CardContent className="p-3">
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-medium text-sm" data-testid={`text-student-name-${student.slotAssignmentId}`}>
+                          {student.student.firstName} {student.student.lastName}
+                        </h4>
+                        {student.result?.isFinalized ? (
+                          <CheckCircle2 className="h-4 w-4 text-green-600" />
+                        ) : student.marks?.length ? (
+                          <AlertCircle className="h-4 w-4 text-yellow-600" />
+                        ) : null}
+                      </div>
+                      <p className="text-xs text-muted-foreground" data-testid={`text-student-id-${student.slotAssignmentId}`}>
+                        ID: {student.student.studentId}
+                      </p>
+                      <p className="text-xs text-muted-foreground" data-testid={`text-qualification-${student.slotAssignmentId}`}>
+                        {student.qualification.level} {student.qualification.genre}
+                      </p>
+                      <p className="text-xs text-muted-foreground" data-testid={`text-time-${student.slotAssignmentId}`}>
+                        {format(new Date(`2000-01-01T${student.slot.startTime}`), "HH:mm")}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Marking Interface */}
+        <div className="lg:col-span-3 space-y-6">
+          {selectedStudent && (
+            <>
+              {/* Student Info */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <User className="h-5 w-5" />
+                      {selectedStudent.student.firstName} {selectedStudent.student.lastName}
+                    </div>
+                    <Badge variant="outline" data-testid="badge-student-qualification">
+                      {selectedStudent.qualification.level} {selectedStudent.qualification.genre}
+                    </Badge>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                    <div>
+                      <Label className="text-muted-foreground">Student ID</Label>
+                      <p className="font-medium" data-testid="text-current-student-id">
+                        {selectedStudent.student.studentId}
+                      </p>
+                    </div>
+                    <div>
+                      <Label className="text-muted-foreground">Exam Time</Label>
+                      <p className="font-medium" data-testid="text-current-exam-time">
+                        {format(new Date(`2000-01-01T${selectedStudent.slot.startTime}`), "HH:mm")}
+                      </p>
+                    </div>
+                    <div>
+                      <Label className="text-muted-foreground">Assessment Type</Label>
+                      <p className="font-medium" data-testid="text-current-assessment-type">
+                        {selectedStudent.qualification.assessmentType}
+                      </p>
+                    </div>
+                    <div>
+                      <Label className="text-muted-foreground">Status</Label>
+                      <div className="flex items-center gap-2">
+                        {selectedStudent.result?.isFinalized ? (
+                          <Badge className="bg-green-100 text-green-800" data-testid="badge-status-finalized">
+                            Finalized
+                          </Badge>
+                        ) : isStudentAbsent() ? (
+                          <Badge className="bg-red-100 text-red-800" data-testid="badge-status-absent">
+                            Absent
+                          </Badge>
+                        ) : (
+                          <Badge className="bg-blue-100 text-blue-800" data-testid="badge-status-in-progress">
+                            In Progress
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Absence Controls */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <AlertCircle className="h-5 w-5" />
+                    Attendance
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center space-x-4">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="mark-absent"
+                        checked={isStudentAbsent()}
+                        onCheckedChange={(checked) => handleMarkAsAbsent(!!checked)}
+                        data-testid="checkbox-mark-absent"
+                      />
+                      <Label htmlFor="mark-absent">Mark student as absent</Label>
+                    </div>
+                    {isStudentAbsent() && (
+                      <p className="text-sm text-muted-foreground">
+                        All sections will be marked as absent automatically
+                      </p>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Markscheme Sections */}
+              {selectedStudent.markscheme ? (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <BookOpen className="h-5 w-5" />
+                        {selectedStudent.markscheme.name}
+                      </div>
+                      <div className="text-sm font-normal">
+                        Total: {getTotalMarks()} / {getMaxPossibleMarks()} marks
+                      </div>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Assessment Section</TableHead>
+                          <TableHead>Target Score</TableHead>
+                          <TableHead>Marks Awarded</TableHead>
+                          <TableHead>Absent</TableHead>
+                          <TableHead>Comments</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {selectedStudent.markscheme.sections
+                          .sort((a, b) => a.sortOrder - b.sortOrder)
+                          .map((section) => {
+                            const currentMark = getCurrentStudentMarks()[section.id];
+                            return (
+                              <TableRow key={section.id} data-testid={`row-section-${section.id}`}>
+                                <TableCell className="font-medium" data-testid={`cell-section-name-${section.id}`}>
+                                  {section.name}
+                                </TableCell>
+                                <TableCell data-testid={`cell-target-score-${section.id}`}>
+                                  {section.targetScore}
+                                </TableCell>
+                                <TableCell>
+                                  <Input
+                                    type="number"
+                                    min="0"
+                                    max={section.targetScore}
+                                    value={currentMark?.marksAwarded || ""}
+                                    onChange={(e) => updateMark(section.id, "marksAwarded", 
+                                      e.target.value ? parseInt(e.target.value) : null
+                                    )}
+                                    disabled={currentMark?.isAbsent || isStudentAbsent()}
+                                    className="w-20"
+                                    data-testid={`input-marks-${section.id}`}
+                                  />
+                                </TableCell>
+                                <TableCell>
+                                  <Checkbox
+                                    checked={currentMark?.isAbsent || isStudentAbsent()}
+                                    onCheckedChange={(checked) => updateMark(section.id, "isAbsent", !!checked)}
+                                    disabled={isStudentAbsent()}
+                                    data-testid={`checkbox-absent-${section.id}`}
+                                  />
+                                </TableCell>
+                                <TableCell>
+                                  <Textarea
+                                    value={currentMark?.comments || ""}
+                                    onChange={(e) => updateMark(section.id, "comments", e.target.value)}
+                                    placeholder="Optional comments..."
+                                    rows={2}
+                                    className="min-w-[200px]"
+                                    data-testid={`textarea-comments-${section.id}`}
+                                  />
+                                </TableCell>
+                              </TableRow>
+                            );
+                          })}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              ) : (
+                <Card>
+                  <CardContent className="text-center py-12">
+                    <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                    <p className="text-muted-foreground">
+                      No markscheme available for this qualification
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

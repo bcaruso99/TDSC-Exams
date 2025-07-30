@@ -53,6 +53,21 @@ import {
   systemSettings,
   type SystemSetting,
   type InsertSystemSetting,
+  markschemes,
+  markschemeSections,
+  gradeBoundaries,
+  studentMarks,
+  studentResults,
+  type Markscheme,
+  type InsertMarkscheme,
+  type MarkschemeSection,
+  type InsertMarkschemeSection,
+  type GradeBoundary,
+  type InsertGradeBoundary,
+  type StudentMark,
+  type InsertStudentMark,
+  type StudentResult,
+  type InsertStudentResult,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, sql, inArray, count, gt, gte, lte, or, ne, isNull } from "drizzle-orm";
@@ -169,6 +184,40 @@ export interface IStorage {
   getSystemSetting(key: string): Promise<SystemSetting | undefined>;
   getSystemSettings(): Promise<SystemSetting[]>;
   upsertSystemSetting(setting: InsertSystemSetting): Promise<SystemSetting>;
+
+  // Marking system operations
+  // Markscheme operations
+  getMarkschemeByQualificationId(qualificationId: string): Promise<(Markscheme & { sections: MarkschemeSection[] }) | null>;
+  createMarkscheme(markscheme: InsertMarkscheme): Promise<Markscheme>;
+  updateMarkscheme(id: string, markscheme: Partial<InsertMarkscheme>): Promise<Markscheme>;
+  deleteMarkscheme(id: string): Promise<void>;
+  
+  // Markscheme section operations
+  createMarkschemeSection(section: InsertMarkschemeSection): Promise<MarkschemeSection>;
+  updateMarkschemeSection(id: string, section: Partial<InsertMarkschemeSection>): Promise<MarkschemeSection>;
+  deleteMarkschemeSection(id: string): Promise<void>;
+  
+  // Grade boundary operations
+  getGradeBoundariesByQualificationId(qualificationId: string): Promise<GradeBoundary[]>;
+  createGradeBoundary(boundary: InsertGradeBoundary): Promise<GradeBoundary>;
+  updateGradeBoundary(id: string, boundary: Partial<InsertGradeBoundary>): Promise<GradeBoundary>;
+  deleteGradeBoundary(id: string): Promise<void>;
+  
+  // Student marking operations
+  getStudentMarksBySlotAssignmentId(slotAssignmentId: string): Promise<(StudentMark & { section: MarkschemeSection })[]>;
+  createStudentMark(mark: InsertStudentMark): Promise<StudentMark>;
+  updateStudentMark(id: string, mark: Partial<InsertStudentMark>): Promise<StudentMark>;
+  deleteStudentMark(id: string): Promise<void>;
+  
+  // Student results operations
+  getStudentResultBySlotAssignmentId(slotAssignmentId: string): Promise<StudentResult | null>;
+  createStudentResult(result: InsertStudentResult): Promise<StudentResult>;
+  updateStudentResult(id: string, result: Partial<InsertStudentResult>): Promise<StudentResult>;
+  finalizeStudentResults(slotAssignmentIds: string[], finalizedById: string): Promise<void>;
+  
+  // Examiner marking dashboard operations
+  getTimetablesForExaminer(examinerId: string): Promise<any[]>;
+  getStudentsForMarking(timetableId: string): Promise<any[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1968,6 +2017,212 @@ export class DatabaseStorage implements IStorage {
       })
       .returning();
     return setting;
+  }
+
+  // Marking system operations
+  async getMarkschemeByQualificationId(qualificationId: string): Promise<(Markscheme & { sections: MarkschemeSection[] }) | null> {
+    const [markscheme] = await db.select().from(markschemes).where(eq(markschemes.qualificationId, qualificationId));
+    if (!markscheme) return null;
+
+    const sections = await db.select().from(markschemeSections)
+      .where(eq(markschemeSections.markschemeId, markscheme.id))
+      .orderBy(asc(markschemeSections.sortOrder));
+
+    return { ...markscheme, sections };
+  }
+
+  async createMarkscheme(markschemeData: InsertMarkscheme): Promise<Markscheme> {
+    const [markscheme] = await db.insert(markschemes).values(markschemeData).returning();
+    return markscheme;
+  }
+
+  async updateMarkscheme(id: string, markschemeData: Partial<InsertMarkscheme>): Promise<Markscheme> {
+    const [markscheme] = await db
+      .update(markschemes)
+      .set({ ...markschemeData, updatedAt: new Date() })
+      .where(eq(markschemes.id, id))
+      .returning();
+    return markscheme;
+  }
+
+  async deleteMarkscheme(id: string): Promise<void> {
+    await db.delete(markschemes).where(eq(markschemes.id, id));
+  }
+
+  async createMarkschemeSection(sectionData: InsertMarkschemeSection): Promise<MarkschemeSection> {
+    const [section] = await db.insert(markschemeSections).values(sectionData).returning();
+    return section;
+  }
+
+  async updateMarkschemeSection(id: string, sectionData: Partial<InsertMarkschemeSection>): Promise<MarkschemeSection> {
+    const [section] = await db
+      .update(markschemeSections)
+      .set(sectionData)
+      .where(eq(markschemeSections.id, id))
+      .returning();
+    return section;
+  }
+
+  async deleteMarkschemeSection(id: string): Promise<void> {
+    await db.delete(markschemeSections).where(eq(markschemeSections.id, id));
+  }
+
+  async getGradeBoundariesByQualificationId(qualificationId: string): Promise<GradeBoundary[]> {
+    return await db.select().from(gradeBoundaries)
+      .where(eq(gradeBoundaries.qualificationId, qualificationId))
+      .orderBy(desc(gradeBoundaries.minScore));
+  }
+
+  async createGradeBoundary(boundaryData: InsertGradeBoundary): Promise<GradeBoundary> {
+    const [boundary] = await db.insert(gradeBoundaries).values(boundaryData).returning();
+    return boundary;
+  }
+
+  async updateGradeBoundary(id: string, boundaryData: Partial<InsertGradeBoundary>): Promise<GradeBoundary> {
+    const [boundary] = await db
+      .update(gradeBoundaries)
+      .set({ ...boundaryData, updatedAt: new Date() })
+      .where(eq(gradeBoundaries.id, id))
+      .returning();
+    return boundary;
+  }
+
+  async deleteGradeBoundary(id: string): Promise<void> {
+    await db.delete(gradeBoundaries).where(eq(gradeBoundaries.id, id));
+  }
+
+  async getStudentMarksBySlotAssignmentId(slotAssignmentId: string): Promise<(StudentMark & { section: MarkschemeSection })[]> {
+    return await db.select({
+      id: studentMarks.id,
+      slotAssignmentId: studentMarks.slotAssignmentId,
+      sectionId: studentMarks.sectionId,
+      score: studentMarks.score,
+      isAbsent: studentMarks.isAbsent,
+      comments: studentMarks.comments,
+      markedById: studentMarks.markedById,
+      markedAt: studentMarks.markedAt,
+      createdAt: studentMarks.createdAt,
+      updatedAt: studentMarks.updatedAt,
+      section: {
+        id: markschemeSections.id,
+        markschemeId: markschemeSections.markschemeId,
+        name: markschemeSections.name,
+        targetScore: markschemeSections.targetScore,
+        sortOrder: markschemeSections.sortOrder,
+        createdAt: markschemeSections.createdAt,
+      }
+    })
+    .from(studentMarks)
+    .innerJoin(markschemeSections, eq(studentMarks.sectionId, markschemeSections.id))
+    .where(eq(studentMarks.slotAssignmentId, slotAssignmentId))
+    .orderBy(asc(markschemeSections.sortOrder));
+  }
+
+  async createStudentMark(markData: InsertStudentMark): Promise<StudentMark> {
+    const [mark] = await db.insert(studentMarks).values(markData).returning();
+    return mark;
+  }
+
+  async updateStudentMark(id: string, markData: Partial<InsertStudentMark>): Promise<StudentMark> {
+    const [mark] = await db
+      .update(studentMarks)
+      .set({ ...markData, updatedAt: new Date() })
+      .where(eq(studentMarks.id, id))
+      .returning();
+    return mark;
+  }
+
+  async deleteStudentMark(id: string): Promise<void> {
+    await db.delete(studentMarks).where(eq(studentMarks.id, id));
+  }
+
+  async getStudentResultBySlotAssignmentId(slotAssignmentId: string): Promise<StudentResult | null> {
+    const [result] = await db.select().from(studentResults)
+      .where(eq(studentResults.slotAssignmentId, slotAssignmentId));
+    return result || null;
+  }
+
+  async createStudentResult(resultData: InsertStudentResult): Promise<StudentResult> {
+    const [result] = await db.insert(studentResults).values(resultData).returning();
+    return result;
+  }
+
+  async updateStudentResult(id: string, resultData: Partial<InsertStudentResult>): Promise<StudentResult> {
+    const [result] = await db
+      .update(studentResults)
+      .set({ ...resultData, updatedAt: new Date() })
+      .where(eq(studentResults.id, id))
+      .returning();
+    return result;
+  }
+
+  async finalizeStudentResults(slotAssignmentIds: string[], finalizedById: string): Promise<void> {
+    await db
+      .update(studentResults)
+      .set({
+        isFinalized: true,
+        finalizedAt: new Date(),
+        finalizedById,
+        updatedAt: new Date(),
+      })
+      .where(inArray(studentResults.slotAssignmentId, slotAssignmentIds));
+  }
+
+  async getTimetablesForExaminer(examinerId: string): Promise<any[]> {
+    // Get timetables assigned to this examiner
+    const timetableResults = await db.select({
+      id: timetables.id,
+      title: timetables.title,
+      examDate: timetables.examDate,
+      status: timetables.status,
+      venue: {
+        id: venues.id,
+        name: venues.name,
+        address: venues.address,
+      },
+      school: {
+        id: schools.id,
+        name: schools.name,
+      }
+    })
+    .from(timetables)
+    .innerJoin(venues, eq(timetables.venueId, venues.id))
+    .innerJoin(schools, eq(timetables.schoolId, schools.id))
+    .where(eq(timetables.examinerId, examinerId))
+    .orderBy(desc(timetables.examDate));
+
+    return timetableResults;
+  }
+
+  async getStudentsForMarking(timetableId: string): Promise<any[]> {
+    // Get all slot assignments for this timetable with student and marking details
+    const results = await db.select({
+      slotAssignmentId: slotAssignments.id,
+      student: {
+        id: students.id,
+        studentId: students.studentId,
+        firstName: students.firstName,
+        lastName: students.lastName,
+      },
+      qualification: {
+        id: qualifications.id,
+        level: qualifications.level,
+        genre: qualifications.genre,
+      },
+      slot: {
+        id: timeSlots.id,
+        startTime: timeSlots.startTime,
+        examType: timeSlots.examType,
+      }
+    })
+    .from(slotAssignments)
+    .innerJoin(students, eq(slotAssignments.studentId, students.id))
+    .innerJoin(qualifications, eq(slotAssignments.qualificationId, qualifications.id))
+    .innerJoin(timeSlots, eq(slotAssignments.slotId, timeSlots.id))
+    .where(eq(timeSlots.timetableId, timetableId))
+    .orderBy(asc(timeSlots.startTime), asc(students.lastName), asc(students.firstName));
+
+    return results;
   }
 }
 

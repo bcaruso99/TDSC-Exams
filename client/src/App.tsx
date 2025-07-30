@@ -26,6 +26,8 @@ import SystemSettings from "@/pages/system-settings";
 import Students from "@/pages/students";
 import StudentPreview from "@/pages/student-preview";
 import Venues from "@/pages/venues";
+import MarkschemeManagement from "@/pages/markscheme-management";
+import ExaminerMarking from "@/pages/examiner-marking";
 import Navigation from "@/components/navigation";
 
 function Router() {
@@ -66,6 +68,7 @@ function Router() {
               <Route path="/timetables/:id/payments" component={TimetablePayments} />
               <Route path="/students" component={Students} />
               <Route path="/students/:id" component={StudentPreview} />
+              <Route path="/markschemes" component={MarkschemeManagement} />
             </>
           ) : (
             <>
@@ -79,6 +82,7 @@ function Router() {
               <Route path="/venues" component={Venues} />
               <Route path="/examiner-dashboard" component={ExaminerDashboard} />
               <Route path="/examiner/timetables/:id" component={ExaminerTimetableView} />
+              <Route path="/examiner/marking/:timetableId" component={ExaminerMarking} />
             </>
           )}
         </>

@@ -367,6 +367,8 @@ export const paymentsRelations = relations(payments, ({ one }) => ({
   confirmedBy: one(users, { fields: [payments.confirmedById], references: [users.id], relationName: "confirmedPayments" }),
 }));
 
+
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertSchoolSchema = createInsertSchema(schools).omit({ id: true, createdAt: true });
@@ -434,3 +436,117 @@ export const systemSettings = pgTable("system_settings", {
 export const insertSystemSettingSchema = createInsertSchema(systemSettings).omit({ id: true, updatedAt: true });
 export type InsertSystemSetting = z.infer<typeof insertSystemSettingSchema>;
 export type SystemSetting = typeof systemSettings.$inferSelect;
+
+// Markschemes for qualifications
+export const markschemes = pgTable("markschemes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  qualificationId: varchar("qualification_id").references(() => qualifications.id).notNull(),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  totalMarks: integer("total_marks").notNull().default(100),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  unique("unique_qualification_markscheme").on(table.qualificationId)
+]);
+
+// Markscheme sections (e.g., Technique, Musicality, Expression)
+export const markschemeSections = pgTable("markscheme_sections", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  markschemeId: varchar("markscheme_id").references(() => markschemes.id, { onDelete: "cascade" }).notNull(),
+  name: varchar("name").notNull(), // e.g., "Technique", "Musicality", "Expression"
+  description: text("description"),
+  targetScore: integer("target_score").notNull(), // Target marks for this section
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Grade boundaries for qualifications
+export const gradeBoundaries = pgTable("grade_boundaries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  qualificationId: varchar("qualification_id").references(() => qualifications.id).notNull(),
+  gradeName: varchar("grade_name").notNull(), // e.g., "Pass", "Merit", "Distinction"
+  minScore: integer("min_score").notNull(), // Minimum score required for this grade
+  maxScore: integer("max_score"), // Maximum score for this grade (null for highest grade)
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  unique("unique_qualification_grade").on(table.qualificationId, table.gradeName)
+]);
+
+// Student marks for individual sections
+export const studentMarks = pgTable("student_marks", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  slotAssignmentId: varchar("slot_assignment_id").references(() => slotAssignments.id, { onDelete: "cascade" }).notNull(),
+  sectionId: varchar("section_id").references(() => markschemeSections.id).notNull(),
+  score: integer("score").notNull(), // Actual marks awarded
+  isAbsent: boolean("is_absent").notNull().default(false),
+  comments: text("comments"),
+  markedAt: timestamp("marked_at"),
+  markedById: varchar("marked_by_id").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  unique("unique_assignment_section").on(table.slotAssignmentId, table.sectionId)
+]);
+
+// Overall student results
+export const studentResults = pgTable("student_results", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  slotAssignmentId: varchar("slot_assignment_id").references(() => slotAssignments.id, { onDelete: "cascade" }).notNull().unique(),
+  totalMarks: integer("total_marks"), // Sum of all section marks
+  finalGrade: varchar("final_grade"), // e.g., "Pass", "Merit", "Distinction"
+  isAbsent: boolean("is_absent").notNull().default(false),
+  isFinalized: boolean("is_finalized").notNull().default(false), // Admin finalization
+  finalizedAt: timestamp("finalized_at"),
+  finalizedById: varchar("finalized_by_id").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Zod schemas for marking system
+export const insertMarkschemeSchema = createInsertSchema(markschemes).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertMarkschemeSectionSchema = createInsertSchema(markschemeSections).omit({ id: true, createdAt: true });
+export const insertGradeBoundarySchema = createInsertSchema(gradeBoundaries).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertStudentMarkSchema = createInsertSchema(studentMarks).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertStudentResultSchema = createInsertSchema(studentResults).omit({ id: true, createdAt: true, updatedAt: true });
+
+// Types for marking system
+export type Markscheme = typeof markschemes.$inferSelect;
+export type InsertMarkscheme = z.infer<typeof insertMarkschemeSchema>;
+export type MarkschemeSection = typeof markschemeSections.$inferSelect;
+export type InsertMarkschemeSection = z.infer<typeof insertMarkschemeSectionSchema>;
+export type GradeBoundary = typeof gradeBoundaries.$inferSelect;
+export type InsertGradeBoundary = z.infer<typeof insertGradeBoundarySchema>;
+export type StudentMark = typeof studentMarks.$inferSelect;
+export type InsertStudentMark = z.infer<typeof insertStudentMarkSchema>;
+export type StudentResult = typeof studentResults.$inferSelect;
+export type InsertStudentResult = z.infer<typeof insertStudentResultSchema>;
+
+// Marking system relations
+export const markschemesRelations = relations(markschemes, ({ one, many }) => ({
+  qualification: one(qualifications, { fields: [markschemes.qualificationId], references: [qualifications.id] }),
+  sections: many(markschemeSections),
+}));
+
+export const markschemeSectionsRelations = relations(markschemeSections, ({ one, many }) => ({
+  markscheme: one(markschemes, { fields: [markschemeSections.markschemeId], references: [markschemes.id] }),
+  studentMarks: many(studentMarks),
+}));
+
+export const gradeBoundariesRelations = relations(gradeBoundaries, ({ one }) => ({
+  qualification: one(qualifications, { fields: [gradeBoundaries.qualificationId], references: [qualifications.id] }),
+}));
+
+export const studentMarksRelations = relations(studentMarks, ({ one }) => ({
+  slotAssignment: one(slotAssignments, { fields: [studentMarks.slotAssignmentId], references: [slotAssignments.id] }),
+  section: one(markschemeSections, { fields: [studentMarks.sectionId], references: [markschemeSections.id] }),
+  markedBy: one(users, { fields: [studentMarks.markedById], references: [users.id] }),
+}));
+
+export const studentResultsRelations = relations(studentResults, ({ one }) => ({
+  slotAssignment: one(slotAssignments, { fields: [studentResults.slotAssignmentId], references: [slotAssignments.id] }),
+  finalizedBy: one(users, { fields: [studentResults.finalizedById], references: [users.id] }),
+}));

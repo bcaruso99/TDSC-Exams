@@ -126,6 +126,7 @@ function AppSidebar() {
   const systemAdminNavItems = [
     { href: "/", label: "Admin Dashboard", icon: Home },
     { href: "/qualifications", label: "Qualification Management", icon: GraduationCap },
+    { href: "/markschemes", label: "Markscheme Management", icon: ClipboardCheck },
     { href: "/qualification-attributes", label: "Qualification Attributes", icon: GraduationCap },
     { href: "/bank-details", label: "Bank Details", icon: Landmark },
     { href: "/schools", label: "School Management", icon: Building2 },
