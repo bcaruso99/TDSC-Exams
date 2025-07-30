@@ -114,6 +114,9 @@ export default function ExaminerMarking() {
     if (selectedStudent?.markscheme?.sections && !studentMarks[selectedStudent.slotAssignmentId]) {
       const initialMarks: Record<string, StudentMark> = {};
       
+      // Check if student was previously marked as absent from the result
+      const isStudentMarkedAbsent = selectedStudent.result?.isAbsent || false;
+      
       // Initialize from existing marks if available
       if (selectedStudent.marks) {
         selectedStudent.marks.forEach(mark => {
@@ -132,7 +135,7 @@ export default function ExaminerMarking() {
           initialMarks[section.id] = {
             sectionId: section.id,
             marksAwarded: null,
-            isAbsent: false,
+            isAbsent: isStudentMarkedAbsent, // Set absence status from result if student was marked absent
             comments: "",
           };
         }
@@ -264,6 +267,12 @@ export default function ExaminerMarking() {
   };
 
   const isStudentAbsent = () => {
+    // First check if there's an overall absence status in the result
+    if (selectedStudent?.result?.isAbsent) {
+      return true;
+    }
+    
+    // Otherwise check if any individual section is marked as absent
     const marks = getCurrentStudentMarks();
     return Object.values(marks).some((mark: StudentMark) => mark.isAbsent);
   };
