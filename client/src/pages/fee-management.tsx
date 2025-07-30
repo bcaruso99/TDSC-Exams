@@ -183,9 +183,8 @@ export default function QualificationManagement() {
         description: "Qualification created successfully",
       });
       
-      // Handle inline form reset
+      // Handle inline form reset - keep form open and reset data
       if (showInlineForm) {
-        setShowInlineForm(false);
         setInlineFormData({
           level: '',
           genre: '',
@@ -196,6 +195,13 @@ export default function QualificationManagement() {
           maxStudents: '',
           examFee: ''
         });
+        // Set focus back to level field after a brief delay
+        setTimeout(() => {
+          const levelTrigger = document.querySelector('[data-testid="inline-select-level"] button');
+          if (levelTrigger) {
+            (levelTrigger as HTMLElement).focus();
+          }
+        }, 100);
       }
       
       if (!data.saveAndAddAnother) {
