@@ -111,7 +111,7 @@ export default function ExaminerMarking() {
   // Debug logging
   console.log("Students query - loading:", studentsLoading, "error:", studentsError, "data:", students);
 
-  const selectedStudent = students[selectedStudentIndex];
+  const selectedStudent = students && students.length > 0 ? students[selectedStudentIndex] : null;
 
   // Initialize marks for current student
   useEffect(() => {
@@ -263,6 +263,21 @@ export default function ExaminerMarking() {
     return Object.values(marks).some((mark: StudentMark) => mark.isAbsent);
   };
 
+  // Add error handling for potential crashes
+  if (studentsError) {
+    console.error("Students query error:", studentsError);
+    return (
+      <div className="container mx-auto p-6 space-y-6">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <p className="text-red-600 mb-4">Error loading students: {studentsError.message}</p>
+            <Button onClick={() => window.location.reload()}>Reload Page</Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (studentsLoading) {
     return (
       <div className="container mx-auto p-6 space-y-6">
@@ -273,7 +288,7 @@ export default function ExaminerMarking() {
     );
   }
 
-  if (!students.length) {
+  if (!students || students.length === 0) {
     return (
       <div className="container mx-auto p-6 space-y-6" data-testid="page-examiner-marking">
         <div className="flex items-center justify-between">
