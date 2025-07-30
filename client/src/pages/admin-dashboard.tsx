@@ -136,7 +136,7 @@ export default function AdminDashboard() {
 
   const approveTimetableMutation = useMutation({
     mutationFn: async (timetableId: string) => {
-      return apiRequest("POST", `/api/timetables/${timetableId}/approve`, {});
+      return apiRequest(`/api/timetables/${timetableId}/approve`, "POST", {});
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/timetables"] });
