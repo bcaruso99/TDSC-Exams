@@ -91,16 +91,18 @@ interface StudentMark {
 }
 
 export default function ExaminerMarking() {
+  // Add immediate console log to test if component renders
+  console.log("ExaminerMarking component is rendering!");
+  
   const [, params] = useRoute("/examiner/marking/:timetableId");
   const timetableId = params?.timetableId;
   const { toast } = useToast();
   
+  console.log("Route params:", params, "timetableId:", timetableId);
+  
   const [selectedStudentIndex, setSelectedStudentIndex] = useState(0);
   const [studentMarks, setStudentMarks] = useState<Record<string, Record<string, StudentMark>>>({});
   const [showSubmitDialog, setShowSubmitDialog] = useState(false);
-
-  // Debug logging
-  console.log("ExaminerMarking component - timetableId:", timetableId);
 
   // Fetch students for marking
   const { data: students = [], isLoading: studentsLoading, error: studentsError } = useQuery<MarkingStudent[]>({
@@ -108,8 +110,7 @@ export default function ExaminerMarking() {
     enabled: !!timetableId,
   });
 
-  // Debug logging
-  console.log("Students query - loading:", studentsLoading, "error:", studentsError, "data:", students);
+  console.log("Query state:", { studentsLoading, studentsError, studentsCount: students?.length });
 
   const selectedStudent = students && students.length > 0 ? students[selectedStudentIndex] : null;
 
@@ -262,6 +263,19 @@ export default function ExaminerMarking() {
     const marks = getCurrentStudentMarks();
     return Object.values(marks).some((mark: StudentMark) => mark.isAbsent);
   };
+
+  // Early return for missing timetableId
+  if (!timetableId) {
+    console.log("No timetableId found, returning early");
+    return (
+      <div className="container mx-auto p-6 space-y-6">
+        <div className="text-center">
+          <p className="text-red-600">No timetable ID provided</p>
+          <Button onClick={() => window.history.back()}>Go Back</Button>
+        </div>
+      </div>
+    );
+  }
 
   // Add error handling for potential crashes
   if (studentsError) {

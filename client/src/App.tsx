@@ -69,6 +69,7 @@ function Router() {
               <Route path="/students" component={Students} />
               <Route path="/students/:id" component={StudentPreview} />
               <Route path="/markschemes" component={MarkschemeManagement} />
+              <Route path="/examiner/marking/:timetableId" component={ExaminerMarking} />
             </>
           ) : (
             <>
