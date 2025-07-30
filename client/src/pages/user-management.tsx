@@ -67,7 +67,7 @@ export default function UserManagement() {
 
   const updateUserMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: UpdateUserForm }) => {
-      const res = await apiRequest("PUT", `/api/admin/users/${id}`, data);
+      const res = await apiRequest(`/api/admin/users/${id}`, "PUT", data);
       return res.json();
     },
     onSuccess: () => {
@@ -101,7 +101,7 @@ export default function UserManagement() {
 
   const changePasswordMutation = useMutation({
     mutationFn: async ({ id, newPassword }: { id: string; newPassword: string }) => {
-      const res = await apiRequest("PUT", `/api/admin/users/${id}/password`, { newPassword });
+      const res = await apiRequest(`/api/admin/users/${id}/password`, "PUT", { newPassword });
       return res.json();
     },
     onSuccess: () => {
@@ -134,7 +134,7 @@ export default function UserManagement() {
 
   const addRoleMutation = useMutation({
     mutationFn: async ({ userId, role }: { userId: string; role: string }) => {
-      const res = await apiRequest("POST", `/api/users/${userId}/roles`, { role });
+      const res = await apiRequest(`/api/users/${userId}/roles`, "POST", { role });
       return res.json();
     },
     onSuccess: () => {
@@ -166,7 +166,7 @@ export default function UserManagement() {
 
   const removeRoleMutation = useMutation({
     mutationFn: async ({ userId, role }: { userId: string; role: string }) => {
-      const res = await apiRequest("DELETE", `/api/users/${userId}/roles/${role}`);
+      const res = await apiRequest(`/api/users/${userId}/roles/${role}`, "DELETE");
       return res.json();
     },
     onSuccess: () => {

@@ -72,7 +72,7 @@ export default function ExaminerManagement() {
 
   const addRoleMutation = useMutation({
     mutationFn: async ({ userId, role }: { userId: string; role: string }) => {
-      return await apiRequest("POST", `/api/users/${userId}/roles`, { role });
+      return await apiRequest(`/api/users/${userId}/roles`, "POST", { role });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
@@ -107,7 +107,7 @@ export default function ExaminerManagement() {
 
   const removeRoleMutation = useMutation({
     mutationFn: async ({ userId, role }: { userId: string; role: string }) => {
-      const res = await apiRequest("DELETE", `/api/users/${userId}/roles/${role}`);
+      const res = await apiRequest(`/api/users/${userId}/roles/${role}`, "DELETE");
       return res.json();
     },
     onSuccess: () => {
