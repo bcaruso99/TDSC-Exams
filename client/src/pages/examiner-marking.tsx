@@ -302,11 +302,6 @@ export default function ExaminerMarking() {
   // Check if all students are marked (either with scores or marked absent)
   const areAllStudentsMarked = () => {
     if (!students) return false;
-    console.log("Checking if all students marked:", students.map(s => ({ 
-      name: s.student.firstName + ' ' + s.student.lastName, 
-      hasResult: !!s.result,
-      result: s.result 
-    })));
     return students.every(student => student.result);
   };
 
