@@ -96,7 +96,7 @@ export default function ExaminerMarking() {
   const { toast } = useToast();
   
   const [selectedStudentIndex, setSelectedStudentIndex] = useState(0);
-  const [studentMarks, setStudentMarks] = useState<Record<string, StudentMark>>({});
+  const [studentMarks, setStudentMarks] = useState<Record<string, Record<string, StudentMark>>>({});
   const [showSubmitDialog, setShowSubmitDialog] = useState(false);
 
   // Fetch students for marking
@@ -153,7 +153,10 @@ export default function ExaminerMarking() {
         ...prev[selectedStudent.slotAssignmentId],
         [sectionId]: {
           ...prev[selectedStudent.slotAssignmentId]?.[sectionId],
-          [field]: value,
+          sectionId,
+          marksAwarded: field === 'marksAwarded' ? value : prev[selectedStudent.slotAssignmentId]?.[sectionId]?.marksAwarded || null,
+          isAbsent: field === 'isAbsent' ? value : prev[selectedStudent.slotAssignmentId]?.[sectionId]?.isAbsent || false,
+          comments: field === 'comments' ? value : prev[selectedStudent.slotAssignmentId]?.[sectionId]?.comments || "",
         },
       },
     }));
@@ -219,9 +222,10 @@ export default function ExaminerMarking() {
     const updatedMarks = { ...studentMarks[selectedStudent.slotAssignmentId] };
     selectedStudent.markscheme.sections.forEach(section => {
       updatedMarks[section.id] = {
-        ...updatedMarks[section.id],
+        sectionId: section.id,
         isAbsent,
-        marksAwarded: isAbsent ? null : updatedMarks[section.id]?.marksAwarded,
+        marksAwarded: isAbsent ? null : updatedMarks[section.id]?.marksAwarded || null,
+        comments: updatedMarks[section.id]?.comments || "",
       };
     });
     
@@ -238,7 +242,7 @@ export default function ExaminerMarking() {
 
   const getTotalMarks = () => {
     const marks = getCurrentStudentMarks();
-    return Object.values(marks).reduce((sum, mark) => {
+    return Object.values(marks).reduce((sum, mark: StudentMark) => {
       return sum + (mark.isAbsent ? 0 : (mark.marksAwarded || 0));
     }, 0);
   };
@@ -250,7 +254,7 @@ export default function ExaminerMarking() {
 
   const isStudentAbsent = () => {
     const marks = getCurrentStudentMarks();
-    return Object.values(marks).some(mark => mark.isAbsent);
+    return Object.values(marks).some((mark: StudentMark) => mark.isAbsent);
   };
 
   if (studentsLoading) {

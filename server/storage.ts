@@ -2172,21 +2172,80 @@ export class DatabaseStorage implements IStorage {
         id: qualifications.id,
         level: qualifications.level,
         genre: qualifications.genre,
+        assessmentType: qualifications.assessmentType,
       },
       slot: {
         id: timeSlots.id,
         startTime: timeSlots.startTime,
         type: timeSlots.type,
+      },
+      markscheme: {
+        id: markschemes.id,
+        name: markschemes.name,
       }
     })
     .from(slotAssignments)
     .innerJoin(students, eq(slotAssignments.studentId, students.id))
     .innerJoin(qualifications, eq(slotAssignments.qualificationId, qualifications.id))
+    .leftJoin(markschemes, eq(qualifications.id, markschemes.qualificationId))
     .innerJoin(timeSlots, eq(slotAssignments.slotId, timeSlots.id))
     .where(eq(timeSlots.timetableId, timetableId))
     .orderBy(asc(timeSlots.startTime), asc(students.lastName), asc(students.firstName));
 
-    return results;
+    // Enhance results with markscheme sections and existing marks/results
+    const enhancedResults = [];
+    for (const result of results) {
+      let markschemeWithSections = null;
+      
+      if (result.markscheme?.id) {
+        // Get markscheme sections
+        const sections = await db.select({
+          id: markschemeSections.id,
+          name: markschemeSections.name,
+          targetScore: markschemeSections.targetScore,
+          sortOrder: markschemeSections.sortOrder,
+        })
+        .from(markschemeSections)
+        .where(eq(markschemeSections.markschemeId, result.markscheme.id))
+        .orderBy(asc(markschemeSections.sortOrder));
+
+        markschemeWithSections = {
+          ...result.markscheme,
+          sections
+        };
+      }
+
+      // Get existing marks for this student
+      const marks = await db.select({
+        id: studentMarks.id,
+        sectionId: studentMarks.sectionId,
+        marksAwarded: studentMarks.marksAwarded,
+        isAbsent: studentMarks.isAbsent,
+        comments: studentMarks.comments,
+      })
+      .from(studentMarks)
+      .where(eq(studentMarks.slotAssignmentId, result.slotAssignmentId));
+
+      // Get existing result for this student
+      const [studentResult] = await db.select({
+        id: studentResults.id,
+        totalMarks: studentResults.totalMarks,
+        finalGrade: studentResults.finalGrade,
+        isAbsent: studentResults.isAbsent,
+        isFinalized: studentResults.isFinalized,
+      })
+      .from(studentResults)
+      .where(eq(studentResults.slotAssignmentId, result.slotAssignmentId));
+
+      enhancedResults.push({
+        ...result,
+        markscheme: markschemeWithSections,
+        marks,
+        result: studentResult || null,
+      });
+    }
+
+    return enhancedResults;
   }
 }
 
