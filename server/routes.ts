@@ -526,6 +526,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Student results for schools (only verified results)
+  app.get('/api/students/:studentId/results', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      // Only schools and system admins can access student results
+      if (user?.role !== "school_admin" && user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only schools and admins can access student results" });
+      }
+      
+      // For schools, ensure they can only access their own students
+      let school = null;
+      if (user?.role === "school_admin") {
+        school = await storage.getSchoolByOwnerId(userId);
+        if (!school) return res.status(404).json({ message: "School not found" });
+      }
+      
+      const studentData = await storage.getStudentWithTimetableResults(req.params.studentId, school);
+      if (!studentData) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+      
+      res.json(studentData);
+    } catch (error) {
+      console.error("Error fetching student results:", error);
+      res.status(500).json({ message: "Failed to fetch student results" });
+    }
+  });
+
   // Check for duplicate student before creating
   app.post('/api/students/check-duplicate', isAuthenticated, async (req: any, res) => {
     try {
@@ -2418,6 +2448,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }).parse(req.body);
       
       if (action === "verify") {
+        // Calculate and update grades before verification
+        for (const slotAssignmentId of slotAssignmentIds) {
+          const studentResult = await storage.getStudentResultBySlotAssignment(slotAssignmentId);
+          if (studentResult && !studentResult.isAbsent && studentResult.totalMarks !== null) {
+            // Get the qualification for this student
+            const slotAssignment = await storage.getSlotAssignmentById(slotAssignmentId);
+            if (slotAssignment) {
+              // Get qualification-specific grade boundaries
+              const boundaries = await storage.getQualificationGradeBoundaries(slotAssignment.qualificationId);
+              
+              if (boundaries && boundaries.length > 0) {
+                // Sort boundaries by minimum score descending to find the right grade
+                const sortedBoundaries = boundaries.sort((a, b) => b.minScore - a.minScore);
+                const grade = sortedBoundaries.find(boundary => studentResult.totalMarks! >= boundary.minScore);
+                
+                // Update the result with the calculated grade
+                await storage.updateStudentResult(studentResult.id, {
+                  finalGrade: grade ? grade.gradeName : null,
+                });
+              }
+            }
+          }
+        }
+        
         await storage.verifyStudentResults(slotAssignmentIds, userId);
         res.json({ message: "Results verified and published successfully" });
       } else {

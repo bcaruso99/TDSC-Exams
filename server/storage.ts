@@ -1615,10 +1615,31 @@ export class DatabaseStorage implements IStorage {
         examinerName: sql<string>`COALESCE(CONCAT(${users.firstName}, ' ', ${users.lastName}), 'Not assigned')`,
         timetableName: timetables.name,
         schoolName: schools.name,
-        totalMarks: studentResults.totalMarks,
-        finalGrade: studentResults.finalGrade,
-        isAbsent: studentResults.isAbsent,
-        isFinalized: studentResults.isFinalized,
+        totalMarks: sql<number | null>`
+          CASE 
+            WHEN ${studentResults.status} = 'verified' THEN ${studentResults.totalMarks}
+            ELSE NULL
+          END
+        `,
+        finalGrade: sql<string | null>`
+          CASE 
+            WHEN ${studentResults.status} = 'verified' THEN ${studentResults.finalGrade}
+            ELSE NULL
+          END
+        `,
+        isAbsent: sql<boolean | null>`
+          CASE 
+            WHEN ${studentResults.status} = 'verified' THEN ${studentResults.isAbsent}
+            ELSE NULL
+          END
+        `,
+        isFinalized: sql<boolean | null>`
+          CASE 
+            WHEN ${studentResults.status} = 'verified' THEN ${studentResults.isFinalized}
+            ELSE NULL
+          END
+        `,
+        resultStatus: studentResults.status,
         status: sql<string>`
           CASE 
             WHEN ${timetables.status} = 'completed' THEN 'completed'
@@ -2172,6 +2193,16 @@ export class DatabaseStorage implements IStorage {
     const [result] = await db.select().from(studentResults)
       .where(eq(studentResults.slotAssignmentId, slotAssignmentId));
     return result || null;
+  }
+
+  async getStudentResultBySlotAssignment(slotAssignmentId: string): Promise<StudentResult | null> {
+    return this.getStudentResultBySlotAssignmentId(slotAssignmentId);
+  }
+
+  async getSlotAssignmentById(slotAssignmentId: string): Promise<SlotAssignment | null> {
+    const [assignment] = await db.select().from(slotAssignments)
+      .where(eq(slotAssignments.id, slotAssignmentId));
+    return assignment || null;
   }
 
   async createStudentResult(resultData: InsertStudentResult): Promise<StudentResult> {
