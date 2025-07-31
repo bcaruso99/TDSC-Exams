@@ -2174,14 +2174,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      // Calculate grades for all students based on grade boundaries
+      // Calculate grades for all students based on qualification-specific grade boundaries
       for (const student of students) {
         if (student.result && !student.result.isAbsent && student.result.totalMarks !== null) {
-          // Get grade boundaries for this qualification
-          const boundaries = await storage.getGradeBoundariesByQualificationId(student.qualification.id);
+          // Get qualification-specific grade boundaries
+          const boundaries = await storage.getQualificationGradeBoundaries(student.qualification.id);
           
           if (boundaries && boundaries.length > 0) {
-            // Sort boundaries by minimum marks descending to find the right grade
+            // Sort boundaries by minimum score descending to find the right grade
             const sortedBoundaries = boundaries.sort((a, b) => b.minScore - a.minScore);
             const grade = sortedBoundaries.find(boundary => student.result.totalMarks >= boundary.minScore);
             
@@ -2191,7 +2191,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 finalGrade: grade.gradeName,
                 isFinalized: true
               });
+            } else {
+              // If no grade boundary is met, mark as finalized without grade
+              await storage.updateStudentResult(student.result.id, {
+                finalGrade: null,
+                isFinalized: true
+              });
             }
+          } else {
+            // If no grade boundaries are defined for this qualification, finalize without grade
+            await storage.updateStudentResult(student.result.id, {
+              finalGrade: null,
+              isFinalized: true
+            });
           }
         } else if (student.result && student.result.isAbsent) {
           // Mark absent students as finalized without grade

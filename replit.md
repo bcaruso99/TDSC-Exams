@@ -30,6 +30,7 @@ Currency: GBP (British Pounds) - UK-based system.
 - **Core Entities**: Schools, Students (with unique system-wide IDs and transfer functionality), Qualifications, Venues, Timetables (with status workflow and payment tracking), and Time Slots.
 - **Data Flow**: Authenticated client requests processed by Express middleware using Drizzle ORM. TanStack Query manages server state, and React Hook Form handles client-side form state. Optimistic updates provide immediate user feedback.
 - **Markscheme Architecture**: Independent markscheme entities separate from qualifications, allowing multiple qualifications to reference the same markscheme. Includes an admin interface for markscheme management.
+- **Grade Boundary System**: Qualification-specific grade boundaries stored in separate table, allowing each qualification to have its own grading criteria independent of markschemes. Grade calculation during finalization uses qualification boundaries rather than markscheme boundaries.
 - **System Settings**: Configurable defaults for break and lunch durations, managed by system administrators.
 
 ### Feature Specifications
@@ -37,7 +38,7 @@ Currency: GBP (British Pounds) - UK-based system.
 - **Student Management**: Student profiles, qualification tracking, inter-school transfer system with approval workflow.
 - **Timetable Management**: Drag-and-drop timetable creation, time slot management, student assignment, fee calculation, payment status tracking, and PDF generation. Supports multi-day exams.
 - **Payment System**: Comprehensive payment tracking, balance calculations, payment recording interface, bank transfer (manual approval) and Stripe (instant processing) integration.
-- **Qualification Management**: Enhanced filtering, sorting, and inline entry for qualifications.
+- **Qualification Management**: Enhanced filtering, sorting, and inline entry for qualifications. Integrated grade boundary management within qualification edit dialog.
 - **Examiner System**: User-based examiner assignments, dedicated examiner timetable view without financial information, and examiner reassignment.
 
 ## External Dependencies
