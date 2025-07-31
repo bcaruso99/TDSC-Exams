@@ -2215,6 +2215,14 @@ export class DatabaseStorage implements IStorage {
       // Get qualification
       const [qualification] = await db.select().from(qualifications).where(eq(qualifications.id, assignment.qualificationId));
       
+      // Debug logging for markscheme issue
+      console.log("DEBUG - Qualification for marking:", {
+        id: qualification?.id,
+        level: qualification?.level,
+        genre: qualification?.genre,
+        markschemeId: qualification?.markschemeId
+      });
+      
       // Get slot (find from our existing list)
       const slot = timeSlotList.find(s => s.id === assignment.slotId);
       
@@ -2223,6 +2231,9 @@ export class DatabaseStorage implements IStorage {
       if (qualification && qualification.markschemeId) {
         const [foundMarkscheme] = await db.select().from(markschemes).where(eq(markschemes.id, qualification.markschemeId));
         markscheme = foundMarkscheme;
+        console.log("DEBUG - Found markscheme:", foundMarkscheme ? foundMarkscheme.name : "null");
+      } else {
+        console.log("DEBUG - No markschemeId on qualification or qualification is null");
       }
       
       let markschemeWithSections = null;
