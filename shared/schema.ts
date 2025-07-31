@@ -145,6 +145,20 @@ export const qualifications = pgTable("qualifications", {
   isActive: boolean("is_active").notNull().default(true),
 });
 
+// Grade boundaries table for qualifications (separate from markscheme grade boundaries)
+export const qualificationGradeBoundaries = pgTable("qualification_grade_boundaries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  qualificationId: varchar("qualification_id").references(() => qualifications.id, { onDelete: "cascade" }).notNull(),
+  gradeName: varchar("grade_name").notNull(), // e.g., "Pass", "Merit", "Distinction"
+  minScore: integer("min_score").notNull(), // Minimum score required for this grade
+  sortOrder: integer("sort_order").notNull().default(0), // Order to display grades
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  unique("unique_qualification_grade").on(table.qualificationId, table.gradeName),
+  unique("unique_qualification_score").on(table.qualificationId, table.minScore)
+]);
+
 // Students table
 export const students = pgTable("students", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -524,6 +538,15 @@ export type InsertStudentMark = z.infer<typeof insertStudentMarkSchema>;
 export type StudentResult = typeof studentResults.$inferSelect;
 export type InsertStudentResult = z.infer<typeof insertStudentResultSchema>;
 
+// Qualification grade boundaries types
+export const insertQualificationGradeBoundarySchema = createInsertSchema(qualificationGradeBoundaries).omit({ 
+  id: true, 
+  createdAt: true, 
+  updatedAt: true 
+});
+export type QualificationGradeBoundary = typeof qualificationGradeBoundaries.$inferSelect;
+export type InsertQualificationGradeBoundary = z.infer<typeof insertQualificationGradeBoundarySchema>;
+
 // Marking system relations
 export const markschemesRelations = relations(markschemes, ({ many }) => ({
   qualifications: many(qualifications),
@@ -549,4 +572,9 @@ export const studentMarksRelations = relations(studentMarks, ({ one }) => ({
 export const studentResultsRelations = relations(studentResults, ({ one }) => ({
   slotAssignment: one(slotAssignments, { fields: [studentResults.slotAssignmentId], references: [slotAssignments.id] }),
   finalizedBy: one(users, { fields: [studentResults.finalizedById], references: [users.id] }),
+}));
+
+// Qualification grade boundaries relations
+export const qualificationGradeBoundariesRelations = relations(qualificationGradeBoundaries, ({ one }) => ({
+  qualification: one(qualifications, { fields: [qualificationGradeBoundaries.qualificationId], references: [qualifications.id] }),
 }));

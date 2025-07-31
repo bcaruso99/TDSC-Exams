@@ -68,6 +68,9 @@ import {
   type InsertStudentMark,
   type StudentResult,
   type InsertStudentResult,
+  qualificationGradeBoundaries,
+  type QualificationGradeBoundary,
+  type InsertQualificationGradeBoundary,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, sql, inArray, count, gt, gte, lte, or, ne, isNull } from "drizzle-orm";
@@ -218,6 +221,12 @@ export interface IStorage {
   // Examiner marking dashboard operations
   getTimetablesForExaminer(examinerId: string): Promise<any[]>;
   getStudentsForMarking(timetableId: string): Promise<any[]>;
+  
+  // Qualification grade boundary operations
+  getQualificationGradeBoundaries(qualificationId: string): Promise<QualificationGradeBoundary[]>;
+  createQualificationGradeBoundary(boundary: InsertQualificationGradeBoundary): Promise<QualificationGradeBoundary>;
+  updateQualificationGradeBoundary(id: string, boundary: Partial<InsertQualificationGradeBoundary>): Promise<QualificationGradeBoundary>;
+  deleteQualificationGradeBoundary(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2274,6 +2283,37 @@ export class DatabaseStorage implements IStorage {
       if (timeA !== timeB) return timeA.localeCompare(timeB);
       return a.student.lastName.localeCompare(b.student.lastName);
     });
+  }
+
+  // Qualification grade boundary operations
+  async getQualificationGradeBoundaries(qualificationId: string): Promise<QualificationGradeBoundary[]> {
+    return await db.select()
+      .from(qualificationGradeBoundaries)
+      .where(eq(qualificationGradeBoundaries.qualificationId, qualificationId))
+      .orderBy(asc(qualificationGradeBoundaries.sortOrder));
+  }
+
+  async createQualificationGradeBoundary(boundary: InsertQualificationGradeBoundary): Promise<QualificationGradeBoundary> {
+    const [created] = await db
+      .insert(qualificationGradeBoundaries)
+      .values(boundary)
+      .returning();
+    return created;
+  }
+
+  async updateQualificationGradeBoundary(id: string, boundary: Partial<InsertQualificationGradeBoundary>): Promise<QualificationGradeBoundary> {
+    const [updated] = await db
+      .update(qualificationGradeBoundaries)
+      .set({ ...boundary, updatedAt: new Date() })
+      .where(eq(qualificationGradeBoundaries.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteQualificationGradeBoundary(id: string): Promise<void> {
+    await db
+      .delete(qualificationGradeBoundaries)
+      .where(eq(qualificationGradeBoundaries.id, id));
   }
 }
 

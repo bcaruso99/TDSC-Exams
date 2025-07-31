@@ -24,6 +24,7 @@ import {
   insertGradeBoundarySchema,
   insertStudentMarkSchema,
   insertStudentResultSchema,
+  insertQualificationGradeBoundarySchema,
 } from "@shared/schema";
 import { z } from "zod";
 import Stripe from "stripe";
@@ -445,6 +446,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating qualification markscheme:", error);
       res.status(500).json({ message: "Failed to update qualification markscheme" });
+    }
+  });
+
+  // Qualification grade boundary routes
+  app.get('/api/qualifications/:id/grade-boundaries', isAuthenticated, async (req: any, res) => {
+    try {
+      const boundaries = await storage.getQualificationGradeBoundaries(req.params.id);
+      res.json(boundaries);
+    } catch (error) {
+      console.error("Error fetching qualification grade boundaries:", error);
+      res.status(500).json({ message: "Failed to fetch grade boundaries" });
+    }
+  });
+
+  app.post('/api/qualifications/:id/grade-boundaries', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== "dance_board" && user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only dance board members and system admins can manage grade boundaries" });
+      }
+      
+      const boundaryData = insertQualificationGradeBoundarySchema.parse({
+        ...req.body,
+        qualificationId: req.params.id
+      });
+      const boundary = await storage.createQualificationGradeBoundary(boundaryData);
+      res.json(boundary);
+    } catch (error) {
+      console.error("Error creating qualification grade boundary:", error);
+      res.status(400).json({ message: "Failed to create grade boundary" });
+    }
+  });
+
+  app.put('/api/qualification-grade-boundaries/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== "dance_board" && user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only dance board members and system admins can manage grade boundaries" });
+      }
+      
+      const boundaryData = insertQualificationGradeBoundarySchema.partial().parse(req.body);
+      const boundary = await storage.updateQualificationGradeBoundary(req.params.id, boundaryData);
+      res.json(boundary);
+    } catch (error) {
+      console.error("Error updating qualification grade boundary:", error);
+      res.status(400).json({ message: "Failed to update grade boundary" });
+    }
+  });
+
+  app.delete('/api/qualification-grade-boundaries/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== "dance_board" && user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only dance board members and system admins can manage grade boundaries" });
+      }
+      
+      await storage.deleteQualificationGradeBoundary(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting qualification grade boundary:", error);
+      res.status(500).json({ message: "Failed to delete grade boundary" });
     }
   });
 

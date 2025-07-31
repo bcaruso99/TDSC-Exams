@@ -28,7 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { GraduationCap, Edit, Plus, ArrowUpDown, ArrowUp, ArrowDown, Filter } from "lucide-react";
+import { GraduationCap, Edit, Plus, ArrowUpDown, ArrowUp, ArrowDown, Filter, X, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
@@ -48,8 +48,116 @@ interface Qualification {
   isActive: boolean;
 }
 
+interface QualificationGradeBoundary {
+  id: string;
+  qualificationId: string;
+  gradeName: string;
+  minScore: number;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 type SortField = 'level' | 'genre' | 'baseDuration' | 'studentQuantityBreakpoint' | 'maxDuration' | 'maxStudents' | 'examFee';
 type SortDirection = 'asc' | 'desc';
+
+// Grade Boundary Row Component
+function GradeBoundaryRow({ 
+  boundary, 
+  onUpdate, 
+  onDelete, 
+  isUpdating, 
+  isDeleting 
+}: {
+  boundary: QualificationGradeBoundary;
+  onUpdate: (boundary: QualificationGradeBoundary, gradeName: string, minScore: string) => void;
+  onDelete: (id: string) => void;
+  isUpdating: boolean;
+  isDeleting: boolean;
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [editGradeName, setEditGradeName] = useState(boundary.gradeName);
+  const [editMinScore, setEditMinScore] = useState(boundary.minScore.toString());
+
+  const handleSave = () => {
+    onUpdate(boundary, editGradeName, editMinScore);
+    setIsEditing(false);
+  };
+
+  const handleCancel = () => {
+    setEditGradeName(boundary.gradeName);
+    setEditMinScore(boundary.minScore.toString());
+    setIsEditing(false);
+  };
+
+  if (isEditing) {
+    return (
+      <div className="flex gap-2 items-center p-2 bg-gray-50 rounded">
+        <Input
+          value={editGradeName}
+          onChange={(e) => setEditGradeName(e.target.value)}
+          placeholder="Grade name"
+          data-testid={`input-edit-grade-name-${boundary.id}`}
+          className="flex-1"
+        />
+        <Input
+          type="number"
+          min="0"
+          max="100"
+          value={editMinScore}
+          onChange={(e) => setEditMinScore(e.target.value)}
+          placeholder="Min score"
+          data-testid={`input-edit-min-score-${boundary.id}`}
+          className="w-24"
+        />
+        <Button 
+          size="sm" 
+          onClick={handleSave}
+          disabled={isUpdating}
+          data-testid={`button-save-grade-${boundary.id}`}
+        >
+          <Check className="h-3 w-3" />
+        </Button>
+        <Button 
+          size="sm" 
+          variant="outline" 
+          onClick={handleCancel}
+          data-testid={`button-cancel-grade-${boundary.id}`}
+        >
+          <X className="h-3 w-3" />
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex gap-2 items-center justify-between p-2 bg-gray-50 rounded">
+      <div className="flex gap-4 flex-1">
+        <span className="font-medium">{boundary.gradeName}</span>
+        <span className="text-sm text-gray-600">{boundary.minScore}% minimum</span>
+      </div>
+      <div className="flex gap-1">
+        <Button 
+          size="sm" 
+          variant="ghost" 
+          onClick={() => setIsEditing(true)}
+          data-testid={`button-edit-grade-${boundary.id}`}
+        >
+          <Edit className="h-3 w-3" />
+        </Button>
+        <Button 
+          size="sm" 
+          variant="ghost" 
+          onClick={() => onDelete(boundary.id)}
+          disabled={isDeleting}
+          data-testid={`button-delete-grade-${boundary.id}`}
+        >
+          <X className="h-3 w-3" />
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 export default function QualificationManagement() {
   const { toast } = useToast();
@@ -73,6 +181,10 @@ export default function QualificationManagement() {
     examFee: '',
     markschemeId: ''
   });
+
+  // Grade boundary state
+  const [gradeBoundaries, setGradeBoundaries] = useState<QualificationGradeBoundary[]>([]);
+  const [newGradeBoundary, setNewGradeBoundary] = useState({ gradeName: '', minScore: '' });
 
   const { data: qualifications = [], isLoading } = useQuery<Qualification[]>({
     queryKey: ["/api/qualifications"],
@@ -274,6 +386,183 @@ export default function QualificationManagement() {
     },
   });
 
+  // Grade boundary mutations
+  const createGradeBoundaryMutation = useMutation({
+    mutationFn: async (data: { qualificationId: string; gradeName: string; minScore: number; sortOrder: number }) => {
+      const res = await apiRequest(`/api/qualifications/${data.qualificationId}/grade-boundaries`, "POST", {
+        gradeName: data.gradeName,
+        minScore: data.minScore,
+        sortOrder: data.sortOrder,
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      if (editingQualification) {
+        fetchGradeBoundaries(editingQualification.id);
+      }
+      toast({
+        title: "Success",
+        description: "Grade boundary created successfully",
+      });
+      setNewGradeBoundary({ gradeName: '', minScore: '' });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to create grade boundary",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateGradeBoundaryMutation = useMutation({
+    mutationFn: async (data: { id: string; gradeName: string; minScore: number }) => {
+      const res = await apiRequest(`/api/qualification-grade-boundaries/${data.id}`, "PUT", {
+        gradeName: data.gradeName,
+        minScore: data.minScore,
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      if (editingQualification) {
+        fetchGradeBoundaries(editingQualification.id);
+      }
+      toast({
+        title: "Success",
+        description: "Grade boundary updated successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to update grade boundary",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteGradeBoundaryMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest(`/api/qualification-grade-boundaries/${id}`, "DELETE");
+      return res.json();
+    },
+    onSuccess: () => {
+      if (editingQualification) {
+        fetchGradeBoundaries(editingQualification.id);
+      }
+      toast({
+        title: "Success",
+        description: "Grade boundary deleted successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to delete grade boundary",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Function to fetch grade boundaries for a qualification
+  const fetchGradeBoundaries = async (qualificationId: string) => {
+    try {
+      const res = await apiRequest(`/api/qualifications/${qualificationId}/grade-boundaries`);
+      const boundaries = await res.json();
+      setGradeBoundaries(boundaries);
+    } catch (error) {
+      console.error("Failed to fetch grade boundaries:", error);
+      setGradeBoundaries([]);
+    }
+  };
+
+  // Handle adding new grade boundary
+  const handleAddGradeBoundary = () => {
+    if (!editingQualification || !newGradeBoundary.gradeName.trim() || !newGradeBoundary.minScore.trim()) {
+      toast({
+        title: "Error",
+        description: "Please enter both grade name and minimum score",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const minScore = parseInt(newGradeBoundary.minScore);
+    if (isNaN(minScore) || minScore < 0 || minScore > 100) {
+      toast({
+        title: "Error",
+        description: "Minimum score must be a number between 0 and 100",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const sortOrder = gradeBoundaries.length;
+    createGradeBoundaryMutation.mutate({
+      qualificationId: editingQualification.id,
+      gradeName: newGradeBoundary.gradeName.trim(),
+      minScore,
+      sortOrder,
+    });
+  };
+
+  // Handle updating grade boundary
+  const handleUpdateGradeBoundary = (boundary: QualificationGradeBoundary, newGradeName: string, newMinScore: string) => {
+    const minScore = parseInt(newMinScore);
+    if (isNaN(minScore) || minScore < 0 || minScore > 100) {
+      toast({
+        title: "Error",
+        description: "Minimum score must be a number between 0 and 100",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    updateGradeBoundaryMutation.mutate({
+      id: boundary.id,
+      gradeName: newGradeName.trim(),
+      minScore,
+    });
+  };
+
+  // Handle deleting grade boundary
+  const handleDeleteGradeBoundary = (id: string) => {
+    deleteGradeBoundaryMutation.mutate(id);
+  };
+
   const formatCurrency = (cents: number) => {
     return new Intl.NumberFormat("en-GB", {
       style: "currency",
@@ -346,6 +635,8 @@ export default function QualificationManagement() {
   const handleEditQualification = (qualification: Qualification) => {
     setEditingQualification(qualification);
     setIsEditDialogOpen(true);
+    // Fetch grade boundaries for this qualification
+    fetchGradeBoundaries(qualification.id);
   };
 
   const handleCreateQualification = (event: React.FormEvent<HTMLFormElement>, saveAndAddAnother = false) => {
@@ -1278,6 +1569,69 @@ export default function QualificationManagement() {
                   </div>
                 </div>
               </form>
+
+              {/* Grade Boundaries Section */}
+              <div className="space-y-4 border-t pt-6">
+                <h4 className="text-sm font-medium text-gray-900">Grade Boundaries</h4>
+                <div className="space-y-3">
+                  {/* Existing Grade Boundaries */}
+                  {gradeBoundaries.length > 0 && (
+                    <div className="space-y-2">
+                      {gradeBoundaries
+                        .sort((a, b) => b.minScore - a.minScore) // Sort by score descending
+                        .map((boundary, index) => (
+                          <GradeBoundaryRow 
+                            key={boundary.id} 
+                            boundary={boundary}
+                            onUpdate={handleUpdateGradeBoundary}
+                            onDelete={handleDeleteGradeBoundary}
+                            isUpdating={updateGradeBoundaryMutation.isPending}
+                            isDeleting={deleteGradeBoundaryMutation.isPending}
+                          />
+                        ))}
+                    </div>
+                  )}
+                  
+                  {/* Add New Grade Boundary */}
+                  <div className="flex gap-2 items-end">
+                    <div className="flex-1">
+                      <Label htmlFor="newGradeName">Grade Name</Label>
+                      <Input
+                        id="newGradeName"
+                        placeholder="e.g., Pass, Merit, Distinction"
+                        value={newGradeBoundary.gradeName}
+                        onChange={(e) => setNewGradeBoundary(prev => ({ ...prev, gradeName: e.target.value }))}
+                        data-testid="input-new-grade-name"
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <Label htmlFor="newGradeMinScore">Minimum Score</Label>
+                      <Input
+                        id="newGradeMinScore"
+                        type="number"
+                        min="0"
+                        max="100"
+                        placeholder="0-100"
+                        value={newGradeBoundary.minScore}
+                        onChange={(e) => setNewGradeBoundary(prev => ({ ...prev, minScore: e.target.value }))}
+                        data-testid="input-new-grade-min-score"
+                      />
+                    </div>
+                    <Button
+                      onClick={handleAddGradeBoundary}
+                      disabled={createGradeBoundaryMutation.isPending}
+                      data-testid="button-add-grade-boundary"
+                    >
+                      <Plus className="h-4 w-4 mr-1" />
+                      Add
+                    </Button>
+                  </div>
+                  
+                  {gradeBoundaries.length === 0 && (
+                    <p className="text-sm text-gray-500 italic">No grade boundaries defined yet</p>
+                  )}
+                </div>
+              </div>
               
               {/* Actions */}
               <div className="flex justify-end gap-2 pt-4 border-t">
