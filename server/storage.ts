@@ -2205,6 +2205,96 @@ export class DatabaseStorage implements IStorage {
     return assignment || null;
   }
 
+  async getAllStudentsWithDetails(): Promise<any[]> {
+    // Get all students with school information and exam history
+    const students = await db
+      .select({
+        id: students.id,
+        studentId: students.studentId,
+        firstName: students.firstName,
+        lastName: students.lastName,
+        dateOfBirth: students.dateOfBirth,
+        email: students.email,
+        phone: students.phone,
+        isActive: students.isActive,
+        schoolId: students.schoolId,
+        schoolName: schools.name,
+      })
+      .from(students)
+      .innerJoin(schools, eq(students.schoolId, schools.id))
+      .orderBy(asc(schools.name), asc(students.lastName), asc(students.firstName));
+
+    // Get qualifications and exam history for each student
+    const studentsWithDetails = await Promise.all(
+      students.map(async (student) => {
+        // Get student qualifications
+        const qualifications = await db
+          .select({
+            level: studentQualifications.level,
+            genre: studentQualifications.genre,
+          })
+          .from(studentQualifications)
+          .where(eq(studentQualifications.studentId, student.id));
+
+        // Get exam history
+        const { qualifications: qualTable, studentResults } = await import('@shared/schema');
+        const examHistory = await db
+          .select({
+            id: slotAssignments.id,
+            qualificationLevel: qualTable.level,
+            qualificationGenre: qualTable.genre,
+            examDate: timetables.startDate,
+            timetableName: timetables.name,
+            totalMarks: sql<number | null>`
+              CASE 
+                WHEN ${studentResults.status} = 'verified' THEN ${studentResults.totalMarks}
+                ELSE NULL
+              END
+            `,
+            finalGrade: sql<string | null>`
+              CASE 
+                WHEN ${studentResults.status} = 'verified' THEN ${studentResults.finalGrade}
+                ELSE NULL
+              END
+            `,
+            isAbsent: sql<boolean | null>`
+              CASE 
+                WHEN ${studentResults.status} = 'verified' THEN ${studentResults.isAbsent}
+                ELSE NULL
+              END
+            `,
+            resultStatus: studentResults.status,
+            status: sql<string>`
+              CASE 
+                WHEN ${timetables.status} = 'completed' THEN 'completed'
+                WHEN ${timetables.status} IN ('approved', 'examiner_assigned', 'assessed') THEN 'scheduled'
+                ELSE 'cancelled'
+              END
+            `,
+          })
+          .from(slotAssignments)
+          .innerJoin(timeSlots, eq(slotAssignments.slotId, timeSlots.id))
+          .innerJoin(timetables, eq(timeSlots.timetableId, timetables.id))
+          .innerJoin(qualTable, eq(slotAssignments.qualificationId, qualTable.id))
+          .leftJoin(studentResults, eq(studentResults.slotAssignmentId, slotAssignments.id))
+          .where(eq(slotAssignments.studentId, student.id))
+          .orderBy(desc(timetables.startDate));
+
+        return {
+          ...student,
+          qualifications,
+          examHistory,
+        };
+      })
+    );
+
+    return studentsWithDetails;
+  }
+
+  async getAllSchools(): Promise<School[]> {
+    return await db.select().from(schools).where(eq(schools.isActive, true)).orderBy(asc(schools.name));
+  }
+
   async createStudentResult(resultData: InsertStudentResult): Promise<StudentResult> {
     const [result] = await db.insert(studentResults).values(resultData).returning();
     return result;

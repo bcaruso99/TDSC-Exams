@@ -556,6 +556,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin routes for system-wide student access
+  app.get('/api/admin/students', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only system administrators can access all students" });
+      }
+      
+      const students = await storage.getAllStudentsWithDetails();
+      res.json(students);
+    } catch (error) {
+      console.error("Error fetching all students:", error);
+      res.status(500).json({ message: "Failed to fetch students" });
+    }
+  });
+
+  app.get('/api/admin/schools', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only system administrators can access all schools" });
+      }
+      
+      const schools = await storage.getAllSchools();
+      res.json(schools);
+    } catch (error) {
+      console.error("Error fetching all schools:", error);
+      res.status(500).json({ message: "Failed to fetch schools" });
+    }
+  });
+
   // Check for duplicate student before creating
   app.post('/api/students/check-duplicate', isAuthenticated, async (req: any, res) => {
     try {

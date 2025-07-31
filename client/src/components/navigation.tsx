@@ -128,6 +128,7 @@ function AppSidebar() {
     { href: "/qualifications", label: "Qualification Management", icon: GraduationCap },
     { href: "/markschemes", label: "Markscheme Management", icon: ClipboardCheck },
     { href: "/result-verification", label: "Result Verification", icon: Shield },
+    { href: "/admin-students", label: "All Students", icon: Users },
     { href: "/qualification-attributes", label: "Qualification Attributes", icon: GraduationCap },
     { href: "/bank-details", label: "Bank Details", icon: Landmark },
     { href: "/schools", label: "School Management", icon: Building2 },
