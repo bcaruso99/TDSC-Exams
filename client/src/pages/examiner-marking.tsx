@@ -22,6 +22,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { Checkbox } from "@/components/ui/checkbox";
 import { 
   ArrowLeft, 
@@ -33,7 +38,9 @@ import {
   ClipboardCheck,
   FileText,
   User,
-  Award
+  Award,
+  ChevronDown,
+  ChevronRight
 } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -64,6 +71,7 @@ interface MarkingStudent {
     sections: Array<{
       id: string;
       name: string;
+      description: string | null;
       targetScore: number;
       sortOrder: number;
     }>;
@@ -99,6 +107,7 @@ export default function ExaminerMarking() {
   const [selectedStudentIndex, setSelectedStudentIndex] = useState(0);
   const [studentMarks, setStudentMarks] = useState<Record<string, Record<string, StudentMark>>>({});
   const [showSubmitDialog, setShowSubmitDialog] = useState(false);
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
 
   // Fetch students for marking
   const { data: students = [], isLoading: studentsLoading, error: studentsError } = useQuery<MarkingStudent[]>({
@@ -229,6 +238,17 @@ export default function ExaminerMarking() {
       slotAssignmentId: selectedStudent.slotAssignmentId,
       marks: studentMarks[selectedStudent.slotAssignmentId],
     });
+  };
+
+  // Toggle section description visibility
+  const toggleSectionExpansion = (sectionId: string) => {
+    const newExpanded = new Set(expandedSections);
+    if (newExpanded.has(sectionId)) {
+      newExpanded.delete(sectionId);
+    } else {
+      newExpanded.add(sectionId);
+    }
+    setExpandedSections(newExpanded);
   };
 
   const handleMarkAsAbsent = (isAbsent: boolean) => {
@@ -613,47 +633,81 @@ export default function ExaminerMarking() {
                           .sort((a, b) => a.sortOrder - b.sortOrder)
                           .map((section) => {
                             const currentMark = getCurrentStudentMarks()[section.id];
+                            const isExpanded = expandedSections.has(section.id);
+                            const hasDescription = section.description && section.description.trim() !== '';
+                            
                             return (
-                              <TableRow key={section.id} data-testid={`row-section-${section.id}`}>
-                                <TableCell className="font-medium" data-testid={`cell-section-name-${section.id}`}>
-                                  {section.name}
-                                </TableCell>
-                                <TableCell data-testid={`cell-target-score-${section.id}`}>
-                                  {section.targetScore}
-                                </TableCell>
-                                <TableCell>
-                                  <Input
-                                    type="number"
-                                    min="0"
-                                    max={section.targetScore}
-                                    value={currentMark?.marksAwarded || ""}
-                                    onChange={(e) => updateMark(section.id, "marksAwarded", 
-                                      e.target.value ? parseInt(e.target.value) : null
-                                    )}
-                                    disabled={currentMark?.isAbsent || isStudentAbsent()}
-                                    className="w-20"
-                                    data-testid={`input-marks-${section.id}`}
-                                  />
-                                </TableCell>
-                                <TableCell>
-                                  <Checkbox
-                                    checked={currentMark?.isAbsent || isStudentAbsent()}
-                                    onCheckedChange={(checked) => updateMark(section.id, "isAbsent", !!checked)}
-                                    disabled={isStudentAbsent()}
-                                    data-testid={`checkbox-absent-${section.id}`}
-                                  />
-                                </TableCell>
-                                <TableCell>
-                                  <Textarea
-                                    value={currentMark?.comments || ""}
-                                    onChange={(e) => updateMark(section.id, "comments", e.target.value)}
-                                    placeholder="Optional comments..."
-                                    rows={2}
-                                    className="min-w-[200px]"
-                                    data-testid={`textarea-comments-${section.id}`}
-                                  />
-                                </TableCell>
-                              </TableRow>
+                              <>
+                                <TableRow key={section.id} data-testid={`row-section-${section.id}`}>
+                                  <TableCell className="font-medium" data-testid={`cell-section-name-${section.id}`}>
+                                    <div className="flex items-center gap-2">
+                                      {hasDescription ? (
+                                        <button
+                                          onClick={() => toggleSectionExpansion(section.id)}
+                                          className="flex items-center gap-1 text-left hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 rounded-sm"
+                                          data-testid={`button-toggle-section-${section.id}`}
+                                        >
+                                          {isExpanded ? (
+                                            <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                                          ) : (
+                                            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                                          )}
+                                          <span className="underline decoration-dotted underline-offset-2">
+                                            {section.name}
+                                          </span>
+                                        </button>
+                                      ) : (
+                                        <span>{section.name}</span>
+                                      )}
+                                    </div>
+                                  </TableCell>
+                                  <TableCell data-testid={`cell-target-score-${section.id}`}>
+                                    {section.targetScore}
+                                  </TableCell>
+                                  <TableCell>
+                                    <Input
+                                      type="number"
+                                      min="0"
+                                      max={section.targetScore}
+                                      value={currentMark?.marksAwarded || ""}
+                                      onChange={(e) => updateMark(section.id, "marksAwarded", 
+                                        e.target.value ? parseInt(e.target.value) : null
+                                      )}
+                                      disabled={currentMark?.isAbsent || isStudentAbsent()}
+                                      className="w-20"
+                                      data-testid={`input-marks-${section.id}`}
+                                    />
+                                  </TableCell>
+                                  <TableCell>
+                                    <Checkbox
+                                      checked={currentMark?.isAbsent || isStudentAbsent()}
+                                      onCheckedChange={(checked) => updateMark(section.id, "isAbsent", !!checked)}
+                                      disabled={isStudentAbsent()}
+                                      data-testid={`checkbox-absent-${section.id}`}
+                                    />
+                                  </TableCell>
+                                  <TableCell>
+                                    <Textarea
+                                      value={currentMark?.comments || ""}
+                                      onChange={(e) => updateMark(section.id, "comments", e.target.value)}
+                                      placeholder="Optional comments..."
+                                      rows={2}
+                                      className="min-w-[200px]"
+                                      data-testid={`textarea-comments-${section.id}`}
+                                    />
+                                  </TableCell>
+                                </TableRow>
+                                {isExpanded && hasDescription && (
+                                  <TableRow data-testid={`row-description-${section.id}`}>
+                                    <TableCell colSpan={5} className="bg-muted/30 border-t-0 pt-2 pb-4">
+                                      <div className="text-sm text-muted-foreground ml-6">
+                                        <div className="font-medium text-foreground mb-1">Assessment Guidelines:</div>
+                                        <div className="whitespace-pre-wrap">{section.description}</div>
+                                      </div>
+                                    </TableCell>
+                                  </TableRow>
+                                )}
+                              </>
                             );
                           })}
                       </TableBody>
