@@ -162,6 +162,20 @@ export default function ExaminerMarking() {
     }
   }, [selectedStudent, studentMarks]);
 
+  // Auto-scroll to keep selected student visible
+  useEffect(() => {
+    if (selectedStudentIndex >= 0) {
+      const studentElement = document.querySelector(`[data-testid="card-student-${students[selectedStudentIndex]?.slotAssignmentId}"]`);
+      if (studentElement) {
+        studentElement.scrollIntoView({ 
+          behavior: 'smooth', 
+          block: 'nearest',
+          inline: 'nearest'
+        });
+      }
+    }
+  }, [selectedStudentIndex, students]);
+
   // Update mark for current student
   const updateMark = (sectionId: string, field: keyof StudentMark, value: any) => {
     if (!selectedStudent) return;
@@ -670,6 +684,7 @@ export default function ExaminerMarking() {
                         id="mark-absent"
                         checked={isStudentAbsent()}
                         onCheckedChange={(checked) => handleMarkAsAbsent(!!checked)}
+                        tabIndex={-1}
                         data-testid="checkbox-mark-absent"
                       />
                       <Label htmlFor="mark-absent">Mark student as absent</Label>
@@ -726,6 +741,7 @@ export default function ExaminerMarking() {
                                         <button
                                           onClick={() => toggleSectionExpansion(section.id)}
                                           className="p-1 hover:bg-muted rounded-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
+                                          tabIndex={-1}
                                           data-testid={`button-toggle-section-${section.id}`}
                                           title="Show assessment guidelines"
                                         >
@@ -756,6 +772,7 @@ export default function ExaminerMarking() {
                                       checked={currentMark?.isAbsent || isStudentAbsent()}
                                       onCheckedChange={(checked) => updateMark(section.id, "isAbsent", !!checked)}
                                       disabled={isStudentAbsent()}
+                                      tabIndex={-1}
                                       data-testid={`checkbox-absent-${section.id}`}
                                     />
                                   </TableCell>
@@ -766,6 +783,7 @@ export default function ExaminerMarking() {
                                       placeholder="Optional comments..."
                                       rows={2}
                                       className="min-w-[200px]"
+                                      tabIndex={-1}
                                       data-testid={`textarea-comments-${section.id}`}
                                     />
                                   </TableCell>
@@ -806,7 +824,7 @@ export default function ExaminerMarking() {
                       
                       <Button
                         onClick={handleSaveMarks}
-                        disabled={saveMarksMutation.isPending || !selectedStudent}
+                        disabled={saveMarksMutation.isPending || !selectedStudent || !unsavedChanges.has(selectedStudent.slotAssignmentId)}
                         className="min-w-[120px]"
                         data-testid="button-save-student-marks"
                       >
