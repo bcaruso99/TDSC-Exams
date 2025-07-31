@@ -176,9 +176,22 @@ export default function ExaminerMarking() {
     }
   }, [selectedStudentIndex, students]);
 
-  // Update mark for current student
+  // Update mark for current student with validation
   const updateMark = (sectionId: string, field: keyof StudentMark, value: any) => {
     if (!selectedStudent) return;
+    
+    // Validate marks awarded field
+    if (field === 'marksAwarded' && value !== null) {
+      const section = selectedStudent.markscheme?.sections.find(s => s.id === sectionId);
+      if (section) {
+        // Ensure value is within valid range (0 to section.targetScore)
+        const numValue = parseInt(value);
+        if (isNaN(numValue) || numValue < 0 || numValue > section.targetScore) {
+          return; // Don't update if invalid
+        }
+        value = numValue;
+      }
+    }
     
     // Mark student as having unsaved changes
     setUnsavedChanges(prev => new Set(prev).add(selectedStudent.slotAssignmentId));
@@ -762,8 +775,16 @@ export default function ExaminerMarking() {
                                       onChange={(e) => updateMark(section.id, "marksAwarded", 
                                         e.target.value ? parseInt(e.target.value) : null
                                       )}
+                                      onWheel={(e) => e.currentTarget.blur()} // Disable scroll to change value
+                                      onKeyDown={(e) => {
+                                        // Disable arrow key increment/decrement
+                                        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                                          e.preventDefault();
+                                        }
+                                      }}
                                       disabled={currentMark?.isAbsent || isStudentAbsent()}
                                       className="w-20"
+                                      placeholder={`0-${section.targetScore}`}
                                       data-testid={`input-marks-${section.id}`}
                                     />
                                   </TableCell>
