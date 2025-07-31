@@ -1355,7 +1355,7 @@ export class DatabaseStorage implements IStorage {
     return updatedTimetable;
   }
 
-  async updateTimetableStatus(id: string, status: "draft" | "pending_approval" | "approved" | "rejected" | "examiner_assigned" | "assessed" | "completed"): Promise<Timetable> {
+  async updateTimetableStatusEnum(id: string, status: "draft" | "pending_approval" | "approved" | "rejected" | "examiner_assigned" | "assessed" | "completed"): Promise<Timetable> {
     const [updatedTimetable] = await db.update(timetables).set({
       status,
       updatedAt: new Date(),
@@ -2269,8 +2269,8 @@ export class DatabaseStorage implements IStorage {
 
     // Sort results by slot start time, then by student name
     return results.sort((a, b) => {
-      const timeA = a.slot.startTime;
-      const timeB = b.slot.startTime;
+      const timeA = a.slot?.startTime || '';
+      const timeB = b.slot?.startTime || '';
       if (timeA !== timeB) return timeA.localeCompare(timeB);
       return a.student.lastName.localeCompare(b.student.lastName);
     });

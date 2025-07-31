@@ -1916,7 +1916,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Marking system routes
   
   // Markscheme routes (admin only)
-  app.get('/api/admin/markschemes/:qualificationId', isAuthenticated, async (req: any, res) => {
+  // Get markscheme by qualification ID
+  app.get('/api/admin/markschemes/qualification/:qualificationId', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
@@ -1926,6 +1927,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const markscheme = await storage.getMarkschemeByQualificationId(req.params.qualificationId);
+      res.json(markscheme);
+    } catch (error) {
+      console.error("Error fetching markscheme:", error);
+      res.status(500).json({ message: "Failed to fetch markscheme" });
+    }
+  });
+
+  // Get markscheme by markscheme ID
+  app.get('/api/admin/markschemes/:markschemeId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Only system admins can access markschemes" });
+      }
+      
+      const markscheme = await storage.getMarkschemeById(req.params.markschemeId);
       res.json(markscheme);
     } catch (error) {
       console.error("Error fetching markscheme:", error);
