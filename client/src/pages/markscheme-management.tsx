@@ -27,9 +27,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Edit, Link, BookOpen, GraduationCap, FileText } from "lucide-react";
+import { Plus, Edit, BookOpen, GraduationCap, FileText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import type { Qualification, Markscheme, MarkschemeSection } from "@shared/schema";
+import type { Markscheme, MarkschemeSection } from "@shared/schema";
 
 interface MarkschemeWithSections extends Markscheme {
   sections: MarkschemeSection[];
@@ -40,7 +40,6 @@ export default function MarkschemeManagement() {
   const [selectedMarkschemeId, setSelectedMarkschemeId] = useState<string>("");
   const [showCreateMarkscheme, setShowCreateMarkscheme] = useState(false);
   const [showCreateSection, setShowCreateSection] = useState(false);
-  const [showAssignToQualification, setShowAssignToQualification] = useState(false);
   const [markschemeForm, setMarkschemeForm] = useState({
     name: "",
     description: "",
@@ -51,9 +50,6 @@ export default function MarkschemeManagement() {
     description: "",
     targetScore: "",
     sortOrder: "",
-  });
-  const [assignmentForm, setAssignmentForm] = useState({
-    qualificationId: "",
   });
 
   // Fetch all markschemes
@@ -67,10 +63,7 @@ export default function MarkschemeManagement() {
     enabled: !!selectedMarkschemeId,
   });
 
-  // Fetch qualifications for assignment
-  const { data: qualifications = [] } = useQuery<Qualification[]>({
-    queryKey: ["/api/qualifications"],
-  });
+
 
   // Create markscheme mutation
   const createMarkschemeMutation = useMutation({
@@ -121,30 +114,7 @@ export default function MarkschemeManagement() {
     },
   });
 
-  // Assign markscheme to qualification mutation
-  const assignMarkschemeTransaction = useMutation({
-    mutationFn: async (data: { qualificationId: string; markschemeId: string }) => {
-      return apiRequest(`/api/qualifications/${data.qualificationId}/markscheme`, "PUT", {
-        markschemeId: data.markschemeId,
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/qualifications"] });
-      setShowAssignToQualification(false);
-      setAssignmentForm({ qualificationId: "" });
-      toast({
-        title: "Success",
-        description: "Markscheme assigned to qualification successfully",
-      });
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to assign markscheme",
-        variant: "destructive",
-      });
-    },
-  });
+
 
   const handleCreateMarkscheme = () => {
     createMarkschemeMutation.mutate({
@@ -164,19 +134,7 @@ export default function MarkschemeManagement() {
     });
   };
 
-  const handleAssignMarkscheme = () => {
-    if (selectedMarkschemeId && assignmentForm.qualificationId) {
-      assignMarkschemeTransaction.mutate({
-        qualificationId: assignmentForm.qualificationId,
-        markschemeId: selectedMarkschemeId,
-      });
-    }
-  };
 
-  // Get qualifications using the selected markscheme
-  const qualificationsUsingMarkscheme = qualifications.filter(
-    q => q.markschemeId === selectedMarkschemeId
-  );
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-4">
@@ -254,25 +212,14 @@ export default function MarkschemeManagement() {
                   Markscheme Details
                 </div>
                 {selectedMarkschemeId && (
-                  <div className="flex gap-2">
-                    <Button
-                      onClick={() => setShowCreateSection(true)}
-                      size="sm"
-                      data-testid="button-add-section"
-                    >
-                      <Plus className="h-4 w-4 mr-2" />
-                      Add Section
-                    </Button>
-                    <Button
-                      onClick={() => setShowAssignToQualification(true)}
-                      size="sm"
-                      variant="outline"
-                      data-testid="button-assign-qualification"
-                    >
-                      <Link className="h-4 w-4 mr-2" />
-                      Assign
-                    </Button>
-                  </div>
+                  <Button
+                    onClick={() => setShowCreateSection(true)}
+                    size="sm"
+                    data-testid="button-add-section"
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Section
+                  </Button>
                 )}
               </CardTitle>
             </CardHeader>
@@ -335,32 +282,7 @@ export default function MarkschemeManagement() {
                     )}
                   </div>
 
-                  {/* Qualifications using this markscheme */}
-                  <div>
-                    <h4 className="font-medium mb-3">Qualifications Using This Markscheme</h4>
-                    {qualificationsUsingMarkscheme.length > 0 ? (
-                      <div className="space-y-2">
-                        {qualificationsUsingMarkscheme.map((qualification) => (
-                          <div
-                            key={qualification.id}
-                            className="p-2 bg-gray-50 dark:bg-gray-800 rounded"
-                            data-testid={`qualification-${qualification.id}`}
-                          >
-                            <span className="font-medium">
-                              {qualification.level} {qualification.genre}
-                            </span>
-                            <span className="text-sm text-gray-600 dark:text-gray-400 ml-2">
-                              ({qualification.assessmentType})
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="text-no-qualifications">
-                        No qualifications assigned to this markscheme yet
-                      </p>
-                    )}
-                  </div>
+
                 </div>
               ) : (
                 <div className="text-center py-8">
@@ -499,59 +421,7 @@ export default function MarkschemeManagement() {
           </DialogContent>
         </Dialog>
 
-        {/* Assign to Qualification Dialog */}
-        <Dialog open={showAssignToQualification} onOpenChange={setShowAssignToQualification}>
-          <DialogContent data-testid="dialog-assign-qualification">
-            <DialogHeader>
-              <DialogTitle>Assign Markscheme to Qualification</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="qualification">Select Qualification</Label>
-                <Select
-                  value={assignmentForm.qualificationId}
-                  onValueChange={(value) => setAssignmentForm({ ...assignmentForm, qualificationId: value })}
-                >
-                  <SelectTrigger data-testid="select-qualification">
-                    <SelectValue placeholder="Choose a qualification..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {qualifications.map((qualification) => (
-                      <SelectItem
-                        key={qualification.id}
-                        value={qualification.id}
-                        data-testid={`option-qualification-${qualification.id}`}
-                      >
-                        {qualification.level} {qualification.genre} ({qualification.assessmentType})
-                        {qualification.markschemeId && (
-                          <span className="text-sm text-gray-500 ml-2">
-                            (Already has markscheme)
-                          </span>
-                        )}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex justify-end gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => setShowAssignToQualification(false)}
-                  data-testid="button-cancel-assignment"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  onClick={handleAssignMarkscheme}
-                  disabled={assignMarkschemeTransaction.isPending || !assignmentForm.qualificationId}
-                  data-testid="button-save-assignment"
-                >
-                  {assignMarkschemeTransaction.isPending ? "Assigning..." : "Assign Markscheme"}
-                </Button>
-              </div>
-            </div>
-          </DialogContent>
-        </Dialog>
+
       </div>
     </div>
   );

@@ -44,6 +44,7 @@ interface Qualification {
   maxDuration: number;
   maxStudents: number;
   examFee: number;
+  markschemeId?: string;
   isActive: boolean;
 }
 
@@ -69,7 +70,8 @@ export default function QualificationManagement() {
     studentQuantityBreakpoint: '',
     maxDuration: '',
     maxStudents: '',
-    examFee: ''
+    examFee: '',
+    markschemeId: ''
   });
 
   const { data: qualifications = [], isLoading } = useQuery<Qualification[]>({
@@ -93,6 +95,12 @@ export default function QualificationManagement() {
     retry: false,
   });
 
+  // Fetch markschemes for selection
+  const { data: markschemes = [] } = useQuery<{id: string; name: string; description: string; totalMarks: number}[]>({
+    queryKey: ["/api/admin/markschemes"],
+    retry: false,
+  });
+
   const updateQualificationMutation = useMutation({
     mutationFn: async (data: { 
       id: string; 
@@ -104,7 +112,8 @@ export default function QualificationManagement() {
       studentQuantityBreakpoint: number;
       maxDuration: number;
       maxStudents: number;
-      examFee: number; 
+      examFee: number;
+      markschemeId?: string;
       isActive: boolean 
     }) => {
       const res = await apiRequest(`/api/qualifications/${data.id}`, "PUT", {
@@ -161,6 +170,7 @@ export default function QualificationManagement() {
       maxDuration: number;
       maxStudents: number;
       examFee: number;
+      markschemeId?: string;
       saveAndAddAnother?: boolean;
     }) => {
       const res = await apiRequest("/api/qualifications", "POST", {
@@ -173,6 +183,7 @@ export default function QualificationManagement() {
         maxDuration: data.maxDuration,
         maxStudents: data.maxStudents,
         examFee: data.examFee,
+        markschemeId: data.markschemeId,
       });
       return { result: res.json(), saveAndAddAnother: data.saveAndAddAnother };
     },
@@ -193,7 +204,8 @@ export default function QualificationManagement() {
           studentQuantityBreakpoint: '',
           maxDuration: '',
           maxStudents: '',
-          examFee: ''
+          examFee: '',
+          markschemeId: ''
         });
         // Set focus back to level field after a brief delay
         setTimeout(() => {
@@ -353,6 +365,7 @@ export default function QualificationManagement() {
       maxDuration: parseInt(formData.get("maxDuration") as string),
       maxStudents: parseInt(formData.get("maxStudents") as string),
       examFee: Math.round(parseFloat(formData.get("examFee") as string) * 100),
+      markschemeId: formData.get("markschemeId") as string || undefined,
       saveAndAddAnother,
     });
   };
@@ -451,6 +464,21 @@ export default function QualificationManagement() {
                       ))}
                   </SelectContent>
                 </Select>
+                </div>
+                <div>
+                  <Label htmlFor="markscheme">Markscheme (Optional)</Label>
+                  <Select name="markschemeId" key={`markscheme-${formKey}`}>
+                    <SelectTrigger data-testid="select-markscheme">
+                      <SelectValue placeholder="Select markscheme (optional)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {markschemes.map((markscheme) => (
+                        <SelectItem key={markscheme.id} value={markscheme.id}>
+                          {markscheme.name} ({markscheme.totalMarks} marks)
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
@@ -590,6 +618,7 @@ export default function QualificationManagement() {
                         maxDuration: parseInt(formData.get("maxDuration") as string),
                         maxStudents: parseInt(formData.get("maxStudents") as string),
                         examFee: Math.round(parseFloat(formData.get("examFee") as string) * 100),
+                        markschemeId: formData.get("markschemeId") as string || undefined,
                         saveAndAddAnother: true,
                       });
                     }
@@ -736,6 +765,7 @@ export default function QualificationManagement() {
                       {getSortIcon('examFee')}
                     </button>
                   </TableHead>
+                  <TableHead>Markscheme</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Actions</TableHead>
                 </TableRow>
@@ -852,6 +882,23 @@ export default function QualificationManagement() {
                       </div>
                     </TableCell>
                     <TableCell>
+                      <Select
+                        value={inlineFormData.markschemeId}
+                        onValueChange={(value) => setInlineFormData(prev => ({ ...prev, markschemeId: value }))}
+                      >
+                        <SelectTrigger className="h-8 text-sm" data-testid="inline-select-markscheme">
+                          <SelectValue placeholder="Optional" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {markschemes.map((markscheme) => (
+                            <SelectItem key={markscheme.id} value={markscheme.id}>
+                              {markscheme.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                    <TableCell>
                       <Badge variant="default" className="text-xs">
                         Active
                       </Badge>
@@ -886,6 +933,7 @@ export default function QualificationManagement() {
                               maxDuration: parseInt(inlineFormData.maxDuration),
                               maxStudents: parseInt(inlineFormData.maxStudents),
                               examFee: Math.round(parseFloat(inlineFormData.examFee) * 100),
+                              markschemeId: inlineFormData.markschemeId || undefined,
                               saveAndAddAnother: false,
                             });
                           }}
@@ -908,7 +956,8 @@ export default function QualificationManagement() {
                               studentQuantityBreakpoint: '',
                               maxDuration: '',
                               maxStudents: '',
-                              examFee: ''
+                              examFee: '',
+                              markschemeId: ''
                             });
                           }}
                           className="h-7 px-2 text-xs"
@@ -921,7 +970,7 @@ export default function QualificationManagement() {
                   </TableRow>
                 ) : (
                   <TableRow className="bg-gray-50 hover:bg-gray-100 cursor-pointer border-dashed" data-testid="add-entry-row">
-                    <TableCell colSpan={10} className="text-center py-4">
+                    <TableCell colSpan={11} className="text-center py-4">
                       <Button
                         variant="ghost"
                         onClick={() => setShowInlineForm(true)}
@@ -950,6 +999,15 @@ export default function QualificationManagement() {
                     <TableCell>{qualification.maxStudents}</TableCell>
                     <TableCell className="font-mono">
                       {formatCurrency(qualification.examFee)}
+                    </TableCell>
+                    <TableCell>
+                      {qualification.markschemeId ? (
+                        <div className="text-sm">
+                          {markschemes.find(m => m.id === qualification.markschemeId)?.name || 'Unknown'}
+                        </div>
+                      ) : (
+                        <div className="text-sm text-gray-500">None</div>
+                      )}
                     </TableCell>
                     <TableCell>
                       <Badge variant={qualification.isActive ? "default" : "secondary"}>
