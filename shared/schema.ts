@@ -141,6 +141,7 @@ export const qualifications = pgTable("qualifications", {
   maxDuration: integer("max_duration").notNull(), // duration when student count >= breakpoint
   maxStudents: integer("max_students").default(4),
   examFee: integer("exam_fee").notNull().default(0), // fee in cents to avoid floating point issues
+  markschemeId: varchar("markscheme_id").references(() => markschemes.id), // Reference to markscheme
   isActive: boolean("is_active").notNull().default(true),
 });
 
@@ -310,10 +311,11 @@ export const venuesRelations = relations(venues, ({ one, many }) => ({
   timetables: many(timetables),
 }));
 
-export const qualificationsRelations = relations(qualifications, ({ many }) => ({
+export const qualificationsRelations = relations(qualifications, ({ one, many }) => ({
   studentQualifications: many(studentQualifications),
   timeSlots: many(timeSlots),
   slotAssignments: many(slotAssignments),
+  markscheme: one(markschemes, { fields: [qualifications.markschemeId], references: [markschemes.id] }),
 }));
 
 export const studentsRelations = relations(students, ({ one, many }) => ({
@@ -437,19 +439,16 @@ export const insertSystemSettingSchema = createInsertSchema(systemSettings).omit
 export type InsertSystemSetting = z.infer<typeof insertSystemSettingSchema>;
 export type SystemSetting = typeof systemSettings.$inferSelect;
 
-// Markschemes for qualifications
+// Markschemes table - now independent of qualifications
 export const markschemes = pgTable("markschemes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  qualificationId: varchar("qualification_id").references(() => qualifications.id).notNull(),
   name: varchar("name").notNull(),
   description: text("description"),
   totalMarks: integer("total_marks").notNull().default(100),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-}, (table) => [
-  unique("unique_qualification_markscheme").on(table.qualificationId)
-]);
+});
 
 // Markscheme sections (e.g., Technique, Musicality, Expression)
 export const markschemeSections = pgTable("markscheme_sections", {
@@ -462,10 +461,10 @@ export const markschemeSections = pgTable("markscheme_sections", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Grade boundaries for qualifications
+// Grade boundaries for markschemes
 export const gradeBoundaries = pgTable("grade_boundaries", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  qualificationId: varchar("qualification_id").references(() => qualifications.id).notNull(),
+  markschemeId: varchar("markscheme_id").references(() => markschemes.id).notNull(),
   gradeName: varchar("grade_name").notNull(), // e.g., "Pass", "Merit", "Distinction"
   minScore: integer("min_score").notNull(), // Minimum score required for this grade
   maxScore: integer("max_score"), // Maximum score for this grade (null for highest grade)
@@ -473,7 +472,7 @@ export const gradeBoundaries = pgTable("grade_boundaries", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => [
-  unique("unique_qualification_grade").on(table.qualificationId, table.gradeName)
+  unique("unique_markscheme_grade").on(table.markschemeId, table.gradeName)
 ]);
 
 // Student marks for individual sections
@@ -526,9 +525,10 @@ export type StudentResult = typeof studentResults.$inferSelect;
 export type InsertStudentResult = z.infer<typeof insertStudentResultSchema>;
 
 // Marking system relations
-export const markschemesRelations = relations(markschemes, ({ one, many }) => ({
-  qualification: one(qualifications, { fields: [markschemes.qualificationId], references: [qualifications.id] }),
+export const markschemesRelations = relations(markschemes, ({ many }) => ({
+  qualifications: many(qualifications),
   sections: many(markschemeSections),
+  gradeBoundaries: many(gradeBoundaries),
 }));
 
 export const markschemeSectionsRelations = relations(markschemeSections, ({ one, many }) => ({
@@ -537,7 +537,7 @@ export const markschemeSectionsRelations = relations(markschemeSections, ({ one,
 }));
 
 export const gradeBoundariesRelations = relations(gradeBoundaries, ({ one }) => ({
-  qualification: one(qualifications, { fields: [gradeBoundaries.qualificationId], references: [qualifications.id] }),
+  markscheme: one(markschemes, { fields: [gradeBoundaries.markschemeId], references: [markschemes.id] }),
 }));
 
 export const studentMarksRelations = relations(studentMarks, ({ one }) => ({

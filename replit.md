@@ -276,3 +276,12 @@ The application follows a monorepo structure with clear separation between clien
 - **Enhanced Error Handling**: Resolved fetch errors that were treating URL parameters as HTTP methods in default-durations and other endpoints
 - **Application Stability**: All CRUD operations now working correctly with proper API communication throughout the system
 - **Debugging Methodology**: Used systematic grep searching to identify and fix all instances comprehensively rather than piecemeal fixes
+
+### July 31, 2025 - Independent Markscheme Architecture Implementation
+- **Markscheme Database Restructure**: Completely separated markschemes from qualifications to create independent markscheme entities that can be shared across multiple qualifications
+- **One-to-Many Relationship**: Implemented 1-to-many relationship where multiple qualifications can reference the same markscheme via markschemeId foreign key
+- **Schema Migration**: Updated qualifications table to include markschemeId reference field, moved grade boundaries from qualifications to markschemes
+- **Enhanced Storage Layer**: Updated all markscheme-related storage functions to support the new independent structure with proper qualification-to-markscheme lookup
+- **Modern Markscheme Management Interface**: Created comprehensive admin interface for creating independent markschemes, adding sections, and assigning them to qualifications
+- **API Route Updates**: Added new routes for markscheme management including GET /api/admin/markschemes, POST markschemes, and PUT qualification markscheme assignments
+- **Database Constraints**: Implemented proper foreign key relationships and unique constraints for the new markscheme structure

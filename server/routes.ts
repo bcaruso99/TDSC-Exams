@@ -427,6 +427,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update qualification markscheme assignment
+  app.put('/api/qualifications/:id/markscheme', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Only system admins can assign markschemes" });
+      }
+
+      const { id } = req.params;
+      const { markschemeId } = req.body;
+      
+      const qualification = await storage.updateQualification(id, { markschemeId });
+      res.json(qualification);
+    } catch (error) {
+      console.error("Error updating qualification markscheme:", error);
+      res.status(500).json({ message: "Failed to update qualification markscheme" });
+    }
+  });
+
   // Student routes
   app.get('/api/students', isAuthenticated, async (req: any, res) => {
     try {
@@ -1909,6 +1930,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching markscheme:", error);
       res.status(500).json({ message: "Failed to fetch markscheme" });
+    }
+  });
+
+  // Get all markschemes
+  app.get('/api/admin/markschemes', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Only system admins can access markschemes" });
+      }
+      
+      const markschemes = await storage.getAllMarkschemes();
+      res.json(markschemes);
+    } catch (error) {
+      console.error("Error fetching markschemes:", error);
+      res.status(500).json({ message: "Failed to fetch markschemes" });
     }
   });
 

@@ -2012,8 +2012,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Marking system operations
-  async getMarkschemeByQualificationId(qualificationId: string): Promise<(Markscheme & { sections: MarkschemeSection[] }) | null> {
-    const [markscheme] = await db.select().from(markschemes).where(eq(markschemes.qualificationId, qualificationId));
+  async getMarkschemeById(markschemeId: string): Promise<(Markscheme & { sections: MarkschemeSection[] }) | null> {
+    const [markscheme] = await db.select().from(markschemes).where(eq(markschemes.id, markschemeId));
     if (!markscheme) return null;
 
     const sections = await db.select().from(markschemeSections)
@@ -2021,6 +2021,18 @@ export class DatabaseStorage implements IStorage {
       .orderBy(asc(markschemeSections.sortOrder));
 
     return { ...markscheme, sections };
+  }
+
+  async getMarkschemeByQualificationId(qualificationId: string): Promise<(Markscheme & { sections: MarkschemeSection[] }) | null> {
+    // Get qualification to find its markscheme
+    const [qualification] = await db.select().from(qualifications).where(eq(qualifications.id, qualificationId));
+    if (!qualification || !qualification.markschemeId) return null;
+
+    return this.getMarkschemeById(qualification.markschemeId);
+  }
+
+  async getAllMarkschemes(): Promise<Markscheme[]> {
+    return db.select().from(markschemes).where(eq(markschemes.isActive, true)).orderBy(asc(markschemes.name));
   }
 
   async createMarkscheme(markschemeData: InsertMarkscheme): Promise<Markscheme> {
@@ -2059,10 +2071,18 @@ export class DatabaseStorage implements IStorage {
     await db.delete(markschemeSections).where(eq(markschemeSections.id, id));
   }
 
-  async getGradeBoundariesByQualificationId(qualificationId: string): Promise<GradeBoundary[]> {
+  async getGradeBoundariesByMarkschemeId(markschemeId: string): Promise<GradeBoundary[]> {
     return await db.select().from(gradeBoundaries)
-      .where(eq(gradeBoundaries.qualificationId, qualificationId))
+      .where(eq(gradeBoundaries.markschemeId, markschemeId))
       .orderBy(desc(gradeBoundaries.minScore));
+  }
+
+  async getGradeBoundariesByQualificationId(qualificationId: string): Promise<GradeBoundary[]> {
+    // Get qualification to find its markscheme
+    const [qualification] = await db.select().from(qualifications).where(eq(qualifications.id, qualificationId));
+    if (!qualification || !qualification.markschemeId) return [];
+
+    return this.getGradeBoundariesByMarkschemeId(qualification.markschemeId);
   }
 
   async createGradeBoundary(boundaryData: InsertGradeBoundary): Promise<GradeBoundary> {
@@ -2084,7 +2104,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Update timetable status
-  async updateTimetableStatus(id: string, status: string): Promise<Timetable> {
+  async updateTimetableStatus(id: string, status: any): Promise<Timetable> {
     const [timetable] = await db
       .update(timetables)
       .set({ status, updatedAt: new Date() })
@@ -2198,8 +2218,12 @@ export class DatabaseStorage implements IStorage {
       // Get slot (find from our existing list)
       const slot = timeSlotList.find(s => s.id === assignment.slotId);
       
-      // Get markscheme
-      const [markscheme] = await db.select().from(markschemes).where(eq(markschemes.qualificationId, assignment.qualificationId));
+      // Get markscheme via qualification
+      let markscheme = null;
+      if (qualification && qualification.markschemeId) {
+        const [foundMarkscheme] = await db.select().from(markschemes).where(eq(markschemes.id, qualification.markschemeId));
+        markscheme = foundMarkscheme;
+      }
       
       let markschemeWithSections = null;
       if (markscheme) {
@@ -2232,11 +2256,11 @@ export class DatabaseStorage implements IStorage {
           genre: qualification.genre,
           assessmentType: qualification.assessmentType,
         },
-        slot: {
+        slot: slot ? {
           id: slot.id,
           startTime: slot.startTime,
           type: slot.type,
-        },
+        } : null,
         markscheme: markschemeWithSections,
         marks,
         result: result || null,
