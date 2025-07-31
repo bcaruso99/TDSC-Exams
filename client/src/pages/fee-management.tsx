@@ -238,6 +238,7 @@ export default function QualificationManagement() {
         maxDuration: data.maxDuration,
         maxStudents: data.maxStudents,
         examFee: data.examFee,
+        markschemeId: data.markschemeId,
         isActive: data.isActive,
       });
       return res.json();
