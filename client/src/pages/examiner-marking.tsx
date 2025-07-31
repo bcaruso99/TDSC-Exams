@@ -106,17 +106,6 @@ export default function ExaminerMarking() {
     enabled: !!timetableId,
   });
 
-  // Debug logging to check markscheme data
-  useEffect(() => {
-    if (students.length > 0) {
-      console.log("Students data:", students);
-      console.log("First student markscheme:", students[0]?.markscheme);
-      if (students[0]?.markscheme) {
-        console.log("Markscheme sections:", students[0].markscheme.sections);
-      }
-    }
-  }, [students]);
-
 
 
   const selectedStudent = students && students.length > 0 ? students[selectedStudentIndex] : null;
