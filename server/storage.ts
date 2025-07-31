@@ -2328,7 +2328,7 @@ export class DatabaseStorage implements IStorage {
         isAbsent: studentResults.isAbsent,
         status: studentResults.status,
         submittedAt: studentResults.submittedAt,
-        submittedBy: sql<string>`COALESCE(CONCAT(submitted_user.first_name, ' ', submitted_user.last_name), submitted_user.email)`,
+        submittedBy: sql<string>`COALESCE(CONCAT(${users.firstName}, ' ', ${users.lastName}), ${users.email})`,
         studentName: sql<string>`CONCAT(${students.firstName}, ' ', ${students.lastName})`,
         qualificationLevel: qualifications.level,
         qualificationGenre: qualifications.genre,
@@ -2343,7 +2343,7 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(timeSlots, eq(slotAssignments.slotId, timeSlots.id))
       .innerJoin(timetables, eq(timeSlots.timetableId, timetables.id))
       .innerJoin(schools, eq(timetables.schoolId, schools.id))
-      .leftJoin(users.as("submitted_user"), eq(studentResults.submittedById, users.id))
+      .leftJoin(users, eq(studentResults.submittedById, users.id))
       .where(eq(studentResults.status, "submitted"))
       .orderBy(asc(studentResults.submittedAt));
 

@@ -109,6 +109,9 @@ export default function ExaminerMarking() {
   const [studentMarks, setStudentMarks] = useState<Record<string, Record<string, StudentMark>>>({});
   const [showSubmitDialog, setShowSubmitDialog] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
+  const [unsavedChanges, setUnsavedChanges] = useState<Set<string>>(new Set());
+  const [showSavePrompt, setShowSavePrompt] = useState(false);
+  const [pendingStudentIndex, setPendingStudentIndex] = useState<number | null>(null);
 
   // Fetch students for marking
   const { data: students = [], isLoading: studentsLoading, error: studentsError } = useQuery<MarkingStudent[]>({
@@ -163,6 +166,9 @@ export default function ExaminerMarking() {
   const updateMark = (sectionId: string, field: keyof StudentMark, value: any) => {
     if (!selectedStudent) return;
     
+    // Mark student as having unsaved changes
+    setUnsavedChanges(prev => new Set(prev).add(selectedStudent.slotAssignmentId));
+    
     setStudentMarks(prev => ({
       ...prev,
       [selectedStudent.slotAssignmentId]: {
@@ -216,8 +222,16 @@ export default function ExaminerMarking() {
         });
       }
     },
-    onSuccess: () => {
+    onSuccess: (_, { slotAssignmentId }) => {
       queryClient.invalidateQueries({ queryKey: ["/api/examiner/timetables", timetableId, "students"] });
+      
+      // Remove student from unsaved changes
+      setUnsavedChanges(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(slotAssignmentId);
+        return newSet;
+      });
+      
       toast({
         title: "Success",
         description: "Marks saved successfully",
@@ -241,6 +255,68 @@ export default function ExaminerMarking() {
     });
   };
 
+  // Handle student switching with save prompt
+  const handleStudentSwitch = (newIndex: number) => {
+    if (!selectedStudent) {
+      setSelectedStudentIndex(newIndex);
+      return;
+    }
+
+    // Check if current student has unsaved changes
+    if (unsavedChanges.has(selectedStudent.slotAssignmentId)) {
+      setPendingStudentIndex(newIndex);
+      setShowSavePrompt(true);
+    } else {
+      setSelectedStudentIndex(newIndex);
+    }
+  };
+
+  // Save current student and switch
+  const handleSaveAndSwitch = () => {
+    if (selectedStudent && studentMarks[selectedStudent.slotAssignmentId]) {
+      saveMarksMutation.mutate({
+        slotAssignmentId: selectedStudent.slotAssignmentId,
+        marks: studentMarks[selectedStudent.slotAssignmentId],
+      });
+    }
+    
+    if (pendingStudentIndex !== null) {
+      setSelectedStudentIndex(pendingStudentIndex);
+    }
+    
+    setShowSavePrompt(false);
+    setPendingStudentIndex(null);
+  };
+
+  // Switch without saving
+  const handleSwitchWithoutSaving = () => {
+    if (pendingStudentIndex !== null) {
+      setSelectedStudentIndex(pendingStudentIndex);
+    }
+    
+    // Remove current student from unsaved changes
+    if (selectedStudent) {
+      setUnsavedChanges(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(selectedStudent.slotAssignmentId);
+        return newSet;
+      });
+    }
+    
+    setShowSavePrompt(false);
+    setPendingStudentIndex(null);
+  };
+
+  // Calculate current student total score
+  const getCurrentStudentTotalScore = () => {
+    if (!selectedStudent || !studentMarks[selectedStudent.slotAssignmentId]) return 0;
+    
+    const marks = studentMarks[selectedStudent.slotAssignmentId];
+    return Object.values(marks).reduce((total, mark) => {
+      return total + (mark.isAbsent ? 0 : (mark.marksAwarded || 0));
+    }, 0);
+  };
+
   // Toggle section description visibility
   const toggleSectionExpansion = (sectionId: string) => {
     const newExpanded = new Set(expandedSections);
@@ -254,6 +330,9 @@ export default function ExaminerMarking() {
 
   const handleMarkAsAbsent = (isAbsent: boolean) => {
     if (!selectedStudent?.markscheme?.sections) return;
+    
+    // Mark student as having unsaved changes
+    setUnsavedChanges(prev => new Set(prev).add(selectedStudent.slotAssignmentId));
     
     const updatedMarks = { ...studentMarks[selectedStudent.slotAssignmentId] };
     selectedStudent.markscheme.sections.forEach(section => {
@@ -464,7 +543,7 @@ export default function ExaminerMarking() {
                       ? "ring-2 ring-primary bg-muted/50"
                       : "hover:bg-muted/30"
                   }`}
-                  onClick={() => setSelectedStudentIndex(index)}
+                  onClick={() => handleStudentSwitch(index)}
                   data-testid={`card-student-${student.slotAssignmentId}`}
                 >
                   <CardContent className="p-3">
@@ -707,6 +786,35 @@ export default function ExaminerMarking() {
                       </TableBody>
                     </Table>
                   </CardContent>
+                  
+                  {/* Save and Score Section */}
+                  <CardContent className="border-t bg-muted/30 pt-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <div className="text-sm">
+                          <Label className="text-muted-foreground">Current Score</Label>
+                          <p className="text-lg font-semibold" data-testid="text-current-score">
+                            {getCurrentStudentTotalScore()} / {getMaxPossibleMarks()} marks
+                          </p>
+                        </div>
+                        {selectedStudent && unsavedChanges.has(selectedStudent.slotAssignmentId) && (
+                          <Badge variant="outline" className="text-amber-600 border-amber-300" data-testid="badge-unsaved-changes">
+                            Unsaved Changes
+                          </Badge>
+                        )}
+                      </div>
+                      
+                      <Button
+                        onClick={handleSaveMarks}
+                        disabled={saveMarksMutation.isPending || !selectedStudent}
+                        className="min-w-[120px]"
+                        data-testid="button-save-student-marks"
+                      >
+                        <Save className="h-4 w-4 mr-2" />
+                        {saveMarksMutation.isPending ? "Saving..." : "Save Marks"}
+                      </Button>
+                    </div>
+                  </CardContent>
                 </Card>
               ) : (
                 <Card>
@@ -722,6 +830,37 @@ export default function ExaminerMarking() {
           )}
         </div>
       </div>
+
+      {/* Save Prompt Dialog */}
+      <Dialog open={showSavePrompt} onOpenChange={setShowSavePrompt}>
+        <DialogContent data-testid="dialog-save-prompt">
+          <DialogHeader>
+            <DialogTitle>Unsaved Changes</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-muted-foreground">
+              You have unsaved changes for this student. Would you like to save them before switching to another student?
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={handleSwitchWithoutSaving}
+                data-testid="button-switch-without-saving"
+              >
+                Don't Save
+              </Button>
+              <Button
+                onClick={handleSaveAndSwitch}
+                disabled={saveMarksMutation.isPending}
+                data-testid="button-save-and-switch"
+              >
+                <Save className="h-4 w-4 mr-2" />
+                {saveMarksMutation.isPending ? "Saving..." : "Save & Continue"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
