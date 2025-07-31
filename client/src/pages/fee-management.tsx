@@ -1127,6 +1127,34 @@ export default function QualificationManagement() {
                       <input type="hidden" id="editAssessmentType-hidden" name="assessmentType" defaultValue={editingQualification.assessmentType} />
                     </div>
                   </div>
+                  
+                  {/* Markscheme Selection */}
+                  <div>
+                    <Label htmlFor="editMarkscheme">Markscheme (Optional)</Label>
+                    <Select 
+                      name="markschemeId" 
+                      defaultValue={editingQualification.markschemeId || ""}
+                      onValueChange={(value) => {
+                        const hiddenInput = document.getElementById('editMarkschemeId-hidden') as HTMLInputElement;
+                        if (hiddenInput) hiddenInput.value = value;
+                      }}
+                    >
+                      <SelectTrigger data-testid="select-edit-markscheme">
+                        <SelectValue placeholder="Select markscheme (optional)" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">No markscheme</SelectItem>
+                        {markschemes
+                          .filter(markscheme => markscheme.isActive !== false)
+                          .map((markscheme) => (
+                            <SelectItem key={markscheme.id} value={markscheme.id}>
+                              {markscheme.name} ({markscheme.totalMarks} marks)
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                    <input type="hidden" id="editMarkschemeId-hidden" name="markschemeId" defaultValue={editingQualification.markschemeId || ""} />
+                  </div>
                 </div>
 
                 {/* Timing & Capacity */}
@@ -1273,6 +1301,8 @@ export default function QualificationManagement() {
                         (document.getElementById('editGenre-hidden') as HTMLInputElement)?.value;
                       const assessmentTypeValue = formData.get("assessmentType") || 
                         (document.getElementById('editAssessmentType-hidden') as HTMLInputElement)?.value;
+                      const markschemeIdValue = formData.get("markschemeId") || 
+                        (document.getElementById('editMarkschemeId-hidden') as HTMLInputElement)?.value;
                       
                       updateQualificationMutation.mutate({
                         id: editingQualification.id,
@@ -1285,6 +1315,7 @@ export default function QualificationManagement() {
                         maxDuration: parseInt(formData.get("maxDuration") as string),
                         maxStudents: parseInt(formData.get("maxStudents") as string),
                         examFee: Math.round(parseFloat(formData.get("examFee") as string) * 100),
+                        markschemeId: markschemeIdValue || undefined,
                         isActive: (document.getElementById('editIsActive-hidden') as HTMLInputElement)?.value === 'true',
                       });
                     }
