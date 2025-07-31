@@ -2149,7 +2149,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Finalize timetable results (examiner only)
+  // Submit timetable results for verification (examiner only)
   app.post('/api/examiner/timetables/:timetableId/finalize', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
@@ -2158,7 +2158,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const allRoles = [user?.role, ...userRoles.map(ur => ur.role)];
       
       if (!allRoles.includes("examiner")) {
-        return res.status(403).json({ message: "Only examiners can finalize results" });
+        return res.status(403).json({ message: "Only examiners can submit results for verification" });
       }
       
       const timetableId = req.params.timetableId;
@@ -2170,7 +2170,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const incompleteStudents = students.filter(student => !student.result);
       if (incompleteStudents.length > 0) {
         return res.status(400).json({ 
-          message: `Cannot finalize: ${incompleteStudents.length} student(s) not yet marked or marked absent` 
+          message: `Cannot submit: ${incompleteStudents.length} student(s) not yet marked or marked absent` 
         });
       }
       
@@ -2186,40 +2186,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const grade = sortedBoundaries.find(boundary => student.result.totalMarks >= boundary.minScore);
             
             if (grade) {
-              // Update the result with the calculated grade
+              // Update the result with the calculated grade and submit for verification
               await storage.updateStudentResult(student.result.id, {
                 finalGrade: grade.gradeName,
-                isFinalized: true
+                status: "submitted",
+                submittedAt: new Date(),
+                submittedById: userId
               });
             } else {
-              // If no grade boundary is met, mark as finalized without grade
+              // If no grade boundary is met, submit without grade
               await storage.updateStudentResult(student.result.id, {
                 finalGrade: null,
-                isFinalized: true
+                status: "submitted",
+                submittedAt: new Date(),
+                submittedById: userId
               });
             }
           } else {
-            // If no grade boundaries are defined for this qualification, finalize without grade
+            // If no grade boundaries are defined for this qualification, submit without grade
             await storage.updateStudentResult(student.result.id, {
               finalGrade: null,
-              isFinalized: true
+              status: "submitted",
+              submittedAt: new Date(),
+              submittedById: userId
             });
           }
         } else if (student.result && student.result.isAbsent) {
-          // Mark absent students as finalized without grade
+          // Mark absent students as submitted for verification
           await storage.updateStudentResult(student.result.id, {
-            isFinalized: true
+            status: "submitted",
+            submittedAt: new Date(),
+            submittedById: userId
           });
         }
       }
       
-      // Update timetable status to "assessed"
+      // Update timetable status to "assessed" (awaiting verification)
       await storage.updateTimetableStatus(timetableId, "assessed");
       
-      res.json({ message: "Results finalized successfully", gradesCalculated: true });
+      res.json({ message: "Results submitted for verification successfully", gradesCalculated: true });
     } catch (error) {
-      console.error("Error finalizing results:", error);
-      res.status(500).json({ message: "Failed to finalize results" });
+      console.error("Error submitting results for verification:", error);
+      res.status(500).json({ message: "Failed to submit results for verification" });
     }
   });
 
@@ -2375,6 +2383,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating student result:", error);
       res.status(400).json({ message: "Failed to update student result" });
+    }
+  });
+
+  // Get results awaiting verification (admin only)
+  app.get('/api/admin/results-awaiting-verification', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      if (user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only system admins can view results awaiting verification" });
+      }
+      
+      const results = await storage.getResultsAwaitingVerification();
+      res.json(results);
+    } catch (error) {
+      console.error("Error fetching results awaiting verification:", error);
+      res.status(500).json({ message: "Failed to fetch results awaiting verification" });
+    }
+  });
+
+  // Verify submitted results (admin only)
+  app.post('/api/admin/verify-results', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      if (user?.role !== "system_admin") {
+        return res.status(403).json({ message: "Only system admins can verify results" });
+      }
+      
+      const { slotAssignmentIds, action } = z.object({ 
+        slotAssignmentIds: z.array(z.string()),
+        action: z.enum(["verify", "reject"])
+      }).parse(req.body);
+      
+      if (action === "verify") {
+        await storage.verifyStudentResults(slotAssignmentIds, userId);
+        res.json({ message: "Results verified and published successfully" });
+      } else {
+        await storage.rejectStudentResults(slotAssignmentIds, userId);
+        res.json({ message: "Results rejected and returned to examiner" });
+      }
+    } catch (error) {
+      console.error("Error processing result verification:", error);
+      res.status(400).json({ message: "Failed to process result verification" });
     }
   });
 

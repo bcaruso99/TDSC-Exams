@@ -2315,6 +2315,87 @@ export class DatabaseStorage implements IStorage {
       .delete(qualificationGradeBoundaries)
       .where(eq(qualificationGradeBoundaries.id, id));
   }
+
+  // Result verification workflow methods
+  async getResultsAwaitingVerification(): Promise<any[]> {
+    // Get all results with status 'submitted' awaiting verification
+    const results = await db
+      .select({
+        resultId: studentResults.id,
+        slotAssignmentId: studentResults.slotAssignmentId,
+        totalMarks: studentResults.totalMarks,
+        finalGrade: studentResults.finalGrade,
+        isAbsent: studentResults.isAbsent,
+        status: studentResults.status,
+        submittedAt: studentResults.submittedAt,
+        submittedBy: sql<string>`COALESCE(CONCAT(submitted_user.first_name, ' ', submitted_user.last_name), submitted_user.email)`,
+        studentName: sql<string>`CONCAT(${students.firstName}, ' ', ${students.lastName})`,
+        qualificationLevel: qualifications.level,
+        qualificationGenre: qualifications.genre,
+        timetableName: timetables.name,
+        schoolName: schools.name,
+        examDate: timetables.startDate,
+      })
+      .from(studentResults)
+      .innerJoin(slotAssignments, eq(studentResults.slotAssignmentId, slotAssignments.id))
+      .innerJoin(students, eq(slotAssignments.studentId, students.id))
+      .innerJoin(qualifications, eq(slotAssignments.qualificationId, qualifications.id))
+      .innerJoin(timeSlots, eq(slotAssignments.slotId, timeSlots.id))
+      .innerJoin(timetables, eq(timeSlots.timetableId, timetables.id))
+      .innerJoin(schools, eq(timetables.schoolId, schools.id))
+      .leftJoin(users.as("submitted_user"), eq(studentResults.submittedById, users.id))
+      .where(eq(studentResults.status, "submitted"))
+      .orderBy(asc(studentResults.submittedAt));
+
+    return results;
+  }
+
+  async verifyStudentResults(slotAssignmentIds: string[], verifiedById: string): Promise<void> {
+    // Update all results to verified status
+    for (const slotAssignmentId of slotAssignmentIds) {
+      const [result] = await db
+        .select()
+        .from(studentResults)
+        .where(eq(studentResults.slotAssignmentId, slotAssignmentId));
+
+      if (result && result.status === "submitted") {
+        await db
+          .update(studentResults)
+          .set({
+            status: "verified",
+            verifiedAt: new Date(),
+            verifiedById: verifiedById,
+            isFinalized: true, // Make results visible to schools
+            finalizedAt: new Date(),
+            finalizedById: verifiedById,
+            updatedAt: new Date()
+          })
+          .where(eq(studentResults.slotAssignmentId, slotAssignmentId));
+      }
+    }
+  }
+
+  async rejectStudentResults(slotAssignmentIds: string[], rejectedById: string): Promise<void> {
+    // Return results to draft status for examiner to revise
+    for (const slotAssignmentId of slotAssignmentIds) {
+      const [result] = await db
+        .select()
+        .from(studentResults)
+        .where(eq(studentResults.slotAssignmentId, slotAssignmentId));
+
+      if (result && result.status === "submitted") {
+        await db
+          .update(studentResults)
+          .set({
+            status: "draft",
+            submittedAt: null,
+            submittedById: null,
+            updatedAt: new Date()
+          })
+          .where(eq(studentResults.slotAssignmentId, slotAssignmentId));
+      }
+    }
+  }
 }
 
 export const storage = new DatabaseStorage();

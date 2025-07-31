@@ -512,7 +512,12 @@ export const studentResults = pgTable("student_results", {
   totalMarks: integer("total_marks"), // Sum of all section marks
   finalGrade: varchar("final_grade"), // e.g., "Pass", "Merit", "Distinction"
   isAbsent: boolean("is_absent").notNull().default(false),
-  isFinalized: boolean("is_finalized").notNull().default(false), // Admin finalization
+  status: varchar("status").notNull().default("draft"), // draft, submitted, verified, published
+  submittedAt: timestamp("submitted_at"), // When examiner submitted for verification
+  submittedById: varchar("submitted_by_id").references(() => users.id), // Examiner who submitted
+  verifiedAt: timestamp("verified_at"), // When admin verified
+  verifiedById: varchar("verified_by_id").references(() => users.id), // Admin who verified
+  isFinalized: boolean("is_finalized").notNull().default(false), // Legacy field for compatibility
   finalizedAt: timestamp("finalized_at"),
   finalizedById: varchar("finalized_by_id").references(() => users.id),
   createdAt: timestamp("created_at").defaultNow(),
@@ -546,6 +551,9 @@ export const insertQualificationGradeBoundarySchema = createInsertSchema(qualifi
 });
 export type QualificationGradeBoundary = typeof qualificationGradeBoundaries.$inferSelect;
 export type InsertQualificationGradeBoundary = z.infer<typeof insertQualificationGradeBoundarySchema>;
+
+// Result status types
+export type ResultStatus = "draft" | "submitted" | "verified" | "published";
 
 // Marking system relations
 export const markschemesRelations = relations(markschemes, ({ many }) => ({

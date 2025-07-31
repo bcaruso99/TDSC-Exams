@@ -28,6 +28,7 @@ import StudentPreview from "@/pages/student-preview";
 import Venues from "@/pages/venues";
 import MarkschemeManagement from "@/pages/markscheme-management";
 import ExaminerMarking from "@/pages/examiner-marking";
+import ResultVerification from "@/pages/result-verification";
 import Navigation from "@/components/navigation";
 
 function Router() {
@@ -69,6 +70,7 @@ function Router() {
               <Route path="/students" component={Students} />
               <Route path="/students/:id" component={StudentPreview} />
               <Route path="/markschemes" component={MarkschemeManagement} />
+              <Route path="/result-verification" component={ResultVerification} />
               <Route path="/examiner/marking/:timetableId" component={ExaminerMarking} />
             </>
           ) : (

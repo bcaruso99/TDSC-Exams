@@ -297,7 +297,7 @@ export default function ExaminerMarking() {
       queryClient.invalidateQueries({ queryKey: ["/api/examiner/timetables", timetableId, "students"] });
       toast({
         title: "Success",
-        description: "Results finalized successfully. Grades have been calculated and timetable status updated to assessed.",
+        description: "Results submitted for verification. System administrators will review before publishing to schools.",
       });
     },
     onError: (error: any) => {
@@ -434,7 +434,7 @@ export default function ExaminerMarking() {
               data-testid="button-finalize-results"
             >
               <Award className="h-4 w-4 mr-2" />
-              {finalizeResultsMutation.isPending ? "Finalizing..." : "Finalize Results"}
+              {finalizeResultsMutation.isPending ? "Submitting..." : "Submit for Verification"}
             </Button>
           ) : (
             <Badge variant="outline" className="px-3 py-1" data-testid="badge-marking-in-progress">
