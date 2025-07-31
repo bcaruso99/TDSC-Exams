@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useRoute } from "wouter";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -40,7 +40,8 @@ import {
   User,
   Award,
   ChevronDown,
-  ChevronRight
+  ChevronRight,
+  Info
 } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -637,27 +638,20 @@ export default function ExaminerMarking() {
                             const hasDescription = section.description && section.description.trim() !== '';
                             
                             return (
-                              <>
-                                <TableRow key={section.id} data-testid={`row-section-${section.id}`}>
+                              <React.Fragment key={section.id}>
+                                <TableRow data-testid={`row-section-${section.id}`}>
                                   <TableCell className="font-medium" data-testid={`cell-section-name-${section.id}`}>
                                     <div className="flex items-center gap-2">
-                                      {hasDescription ? (
+                                      <span>{section.name}</span>
+                                      {hasDescription && (
                                         <button
                                           onClick={() => toggleSectionExpansion(section.id)}
-                                          className="flex items-center gap-1 text-left hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 rounded-sm"
+                                          className="p-1 hover:bg-muted rounded-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
                                           data-testid={`button-toggle-section-${section.id}`}
+                                          title="Show assessment guidelines"
                                         >
-                                          {isExpanded ? (
-                                            <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                                          ) : (
-                                            <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                                          )}
-                                          <span className="underline decoration-dotted underline-offset-2">
-                                            {section.name}
-                                          </span>
+                                          <Info className="h-4 w-4 text-muted-foreground hover:text-primary" />
                                         </button>
-                                      ) : (
-                                        <span>{section.name}</span>
                                       )}
                                     </div>
                                   </TableCell>
@@ -707,7 +701,7 @@ export default function ExaminerMarking() {
                                     </TableCell>
                                   </TableRow>
                                 )}
-                              </>
+                              </React.Fragment>
                             );
                           })}
                       </TableBody>
