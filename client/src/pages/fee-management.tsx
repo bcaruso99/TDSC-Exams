@@ -1133,7 +1133,7 @@ export default function QualificationManagement() {
                     <Label htmlFor="editMarkscheme">Markscheme (Optional)</Label>
                     <Select 
                       name="markschemeId" 
-                      defaultValue={editingQualification.markschemeId || ""}
+                      defaultValue={editingQualification.markschemeId || "none"}
                       onValueChange={(value) => {
                         const hiddenInput = document.getElementById('editMarkschemeId-hidden') as HTMLInputElement;
                         if (hiddenInput) hiddenInput.value = value;
@@ -1143,7 +1143,7 @@ export default function QualificationManagement() {
                         <SelectValue placeholder="Select markscheme (optional)" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">No markscheme</SelectItem>
+                        <SelectItem value="none">No markscheme</SelectItem>
                         {markschemes
                           .filter(markscheme => markscheme.isActive !== false)
                           .map((markscheme) => (
@@ -1153,7 +1153,7 @@ export default function QualificationManagement() {
                           ))}
                       </SelectContent>
                     </Select>
-                    <input type="hidden" id="editMarkschemeId-hidden" name="markschemeId" defaultValue={editingQualification.markschemeId || ""} />
+                    <input type="hidden" id="editMarkschemeId-hidden" name="markschemeId" defaultValue={editingQualification.markschemeId || "none"} />
                   </div>
                 </div>
 
@@ -1315,7 +1315,7 @@ export default function QualificationManagement() {
                         maxDuration: parseInt(formData.get("maxDuration") as string),
                         maxStudents: parseInt(formData.get("maxStudents") as string),
                         examFee: Math.round(parseFloat(formData.get("examFee") as string) * 100),
-                        markschemeId: markschemeIdValue || undefined,
+                        markschemeId: markschemeIdValue === "none" ? undefined : markschemeIdValue,
                         isActive: (document.getElementById('editIsActive-hidden') as HTMLInputElement)?.value === 'true',
                       });
                     }
