@@ -138,6 +138,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get all examiners (users with examiner role)
   app.get('/api/users/examiners', isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+      
       const examiners = await storage.getUsersWithRole("examiner");
       res.json(examiners);
     } catch (error) {
@@ -773,12 +780,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Check if this examiner is assigned to this timetable
-      // First find the examiner record linked to this user
-      if (!user?.email) {
-        return res.status(400).json({ message: "User email is required" });
-      }
-      const examiner = await storage.getExaminerByEmail(user.email);
-      if (!examiner || timetable.examinerId !== examiner.id) {
+      // The timetable.examinerId should match the user's ID directly (new system)
+      if (timetable.examinerId !== userId) {
         return res.status(403).json({ message: "You are not assigned to this timetable" });
       }
       
