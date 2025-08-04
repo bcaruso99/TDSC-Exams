@@ -322,6 +322,9 @@ export class DatabaseStorage implements IStorage {
         role: users.role,
         schoolId: users.schoolId,
         isActive: users.isActive,
+        dailyRate: users.dailyRate,
+        phone: users.phone,
+        specializations: users.specializations,
         createdAt: users.createdAt,
         updatedAt: users.updatedAt,
       })
@@ -1547,24 +1550,18 @@ export class DatabaseStorage implements IStorage {
       throw new Error('User does not have examiner role');
     }
 
-    // Find the examiner record linked to this user
-    if (!user.email) {
-      throw new Error('User email is required');
-    }
-    const examiner = await this.getExaminerByEmail(user.email);
-    if (!examiner) {
-      throw new Error('No examiner record found for this user');
-    }
-    console.log("Storage assignExaminer - Examiner found:", examiner.firstName, examiner.lastName, "Rate:", examiner.dailyRate);
+    // Use user's daily rate (new user-based system)
+    const dailyRate = user.dailyRate || 0;
+    console.log("Storage assignExaminer - User daily rate:", dailyRate);
 
     // Calculate examiner cost using their daily rate
-    const examinerCost = examiner.dailyRate * numberOfDays;
+    const examinerCost = dailyRate * numberOfDays;
     console.log("Storage assignExaminer - Calculated cost:", examinerCost);
 
     const [updated] = await db
       .update(timetables)
       .set({ 
-        examinerId: examiner.id, // Use examiner ID, not user ID
+        examinerId: userId, // Use user ID directly
         examinerCost,
         status: 'examiner_assigned',
         updatedAt: new Date() 
@@ -1616,7 +1613,7 @@ export class DatabaseStorage implements IStorage {
         schoolName: schools.name,
         schoolOwner: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
         venueName: venues.name,
-        examinerName: sql<string>`COALESCE(examiner_users.first_name || ' ' || examiner_users.last_name, 'Not assigned')`,
+        examinerName: sql<string>`COALESCE(examiner_users.first_name || ' ' || examiner_users.last_name, NULL)`,
       })
       .from(timetables)
       .leftJoin(schools, eq(timetables.schoolId, schools.id))
