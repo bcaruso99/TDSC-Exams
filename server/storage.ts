@@ -449,15 +449,15 @@ export class DatabaseStorage implements IStorage {
           ownerId: schools.ownerId,
         },
         examinerId: timetables.examinerId,
-        examinerFirstName: sql<string | null>`examiner_records.first_name`,
-        examinerLastName: sql<string | null>`examiner_records.last_name`,
-        examinerEmail: sql<string | null>`examiner_records.email`,
-        examinerPhone: sql<string | null>`examiner_records.phone`
+        examinerFirstName: users.firstName,
+        examinerLastName: users.lastName,
+        examinerEmail: users.email,
+        examinerPhone: users.phone
       })
       .from(timetables)
       .leftJoin(venues, eq(timetables.venueId, venues.id))
       .leftJoin(schools, eq(timetables.schoolId, schools.id))
-      .leftJoin(sql`examiners as examiner_records`, sql`${timetables.examinerId} = examiner_records.id`)
+      .leftJoin(users, eq(timetables.examinerId, users.id))
       .where(eq(timetables.id, id));
 
     if (timetableResult.length === 0) {
