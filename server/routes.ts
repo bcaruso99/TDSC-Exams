@@ -153,6 +153,98 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get examiner rates (system admin only)
+  app.get('/api/examiner-rates', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+      
+      const examiners = await storage.getExaminerRates();
+      res.json(examiners);
+    } catch (error) {
+      console.error("Error fetching examiner rates:", error);
+      res.status(500).json({ message: "Failed to fetch examiner rates" });
+    }
+  });
+
+  // Update examiner rate (system admin only)
+  app.patch('/api/examiner-rates/:examinerId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+      
+      const { examinerId } = req.params;
+      const { dailyRate, phone, specializations } = req.body;
+      
+      // Validate that the user has examiner role
+      const examinerUser = await storage.getUser(examinerId);
+      if (!examinerUser) {
+        return res.status(404).json({ message: "Examiner not found" });
+      }
+      
+      const userRoles = await storage.getUserRoles(examinerId);
+      const allRoles = [examinerUser.role, ...userRoles.map(ur => ur.role)];
+      
+      if (!allRoles.includes("examiner")) {
+        return res.status(400).json({ message: "User does not have examiner role" });
+      }
+      
+      const updatedExaminer = await storage.updateExaminerRate(
+        examinerId, 
+        dailyRate, 
+        phone, 
+        specializations
+      );
+      
+      res.json(updatedExaminer);
+    } catch (error) {
+      console.error("Error updating examiner rate:", error);
+      res.status(500).json({ message: "Failed to update examiner rate" });
+    }
+  });
+
+  // Get current user's examiner profile (examiner role only)
+  app.get('/api/my-examiner-profile', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Check if user has examiner role
+      const userRoles = await storage.getUserRoles(userId);
+      const allRoles = [user.role, ...userRoles.map(ur => ur.role)];
+      
+      if (!allRoles.includes("examiner")) {
+        return res.status(403).json({ message: "User does not have examiner role" });
+      }
+      
+      // Return examiner-specific fields only
+      res.json({
+        id: user.id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+        phone: user.phone,
+        dailyRate: user.dailyRate,
+        specializations: user.specializations,
+      });
+    } catch (error) {
+      console.error("Error fetching examiner profile:", error);
+      res.status(500).json({ message: "Failed to fetch examiner profile" });
+    }
+  });
+
   // Examiner dashboard routes
   app.get('/api/examiner/timetables', isAuthenticated, async (req: any, res) => {
     try {

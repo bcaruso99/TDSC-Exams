@@ -37,6 +37,10 @@ export const users = pgTable("users", {
   role: varchar("role").default("school_admin").notNull(), // Primary role for backward compatibility
   schoolId: varchar("school_id"),
   isActive: boolean("is_active").default(true),
+  // Examiner-specific fields (only visible/editable for users with examiner role)
+  dailyRate: integer("daily_rate"), // Daily rate in pence for examiners
+  phone: varchar("phone"), // Phone number for examiners
+  specializations: text("specializations").array(), // Specializations for examiners
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

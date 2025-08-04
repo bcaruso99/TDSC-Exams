@@ -22,7 +22,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { Link, useLocation } from "wouter";
-import { Calendar, Users, MapPin, Home, ChevronDown, ChevronRight, GraduationCap, Building2, UserCog, UserCheck, CreditCard, Menu, Settings, Landmark, ClipboardCheck, Shield } from "lucide-react";
+import { Calendar, Users, MapPin, Home, ChevronDown, ChevronRight, GraduationCap, Building2, UserCog, UserCheck, CreditCard, Menu, Settings, Landmark, ClipboardCheck, Shield, PoundSterling } from "lucide-react";
 
 // Top Header Component
 function TopHeader() {
@@ -135,6 +135,7 @@ function AppSidebar() {
     { href: "/users", label: "User Management", icon: UserCog },
     { href: "/examiner-management", label: "User Role Management", icon: UserCheck },
     { href: "/examiner-admin", label: "Examiner Administration", icon: UserCog },
+    { href: "/examiner-rates", label: "Examiner Rates", icon: PoundSterling },
     { href: "/payment-management", label: "Payment Management", icon: CreditCard },
     { href: "/system-settings", label: "System Settings", icon: Settings },
     { href: "/timetables", label: "All Timetables", icon: Calendar },

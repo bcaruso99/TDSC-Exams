@@ -73,7 +73,7 @@ import {
   type InsertQualificationGradeBoundary,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, desc, asc, sql, inArray, count, gt, gte, lte, or, ne, isNull } from "drizzle-orm";
+import { eq, and, desc, asc, sql, inArray, count, gt, gte, lte, or, ne, isNull, isNotNull } from "drizzle-orm";
 
 export interface IStorage {
   // User operations (mandatory for Replit Auth)
@@ -85,6 +85,10 @@ export interface IStorage {
   addUserRole(userRole: InsertUserRole): Promise<UserRole>;
   removeUserRole(userId: string, role: string): Promise<void>;
   getUsersWithRole(role: string): Promise<User[]>;
+
+  // Examiner rate operations
+  updateExaminerRate(userId: string, dailyRate: number, phone?: string, specializations?: string[]): Promise<User>;
+  getExaminerRates(): Promise<User[]>;
   
   // School operations
   getSchoolByOwnerId(ownerId: string): Promise<School | undefined>;
@@ -269,6 +273,40 @@ export class DatabaseStorage implements IStorage {
     await db
       .delete(userRoles)
       .where(and(eq(userRoles.userId, userId), eq(userRoles.role, role as any)));
+  }
+
+  // Examiner rate operations
+  async updateExaminerRate(userId: string, dailyRate: number, phone?: string, specializations?: string[]): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ 
+        dailyRate, 
+        phone: phone || null,
+        specializations: specializations || null,
+        updatedAt: new Date() 
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
+
+  async getExaminerRates(): Promise<User[]> {
+    // Get all users who have examiner role and fetch their rate info
+    const userRolesSubquery = db
+      .select({ userId: userRoles.userId })
+      .from(userRoles)
+      .where(eq(userRoles.role, "examiner"));
+
+    return await db
+      .select()
+      .from(users)
+      .where(
+        or(
+          eq(users.role, "examiner"),
+          inArray(users.id, userRolesSubquery)
+        )
+      )
+      .orderBy(asc(users.firstName), asc(users.lastName));
   }
 
   // Examiner dashboard operations - removed duplicate, using implementation later in file

@@ -15,6 +15,7 @@ import SchoolManagement from "@/pages/school-management";
 import UserManagement from "@/pages/user-management";
 import ExaminerManagement from "@/pages/examiner-management";
 import ExaminerAdmin from "@/pages/examiner-admin";
+import ExaminerRates from "@/pages/examiner-rates";
 import ExaminerDashboard from "@/pages/examiner-dashboard";
 import ExaminerTimetableView from "@/pages/examiner-timetable-view";
 import Timetables from "@/pages/timetables";
@@ -60,6 +61,7 @@ function Router() {
               <Route path="/users" component={UserManagement} />
               <Route path="/examiner-management" component={ExaminerManagement} />
               <Route path="/examiner-admin" component={ExaminerAdmin} />
+              <Route path="/examiner-rates" component={ExaminerRates} />
               <Route path="/examiner-dashboard" component={ExaminerDashboard} />
               <Route path="/examiner/timetables/:id" component={ExaminerTimetableView} />
               <Route path="/payment-management" component={PaymentManagement} />
