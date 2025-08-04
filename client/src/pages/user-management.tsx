@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Users, Edit, Key, Building2, UserCheck, UserX, Shield, Plus, X } from "lucide-react";
+import { Users, Edit, Key, Building2, UserCheck, UserX, Shield, Plus, X, Search, Filter } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
@@ -54,6 +54,8 @@ export default function UserManagement() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
   const [isRolesDialogOpen, setIsRolesDialogOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [roleFilter, setRoleFilter] = useState<string>("all");
 
   const { data: users = [], isLoading: usersLoading } = useQuery<ExtendedUser[]>({
     queryKey: ["/api/admin/users"],
@@ -304,6 +306,8 @@ export default function UserManagement() {
     }
   };
 
+
+
   if (usersLoading) {
     return (
       <div className="container mx-auto py-8">
@@ -314,14 +318,90 @@ export default function UserManagement() {
     );
   }
 
+  // Filter users based on search term and role filter
+  const filteredUsers = users.filter((user) => {
+    const searchMatch = searchTerm === "" || 
+      `${user.firstName || ""} ${user.lastName || ""}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      user.email.toLowerCase().includes(searchTerm.toLowerCase());
+
+    const roleMatch = roleFilter === "all" || 
+      user.role === roleFilter || 
+      (user.roles && user.roles.includes(roleFilter));
+
+    return searchMatch && roleMatch;
+  });
+
+  // Get unique roles for filter dropdown
+  const allRoles = ["all", ...Array.from(new Set([
+    ...users.map(user => user.role),
+    ...users.flatMap(user => user.roles || [])
+  ]))];
+
   return (
     <div className="container mx-auto py-8 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">User Management</h1>
+          <h1 className="text-3xl font-bold" data-testid="text-page-title">User Management</h1>
           <p className="text-gray-600">Manage user accounts, roles, and permissions</p>
         </div>
+        <div className="flex items-center gap-2">
+          <Badge variant="secondary" className="text-sm">
+            {filteredUsers.length} of {users.length} user{users.length === 1 ? '' : 's'}
+          </Badge>
+        </div>
       </div>
+
+      {/* Search and Filter Controls */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <Filter className="h-5 w-5 mr-2" />
+            Filter Users
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex gap-4 items-center">
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Search by name or email..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10"
+                data-testid="input-search-users"
+              />
+            </div>
+            <div className="w-48">
+              <Select value={roleFilter} onValueChange={setRoleFilter}>
+                <SelectTrigger data-testid="select-role-filter">
+                  <SelectValue placeholder="Filter by role" />
+                </SelectTrigger>
+                <SelectContent>
+                  {allRoles.map((role) => (
+                    <SelectItem key={role} value={role}>
+                      {role === "all" ? "All Roles" : role.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {(searchTerm || roleFilter !== "all") && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSearchTerm("");
+                  setRoleFilter("all");
+                }}
+                data-testid="button-clear-filters"
+              >
+                <X className="h-4 w-4 mr-1" />
+                Clear
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
@@ -343,7 +423,30 @@ export default function UserManagement() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {users.map((user) => (
+              {filteredUsers.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center py-8">
+                    <div className="flex flex-col items-center space-y-2">
+                      <Users className="h-8 w-8 text-gray-400" />
+                      <p className="text-gray-500">No users found matching your filters</p>
+                      {(searchTerm || roleFilter !== "all") && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setSearchTerm("");
+                            setRoleFilter("all");
+                          }}
+                          data-testid="button-clear-filters-table"
+                        >
+                          Clear filters
+                        </Button>
+                      )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filteredUsers.map((user) => (
                 <TableRow key={user.id} data-testid={`user-row-${user.id}`}>
                   <TableCell className="font-medium">
                     <div className="flex items-center">
@@ -436,13 +539,7 @@ export default function UserManagement() {
                     </div>
                   </TableCell>
                 </TableRow>
-              ))}
-              {users.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-gray-500">
-                    No users found
-                  </TableCell>
-                </TableRow>
+                ))
               )}
             </TableBody>
           </Table>
