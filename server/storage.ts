@@ -850,28 +850,66 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(timetables).where(eq(timetables.schoolId, schoolId)).orderBy(desc(timetables.createdAt));
   }
 
-  async getAllTimetables(): Promise<(Timetable & { school: School; venue: Venue })[]> {
+  async getAllTimetables(): Promise<any[]> {
     const allTimetables = await db
       .select({
         timetable: timetables,
         school: schools,
         venue: venues,
+        examiner: users,
       })
       .from(timetables)
       .innerJoin(schools, eq(timetables.schoolId, schools.id))
       .innerJoin(venues, eq(timetables.venueId, venues.id))
+      .leftJoin(users, eq(timetables.examinerId, users.id))
       .orderBy(desc(timetables.createdAt));
 
-    return allTimetables.map(({ timetable, school, venue }) => ({
+    return allTimetables.map(({ timetable, school, venue, examiner }) => ({
       ...timetable,
       school,
       venue,
+      examiner: examiner ? {
+        id: examiner.id,
+        firstName: examiner.firstName,
+        lastName: examiner.lastName,
+        email: examiner.email,
+        phone: '', // Users table doesn't have phone, keeping empty for compatibility
+      } : null,
     }));
   }
 
-  async getTimetableById(id: string): Promise<Timetable | undefined> {
-    const [timetable] = await db.select().from(timetables).where(eq(timetables.id, id));
-    return timetable;
+  async getTimetableById(id: string): Promise<any | undefined> {
+    const result = await db
+      .select({
+        timetable: timetables,
+        school: schools,
+        venue: venues,
+        examiner: users,
+      })
+      .from(timetables)
+      .innerJoin(schools, eq(timetables.schoolId, schools.id))
+      .innerJoin(venues, eq(timetables.venueId, venues.id))
+      .leftJoin(users, eq(timetables.examinerId, users.id))
+      .where(eq(timetables.id, id));
+
+    if (result.length === 0) {
+      return undefined;
+    }
+
+    const { timetable, school, venue, examiner } = result[0];
+    
+    return {
+      ...timetable,
+      school,
+      venue,
+      examiner: examiner ? {
+        id: examiner.id,
+        firstName: examiner.firstName,
+        lastName: examiner.lastName,
+        email: examiner.email,
+        phone: '', // Users table doesn't have phone, keeping empty for compatibility
+      } : null,
+    };
   }
 
   async createTimetable(timetable: InsertTimetable): Promise<Timetable> {
@@ -1540,13 +1578,13 @@ export class DatabaseStorage implements IStorage {
         schoolName: schools.name,
         schoolOwner: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
         venueName: venues.name,
-        examinerName: sql<string>`examiner_records.first_name || ' ' || examiner_records.last_name`,
+        examinerName: sql<string>`COALESCE(examiner_users.first_name || ' ' || examiner_users.last_name, 'Not assigned')`,
       })
       .from(timetables)
       .leftJoin(schools, eq(timetables.schoolId, schools.id))
       .leftJoin(users, eq(schools.ownerId, users.id))
       .leftJoin(venues, eq(timetables.venueId, venues.id))
-      .leftJoin(sql`examiners as examiner_records`, sql`${timetables.examinerId} = examiner_records.id`)
+      .leftJoin(sql`users as examiner_users`, sql`${timetables.examinerId} = examiner_users.id`)
       .orderBy(desc(timetables.createdAt));
 
     return result;
