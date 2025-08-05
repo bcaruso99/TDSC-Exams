@@ -8,13 +8,14 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { useAuth } from "@/hooks/useAuth";
-import { Settings, Clock, Coffee, Utensils } from "lucide-react";
+import { Settings, Clock, Coffee, Utensils, Percent } from "lucide-react";
 
 export default function SystemSettings() {
   const { toast } = useToast();
   const { user, isLoading } = useAuth();
   const [breakDuration, setBreakDuration] = useState("");
   const [lunchDuration, setLunchDuration] = useState("");
+  const [cashbackPercentage, setCashbackPercentage] = useState("");
 
   // Check if user is system admin
   useEffect(() => {
@@ -43,9 +44,11 @@ export default function SystemSettings() {
     if (settings) {
       const breakSetting = settings.find((s: any) => s.key === 'default_break_duration');
       const lunchSetting = settings.find((s: any) => s.key === 'default_lunch_duration');
+      const cashbackSetting = settings.find((s: any) => s.key === 'default_cashback_percentage');
       
       setBreakDuration(breakSetting?.value || '30');
       setLunchDuration(lunchSetting?.value || '60');
+      setCashbackPercentage(cashbackSetting?.value || '15');
     }
   }, [settings]);
 
@@ -117,6 +120,24 @@ export default function SystemSettings() {
       key: 'default_lunch_duration',
       value: lunchDuration,
       description: 'Default duration for lunch slots in minutes',
+    });
+  };
+
+  const handleSaveCashbackPercentage = () => {
+    const percentage = parseFloat(cashbackPercentage);
+    if (isNaN(percentage) || percentage < 0 || percentage > 100) {
+      toast({
+        title: "Invalid Percentage",
+        description: "Cashback percentage must be between 0 and 100",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    updateSettingMutation.mutate({
+      key: 'default_cashback_percentage',
+      value: cashbackPercentage,
+      description: 'Default cashback percentage for eligible timetables',
     });
   };
 
@@ -217,6 +238,45 @@ export default function SystemSettings() {
                 onClick={handleSaveLunchDuration}
                 disabled={updateSettingMutation.isPending}
                 data-testid="button-save-lunch-duration"
+              >
+                {updateSettingMutation.isPending ? "Saving..." : "Save"}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Cashback Percentage Settings */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Percent className="h-5 w-5 text-purple-600" />
+              Default Cashback Percentage
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-gray-600">
+              Set the default cashback percentage applied to eligible timetables when cashback is enabled.
+            </p>
+            <div className="flex items-end gap-4">
+              <div className="flex-1">
+                <Label htmlFor="cashback-percentage">Percentage (%)</Label>
+                <Input
+                  id="cashback-percentage"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.1"
+                  value={cashbackPercentage}
+                  onChange={(e) => setCashbackPercentage(e.target.value)}
+                  placeholder="15"
+                  data-testid="input-default-cashback-percentage"
+                />
+                <p className="text-xs text-gray-500 mt-1">Must be between 0 and 100 percent</p>
+              </div>
+              <Button
+                onClick={handleSaveCashbackPercentage}
+                disabled={updateSettingMutation.isPending}
+                data-testid="button-save-cashback-percentage"
               >
                 {updateSettingMutation.isPending ? "Saving..." : "Save"}
               </Button>
