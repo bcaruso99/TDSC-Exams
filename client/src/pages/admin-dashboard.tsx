@@ -122,7 +122,7 @@ export default function AdminDashboard() {
     enabled: user?.role === 'system_admin',
   });
 
-  const defaultCashbackPercentage = systemSettings.find(s => s.key === 'default_cashback_percentage')?.value || '15';
+  const defaultCashbackPercentage = (systemSettings as any[])?.find((s: any) => s.key === 'default_cashback_percentage')?.value || '15';
 
   const assignExaminerMutation = useMutation({
     mutationFn: async ({ timetableId, examinerId }: { timetableId: string; examinerId: string }) => {
@@ -453,7 +453,7 @@ export default function AdminDashboard() {
                       </div>
                     </div>
                     {/* Cashback Section */}
-                    {(timetable.status === 'approved' || timetable.status === 'examiner_assigned' || timetable.status === 'assessed' || timetable.status === 'completed') && (
+                    {timetable.status !== 'draft' && (
                       <div className="flex items-center justify-between mt-4 p-3 bg-gray-50 rounded-lg">
                         <div className="flex items-center gap-3">
                           <div className="flex items-center space-x-2">
