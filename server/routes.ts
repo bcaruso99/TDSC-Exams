@@ -643,7 +643,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (!school) return res.status(404).json({ message: "School not found" });
       }
       
-      const studentData = await storage.getStudentWithTimetableResults(req.params.studentId, school);
+      const studentData = await storage.getStudentById(req.params.studentId);
       if (!studentData) {
         return res.status(404).json({ message: "Student not found" });
       }

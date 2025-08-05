@@ -1933,7 +1933,11 @@ export class DatabaseStorage implements IStorage {
 
   async getTimetableBalance(timetableId: string): Promise<{ totalFees: number; totalPaid: number; balance: number }> {
     const [timetable] = await db
-      .select({ totalFees: timetables.totalFees })
+      .select({ 
+        totalFees: timetables.totalFees,
+        subjectToCashback: timetables.subjectToCashback,
+        cashbackAmount: timetables.cashbackAmount
+      })
       .from(timetables)
       .where(eq(timetables.id, timetableId));
 
@@ -1952,7 +1956,10 @@ export class DatabaseStorage implements IStorage {
 
     const totalPaid = paymentsResult[0]?.totalPaid || 0;
     const totalFees = timetable.totalFees || 0;
-    const balance = totalFees - totalPaid;
+    const cashbackAmount = (timetable.subjectToCashback && timetable.cashbackAmount) ? timetable.cashbackAmount : 0;
+    
+    // Balance = Total Fees - Cashback - Payments Made
+    const balance = totalFees - cashbackAmount - totalPaid;
 
     return {
       totalFees,

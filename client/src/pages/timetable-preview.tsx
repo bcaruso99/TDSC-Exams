@@ -266,6 +266,12 @@ export default function TimetablePreview() {
                   <span className="text-sm font-medium text-gray-500">Total Fee:</span>
                   <p className="font-medium text-lg">{formatCurrency(timetable.totalFee)}</p>
                 </div>
+                {timetable.subjectToCashback && timetable.cashbackAmount && (
+                  <div>
+                    <span className="text-sm font-medium text-gray-500">Cashback Discount:</span>
+                    <p className="font-medium text-lg text-green-600">-{formatCurrency(timetable.cashbackAmount)}</p>
+                  </div>
+                )}
                 {balance && (
                   <>
                     <div>
