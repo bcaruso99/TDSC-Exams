@@ -223,6 +223,11 @@ export const timetables = pgTable("timetables", {
   rejectionReason: text("rejection_reason"),
   totalDuration: integer("total_duration").default(0), // in minutes
   totalFees: integer("total_fees").default(0), // total fees in cents
+  // Cashback fields
+  subjectToCashback: boolean("subject_to_cashback").default(false), // Whether this timetable is eligible for cashback
+  cashbackPercentage: integer("cashback_percentage").default(0), // Cashback percentage (stored as integer: 15 = 15%)
+  cashbackAmount: integer("cashback_amount").default(0), // Calculated cashback amount in cents
+  balanceAfterCashback: integer("balance_after_cashback").default(0), // Net balance after cashback
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

@@ -966,6 +966,22 @@ export class DatabaseStorage implements IStorage {
     return updatedTimetable;
   }
 
+  async updateTimetableCashback(id: string, cashbackData: {
+    subjectToCashback: boolean;
+    cashbackPercentage: number;
+    cashbackAmount: number;
+    balanceAfterCashback: number;
+  }): Promise<Timetable> {
+    const [updatedTimetable] = await db.update(timetables).set({
+      subjectToCashback: cashbackData.subjectToCashback,
+      cashbackPercentage: cashbackData.cashbackPercentage,
+      cashbackAmount: cashbackData.cashbackAmount,
+      balanceAfterCashback: cashbackData.balanceAfterCashback,
+      updatedAt: new Date(),
+    }).where(eq(timetables.id, id)).returning();
+    return updatedTimetable;
+  }
+
   async deleteTimetable(id: string): Promise<void> {
     await db.delete(slotAssignments).where(
       eq(slotAssignments.slotId, 
@@ -1614,6 +1630,10 @@ export class DatabaseStorage implements IStorage {
         schoolOwner: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
         venueName: venues.name,
         examinerName: sql<string>`COALESCE(examiner_users.first_name || ' ' || examiner_users.last_name, NULL)`,
+        subjectToCashback: timetables.subjectToCashback,
+        cashbackPercentage: timetables.cashbackPercentage,
+        cashbackAmount: timetables.cashbackAmount,
+        balanceAfterCashback: timetables.balanceAfterCashback,
       })
       .from(timetables)
       .leftJoin(schools, eq(timetables.schoolId, schools.id))

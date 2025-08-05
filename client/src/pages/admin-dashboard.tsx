@@ -17,9 +17,11 @@ import {
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Calendar, Building2, Users, DollarSign, Filter, UserCheck, Eye, CheckCircle, XCircle, ArrowRightLeft } from "lucide-react";
+import { Calendar, Building2, Users, DollarSign, Filter, UserCheck, Eye, CheckCircle, XCircle, ArrowRightLeft, Percent } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Link } from "wouter";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 type TimetableWithDetails = {
   id: string;
@@ -37,6 +39,10 @@ type TimetableWithDetails = {
   schoolOwner: string;
   venueName: string;
   examinerName: string | null;
+  subjectToCashback?: boolean;
+  cashbackPercentage?: number;
+  cashbackAmount?: number;
+  balanceAfterCashback?: number;
 };
 
 type ExaminerUser = {
@@ -111,6 +117,13 @@ export default function AdminDashboard() {
     enabled: user?.role === 'system_admin',
   });
 
+  const { data: systemSettings = [] } = useQuery({
+    queryKey: ["/api/admin/system-settings"],
+    enabled: user?.role === 'system_admin',
+  });
+
+  const defaultCashbackPercentage = systemSettings.find(s => s.key === 'default_cashback_percentage')?.value || '15';
+
   const assignExaminerMutation = useMutation({
     mutationFn: async ({ timetableId, examinerId }: { timetableId: string; examinerId: string }) => {
       return apiRequest(`/api/timetables/${timetableId}/assign-examiner`, "POST", { examinerId });
@@ -151,6 +164,29 @@ export default function AdminDashboard() {
       toast({
         title: "Error",
         description: "Failed to approve timetable",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateCashbackMutation = useMutation({
+    mutationFn: async ({ timetableId, subjectToCashback }: { timetableId: string; subjectToCashback: boolean }) => {
+      return apiRequest(`/api/timetables/${timetableId}/cashback`, "PATCH", { 
+        subjectToCashback,
+        cashbackPercentage: subjectToCashback ? parseInt(defaultCashbackPercentage) : 0
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/timetables"] });
+      toast({
+        title: "Success",
+        description: "Cashback setting updated successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to update cashback setting",
         variant: "destructive",
       });
     },
@@ -416,6 +452,40 @@ export default function AdminDashboard() {
                         <span className="ml-2 font-semibold">{formatCurrency(timetable.totalFees - (timetable.examinerCost || 0))}</span>
                       </div>
                     </div>
+                    {/* Cashback Section */}
+                    {(timetable.status === 'approved' || timetable.status === 'examiner_assigned' || timetable.status === 'assessed' || timetable.status === 'completed') && (
+                      <div className="flex items-center justify-between mt-4 p-3 bg-gray-50 rounded-lg">
+                        <div className="flex items-center gap-3">
+                          <div className="flex items-center space-x-2">
+                            <Switch
+                              id={`cashback-${timetable.id}`}
+                              checked={timetable.subjectToCashback || false}
+                              onCheckedChange={(checked) => 
+                                updateCashbackMutation.mutate({ 
+                                  timetableId: timetable.id, 
+                                  subjectToCashback: checked 
+                                })
+                              }
+                              disabled={updateCashbackMutation.isPending}
+                              data-testid={`switch-cashback-${timetable.id}`}
+                            />
+                            <Label htmlFor={`cashback-${timetable.id}`} className="text-sm font-medium">
+                              Subject to {defaultCashbackPercentage}% Cashback
+                            </Label>
+                          </div>
+                          <Percent className="h-4 w-4 text-muted-foreground" />
+                        </div>
+                        {timetable.subjectToCashback && timetable.cashbackAmount && (
+                          <div className="text-sm">
+                            <span className="text-muted-foreground">Cashback:</span>
+                            <span className="ml-2 font-semibold text-green-600">-{formatCurrency(timetable.cashbackAmount)}</span>
+                            <div className="text-xs text-muted-foreground">
+                              Balance: {formatCurrency(timetable.balanceAfterCashback || timetable.totalFees)}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <div className="flex gap-2">
                     <Link to={`/timetables/${timetable.id}/preview`}>

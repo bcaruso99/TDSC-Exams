@@ -1357,6 +1357,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update timetable cashback settings (system admin only)
+  app.patch('/api/timetables/:id/cashback', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'system_admin') {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+
+      const { subjectToCashback, cashbackPercentage } = z.object({
+        subjectToCashback: z.boolean(),
+        cashbackPercentage: z.number().min(0).max(100),
+      }).parse(req.body);
+
+      const timetable = await storage.getTimetableById(req.params.id);
+      if (!timetable) {
+        return res.status(404).json({ message: "Timetable not found" });
+      }
+
+      // Calculate cashback amounts
+      let cashbackAmount = 0;
+      let balanceAfterCashback = timetable.totalFees;
+
+      if (subjectToCashback && cashbackPercentage > 0) {
+        cashbackAmount = Math.round((timetable.totalFees * cashbackPercentage) / 100);
+        balanceAfterCashback = timetable.totalFees - cashbackAmount;
+      }
+
+      const updatedTimetable = await storage.updateTimetableCashback(req.params.id, {
+        subjectToCashback,
+        cashbackPercentage,
+        cashbackAmount,
+        balanceAfterCashback,
+      });
+
+      res.json(updatedTimetable);
+    } catch (error) {
+      console.error("Error updating timetable cashback:", error);
+      res.status(500).json({ message: "Failed to update cashback settings" });
+    }
+  });
+
   // Admin Student Transfer monitoring route
   app.get('/api/admin/student-transfers', isAuthenticated, async (req: any, res) => {
     try {
